@@ -99,14 +99,15 @@ modes the engine leaves out): `frame_log`, `console_prompt`, `stats_frame`,
 `g_boss_maker`, `boss_maker_frame`. A new function the runtime calls from
 one of those modes needs a stand-in there too.
 
-## The game's calibration: `look.ini`
+## The game's calibration: `src/video/look.h`
 
 How strong each of the engine's effects is for this game when a player turns
-it on (today SUN: `sun = 0.40`, where 1 is the strongest). It is set in
-NicoEngine's editor (Game > Calibrate the effects), which writes this file,
-and the game's own program reads it at start (`app.cpp`, `look_sun`): its
-SUN option stays on or off in its menu. Not in `src/engine/`, since the game
-itself reads it. A missing file or line means the strongest.
+it on (today SUN: `look::SUN = 0.40f`, where 1 is the strongest). It is set
+in NicoEngine's editor (Game > Calibrate the effects), which rewrites this
+header. The game's own program compiles it in (`app.cpp`, its renderer's
+`set_sun_strength`) and so does the engine (its `model3/game_look.h`): its
+SUN option stays on or off in the game's menu. **Do not delete or rename**
+`look.h` or `look::SUN`.
 
 ## Shared with the game's own window
 

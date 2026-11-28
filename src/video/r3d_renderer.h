@@ -154,7 +154,7 @@ public:
     void set_ambient_occlusion(float strength) { ao_strength_ = strength; }
     // A sun in the procedural sky where the game's light comes from (not in the original)
     void set_sun(bool on) { sun_ = on; }
-    // How strong SUN is when on, 0..1: the game's calibration (look.ini, from
+    // How strong SUN is when on, 0..1: the game's calibration (look.h, from
     // NicoEngine's editor). 1: the sun +45% and the ambient, all the light the
     // shade has, -40%
     void set_sun_strength(float strength) { sun_strength_ = strength < 0 ? 0 : (strength > 1 ? 1 : strength); }
