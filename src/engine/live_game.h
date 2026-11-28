@@ -1,14 +1,16 @@
-// The Lost World running inside NicoEngine: what starting the game, holding
-// it, giving it its controls and ending it are for this game (live_game.cpp).
-// What each name is for, the engine's side says (its model3/live_source.cpp,
-// which calls them). Compiled by the engine only (docs/NICOENGINE.md).
+// The Lost World running inside NicoEngine (live_game.cpp). From version 2 of
+// the engine's game API on, the game gives the engine its table
+// (nico_game_entry, the engine's api/nico_game_api.h): starting it, holding
+// it, its controls, its settings and ending it go through that plain C. What
+// the board's adapter reads of the running game, the moments before and after
+// each frame is built, is still C++ and is here: the engine's
+// model3/live_source.cpp calls these. Compiled by the engine only
+// (docs/NICOENGINE.md).
 #pragma once
-#include <functional>
+#include <cstdint>
 #include <string>
 #include <vector>
 
-#include "controls.h"
-#include "settings.h"
 #include "source.h"
 
 class R3DSceneBuilder;   // src/video/r3d_scene.h
@@ -17,23 +19,6 @@ struct R3DScene;
 
 namespace game {
 
-// Loads the ROM files of `data_dir`, sets the boards up as the game's own
-// program does for a cabinet (no menu of the PC edition, no records) and
-// starts the game's thread. The cabinet's own memory is kept in `save_dir`.
-// false with the reason in `error`: nothing runs
-bool live_start(const std::string& data_dir, const std::string& save_dir, std::string& error);
-// The game stands still at its next frame until let go
-void live_hold(bool on);
-// false while there is nothing to show yet: the game goes through its
-// power-on screens unseen, at full speed, up to the SEGA logo
-bool live_shown();
-// The pads and the other devices the game is played with (nico::Live::devices)
-void live_devices(nico::Devices* all);
-// The cabinet's controls from the keyboard, the mouse and the devices
-// (nico::Live::controls). `pointer`: where the mouse points, across and down
-// the game's screen (nico::Live::pointer), nullptr: nowhere known
-void live_controls(const std::function<bool(int)>* held, const float* pointer);
-std::vector<std::string> live_keys();
 // Right before each frame of the running game is built by the game's scene
 // builder `b`, for a picture `wide` times as wide as the game's screen: the
 // game is told how far beyond its own screen the guns reach
@@ -54,23 +39,6 @@ bool live_skies();
 // the game held. Empty: none (this game keeps no such table the engine
 // knows). `find`: words to look for in the game's RAM (Sega Rally 2's)
 std::vector<nico::WorldObject> live_objects();
-// The guns' sights for the engine to draw over the picture (nico::Live::sights):
-// the light gun module's, as the players set them (this game's own window
-// draws its own, app.cpp's set_crosshair)
-std::vector<nico::Sight> live_sights();
 std::string live_report(const std::vector<uint32_t>& find);
-// What a player may set of the game (nico::Live::settings, set): the sound,
-// the skies, the keys, the mouse, a pad's buttons, its aim assist and its vibration
-std::vector<nico::Setting> live_settings();
-bool live_set(const std::string& id, int value);
-// The pages of a menu the game keeps by itself (nico::Live::pages, rows,
-// prompt, ask, in_menu): none
-std::vector<std::string> live_pages();
-std::vector<nico::Row> live_rows(int page);
-nico::Prompt live_prompt();
-void live_ask(const nico::Ask& what);
-std::vector<nico::Menu::Key> live_in_menu(bool in_front);
-// The game's thread parked, the sound stopped, the cabinet's memory written
-void live_stop();
 
 }   // namespace game
