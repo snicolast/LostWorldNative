@@ -154,6 +154,10 @@ public:
     void set_ambient_occlusion(float strength) { ao_strength_ = strength; }
     // A sun in the procedural sky where the game's light comes from (not in the original)
     void set_sun(bool on) { sun_ = on; }
+    // How strong SUN is when on, 0..1: the game's calibration (look.ini, from
+    // NicoEngine's editor). 1: the sun +45% and the ambient, all the light the
+    // shade has, -40%
+    void set_sun_strength(float strength) { sun_strength_ = strength < 0 ? 0 : (strength > 1 ? 1 : strength); }
     // Rim light on the world's dinosaurs, people and vehicles (not in the original)
     void set_rim_light(bool on) { rim_ = on; }
     // Contrast adaptive sharpening of the 3D image: 0 = off, 1 = strongest
@@ -342,6 +346,7 @@ private:
     Image ao_;               // raw ambient occlusion (R8)
     float ao_strength_ = 0;
     bool sun_ = false;
+    float sun_strength_ = 1.0f;
     bool rim_ = false;
     float sharpen_ = 0;
     bool fxaa_ = false;

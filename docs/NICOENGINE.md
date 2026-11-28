@@ -99,6 +99,15 @@ modes the engine leaves out): `frame_log`, `console_prompt`, `stats_frame`,
 `g_boss_maker`, `boss_maker_frame`. A new function the runtime calls from
 one of those modes needs a stand-in there too.
 
+## The game's calibration: `look.ini`
+
+How strong each of the engine's effects is for this game when a player turns
+it on (today SUN: `sun = 0.40`, where 1 is the strongest). It is set in
+NicoEngine's editor (Game > Calibrate the effects), which writes this file,
+and the game's own program reads it at start (`app.cpp`, `look_sun`): its
+SUN option stays on or off in its menu. Not in `src/engine/`, since the game
+itself reads it. A missing file or line means the strongest.
+
 ## Shared with the game's own window
 
 Some rules are the game's and both hosts use them, so they cannot drift
