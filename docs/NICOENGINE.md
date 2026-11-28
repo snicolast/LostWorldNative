@@ -13,7 +13,7 @@ The engine asks every game for the same things, through its **game API**
 what this game gives, where it is, and what in the game must not be deleted
 or renamed although the game itself may not use it.
 
-**API version kept: 1** (`src/engine/nico_game.cmake`, `NICO_GAME_API`).
+**API version kept: 2** (`src/engine/nico_game.cmake`, `NICO_GAME_API`).
 
 ## The game's side: `src/engine/`
 
@@ -23,7 +23,7 @@ Compiled by the engine only; the game's `CMakeLists.txt` never lists it.
 | --- | --- |
 | `nico_game.cmake` | What the engine compiles of the game: the API version, the game's id, the adapter's own files, the emulator's files, the 68000 core, the control modules. The engine's `CMakeLists.txt` reads it. |
 | `game_scene.h` | The game as the engine's Model 3 adapter sees it: identity, the builder's setup (HUD marks, no cinematic bars), the HUD's sides and bands in a wide picture, the procedural skies, the texture pack. |
-| `live_game.h`, `live_game.cpp` | The game running in the engine: starting the boards as `app.cpp` does for the cabinet's game, holding it, its controls, its settings, stopping it. |
+| `live_game.h`, `live_game.cpp` | The game running in the engine. `live_game.cpp` gives the game's table (`nico_game_entry`, plain C): starting the boards as `app.cpp` does for the cabinet's game, holding it, its controls, its settings, stopping it. `live_game.h` has what is still C++: the board's moments around each frame's build, the skies, the objects, the report. |
 | `live_host.cpp` | What the emulator asks of whoever hosts it, stood in for: the PC edition's modes (survival, shuffled encounters, records, boss maker) are never on inside the engine. |
 
 Inside the engine the game is the cabinet's: a coin and START, attract mode,
@@ -41,15 +41,16 @@ EEPROM (kept apart from the game's own).
 | 5 | Culled faces | Not given: the builder keeps no back faces, the engine finds them with a second build |
 | 6 | Wide screen and HUD | The builder's `set_hud_edges` (`R3D_HUD_LEFT`, `R3D_HUD_RIGHT`) and `set_remove_letterbox`; the top rows' band (`game_scene.h`, `bands`, after `frame_prep.cpp`'s `hud_band`) |
 | 7 | Packs and skies | `src/video/texture_pack.*`, `text_hd.*`, `pack2d.*`, `sky_pack.*` with `set_procedural`, `sky_procedural.*`, read from the folder the engine gives |
-| 8 | Life | `live_game.cpp`: `live_start`, `live_hold`, `live_shown`, `live_stop` |
+| 8 | Life | The table's `start`, `hold`, `shown`, `stop` (`live_game.cpp`) |
 | 9 | Runtime hooks | `live_host.cpp`: 14 stand-ins |
-| 10 | Controls | The engine's light gun module (`NICO_MODULE_GUN`, its `modules/light_guns.h`); `live_controls` gives what it says to the game's `Inputs`; `live_sights` gives the guns' sights for the engine to draw (the game's own crosshair is its window's) |
-| 11 | Settings | `live_settings`: sound, sky, pad vibration (and the gun module's own, its crosshair among them) |
+| 10 | Controls | The engine's light gun module (`NICO_MODULE_GUN`, its `modules/light_guns.h`), run by the engine: the table's `controls` gives each gun's aim, trigger and reload and the cabinet's buttons to the game's `Inputs`, and asks the engine for a long rumble when a player loses a life; `gun_needs` tells the module who plays, how far the guns reach and the enemies' boxes for the aim assist. The engine draws the guns' sights (the game's own crosshair is its window's) |
+| 11 | Settings | The table's `setting_count`, `setting`, `set`: sound and sky. The gun module's pages and a pad's vibration are the engine's |
 | 12 | Recompiled program | `build/gen` with `files.cmake` and `fns.h`, `src/runtime/ppc_rt.h` |
 
-Version 1 still has the game's side in C++, talking to the engine's own
-classes. The plain C table of the API (`nico_game_entry`) comes when the
-engine's host calls it.
+From version 2 the engine's host calls the game's table. What the Model 3
+adapter reads around each frame (`live_before_build`, `live_builder`,
+`live_after_build`, `live_skies`, `live_objects`, `live_report`) is still
+C++, until the API has a part for the board.
 
 ## Do not delete or rename
 
@@ -104,6 +105,6 @@ Some rules are the game's and both hosts use them, so they cannot drift
 apart: `enemy_box` (`runtime.h`, the aim assist's boxes) and
 `select_dot_on_screen` (`inputs.h`, the stage select screen's gun). Others
 are still written twice and are worth watching when they change:
-`app.cpp`'s start of the boards and `live_start`; `frame_prep.cpp`'s
+`app.cpp`'s start of the boards and `live_game.cpp`'s `start_game`; `frame_prep.cpp`'s
 `hud_band` and `game_scene.h`'s `bands`; the game's `gamepad.cpp` and the
 engine's light gun module.

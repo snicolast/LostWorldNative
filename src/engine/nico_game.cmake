@@ -5,8 +5,9 @@
 
 # The version of the engine's game API this side keeps (NICO_GAME_API_VERSION
 # in the engine's api/nico_game_api.h): the engine warns when it asks for a
-# newer one
-set(NICO_GAME_API 1)
+# newer one. From 2 on, the game gives its table (live_game.cpp,
+# nico_game_entry) and the engine's host calls it
+set(NICO_GAME_API 2)
 set(NICO_GAME_ID lw)
 set(NICO_GAME_BOARD model3)
 
@@ -38,10 +39,12 @@ set(NICO_GAME_LIVE_INCLUDE)         # (folders from the repository's root)
 set(NICO_GAME_MUSASHI third_party/musashi)   # the sound board's 68000
 
 # This folder: what stands for the game's window inside the engine (compiled
-# with the emulator) and what starts the game and gives it its controls
+# with the emulator) and the game's table (starting it, its controls, its
+# settings) with the board's moments
 set(NICO_GAME_HOST live_host.cpp)
 set(NICO_GAME_START live_game.cpp)
 
-# The engine's control modules it is played with (NICO_MODULE_* in the API):
-# the light guns (the engine's modules/light_guns.h)
+# The engine's control modules it is played with (NICO_MODULE_* in the API,
+# also said in the table): the light guns (the engine's modules/light_guns.h),
+# which the engine runs and whose state it gives the game
 set(NICO_GAME_MODULES gun)
