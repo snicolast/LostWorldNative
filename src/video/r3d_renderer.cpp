@@ -1658,7 +1658,7 @@ void R3DRenderer::update_atmosphere(const ScreenLayout& lay, uint32_t target_w, 
     if (w && sun_ && u.sun[3] > 0.3f) {
         float fogged = std::clamp(w->scroll_fog * 2.0f + std::max(w->fog_density, weather_.fog * outdoor_) * 300.0f +
                                   weather_.overcast * outdoor_, 0.0f, 1.0f);
-        float k = 1.0f - fogged;
+        float k = (1.0f - fogged) * sun_strength_;
         u.sunlight[0] = 1.0f + 0.45f * k;
         u.sunlight[1] = 1.0f - 0.4f * k;
         u.sunlight[2] = k;
