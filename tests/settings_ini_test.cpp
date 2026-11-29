@@ -58,6 +58,7 @@ int main() {
     pc.pad_speed = 8, pc.gyro = false, pc.gyro_speed = 3, pc.vibration = 1, pc.trigger_rumble = 40, pc.aim_assist = 0;
     pc.menu_music = false, pc.splash = false, pc.run_weather = 4;
     pc.gun_p1 = "\\\\?\\HID#VID_1234&PID_5678#gun1", pc.gun_p2 = "";
+    pc.gun_outputs = true;
     FrontendSettings::save_both(FILE_NAME, pc, nullptr, pc);
     const std::string written = read_file();
     FrontendSettings back;
@@ -65,7 +66,7 @@ int main() {
     CHECK(back.text() == pc.text());
     CHECK(back.aa_saved && back.display_mode_saved && back.max_fps_saved);
     CHECK(back.res_w == 2560 && back.res_h == 1440 && back.max_fps == 144);
-    CHECK(back.gun_p1 == pc.gun_p1 && back.gun_p2.empty());
+    CHECK(back.gun_p1 == pc.gun_p1 && back.gun_p2.empty() && back.gun_outputs);
     CHECK(back.gamma == 125 && back.rear_boost == 6 && back.dlss_model == 2 && back.run_weather == 4);
     FrontendSettings::save_both(FILE_NAME, back, nullptr, back);
     CHECK(read_file() == written);   // the same file, byte for byte
@@ -115,7 +116,8 @@ int main() {
     const std::string both = read_file();
     size_t at = both.find("[arcade]\n");
     CHECK(at != std::string::npos);
-    CHECK(both.find("experience", at) == std::string::npos && both.find("gun_p1", at) == std::string::npos);
+    CHECK(both.find("experience", at) == std::string::npos && both.find("gun_p1", at) == std::string::npos &&
+          both.find("gun_outputs", at) == std::string::npos);
     FrontendSettings top, sect;
     CHECK(top.load(FILE_NAME));
     CHECK(top.text() == pc.text() && top.experience == 1);   // the section's lines are not read at the top

@@ -113,6 +113,8 @@ Game > Free play** turns on the arcade's own free play: 1 / 2 (a gun's start but
 **Controls > Hide idle crosshair** clears a crosshair whose gun has not been used for a few seconds.
 **Controls > Gun test** shows every mouse and gun Windows sees and what each one does; fire player 1's
 gun and then player 2's there to keep them as those players' guns from then on.
+**Controls > Gun outputs** sends the recoil and the hits to Hook Of The Reaper or QMamehook (MAME
+network outputs on port 8000, game `lostwsga`), for a GUN4IR's, an OpenFIRE's or a Sinden's recoil and rumble.
 
 Want your own crosshair? Drop a `crosshair.png` (with transparency) next to `LostWorld.exe`, and
 `crosshair_p2.png` for player 2 if you want a different one. It is centred on the gun, and its size

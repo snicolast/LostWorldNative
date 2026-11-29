@@ -8,6 +8,7 @@
 // a test of the engine's runs the emulator's own code with a game of its own
 // in that file's place (its tests/live_test.cpp).
 #include "game_flow.h"
+#include "gun_outputs.h"
 #include "ppc_rt.h"
 #include "random_spawns.h"
 #include "runtime.h"
@@ -22,6 +23,11 @@ void console_prompt() {}              // (the terminal the game's own program wa
 void stats_frame() {}
 void stats_enter(Ctx&, uint32_t) {}
 void stats_state_loaded() {}
+
+// The light guns' force feedback (GUN OUTPUTS) is the game's own program's
+// server: none here
+void gun_outputs_frame() {}
+void gun_outputs_state_loaded() {}
 
 // The survival mode and the shuffled encounters are the PC edition's, picked
 // in its menu: here the game is the cabinet's. Neither is ever on, no arena

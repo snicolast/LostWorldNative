@@ -67,6 +67,9 @@ struct FrontendSettings {
     bool splash = true;     // the snicolast logo before the main menu (only in the file: splash_screens)
     int run_weather = 0;    // RANDOM SPAWNS and survival: the WEATHER last picked before a run (frontend.cpp)
     std::string gun_p1, gun_p2; // the guns picked in GUN TEST: device paths ("" = the first and second to fire)
+    // GUN OUTPUTS: the recoil and the rest for the light guns' force-feedback programs
+    // (TCP 8000, runtime/game_outputs.h)
+    bool gun_outputs = false;
     // EXPERIENCE (the file's first section only): 0 PC EDITION, 1 ARCADE ORIGINAL (no main
     // menu: the attract, coins and START, the original look; Esc pauses). Each experience
     // keeps its own settings: PC EDITION's at the top of the file, ARCADE ORIGINAL's in [arcade]
@@ -84,10 +87,11 @@ struct FrontendSettings {
     static void save_both(const char* path, const FrontendSettings& pc, const FrontendSettings* arcade,
                           const FrontendSettings& whole);
     // The keys of the whole game (whatever the experience): EXPERIENCE, the guns
-    // picked in GUN TEST, the logos, the WEATHER last picked
+    // picked in GUN TEST and GUN OUTPUTS, the logos, the WEATHER last picked
     void copy_whole_game(const FrontendSettings& from) {
         experience = from.experience;
-        gun_p1 = from.gun_p1, gun_p2 = from.gun_p2, splash = from.splash, run_weather = from.run_weather;
+        gun_p1 = from.gun_p1, gun_p2 = from.gun_p2, gun_outputs = from.gun_outputs;
+        splash = from.splash, run_weather = from.run_weather;
     }
 
     // ARCADE ORIGINAL's settings before it has a section of its own: these (the
