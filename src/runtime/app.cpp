@@ -37,6 +37,7 @@
 #include "gamepad.h"
 #include "inputs.h"
 #include "options.h"
+#include "look.h"
 #include "pacing_log.h"
 #include "ppc_rt.h"
 #include "raw_mice.h"
@@ -80,22 +81,6 @@ static bool g_arcade = false;
 static const float WEATHER_SOUND_LEVEL[4] = {0.0f, 0.5f, 1.0f, 1.6f};   // WEATHER SOUND: OFF, LOW, MEDIUM, HIGH
 
 // The sound options (at the start and from the menu)
-// How strong SUN is for this game, as calibrated in NicoEngine's editor and
-// kept in the game's folder (look.ini: "sun = 0.40"; '#' a note). 1 where
-// the file or the line is missing: the strongest
-static float look_sun(const char* path) {
-    float sun = 1.0f;
-    if (FILE* f = fopen(path, "r")) {
-        char line[256];
-        while (fgets(line, sizeof line, f)) {
-            float v = 0;
-            if (line[0] != '#' && sscanf(line, " sun = %f", &v) == 1) sun = v < 0 ? 0 : (v > 1 ? 1 : v);
-        }
-        fclose(f);
-    }
-    return sun;
-}
-
 static void apply_sound_options(const Options& o) {
     g_sound.set_volume(o.volume);
     Scsp::set_cubic(o.cubic_samples);
@@ -233,7 +218,7 @@ struct App {
     UiOverlay ui;
     std::vector<uint32_t> ui_pixels;
     float haze_strength = 1, ao_strength = 1;   // of --haze and --ao, for the options menu
-    float sun_strength = 1;   // of SUN, as the game is calibrated (look.ini)
+    float sun_strength = 1;   // of SUN, as the game is calibrated (look.h)
 
 
     BossMode boss;   // the fights from a saved state per boss (boss_mode.h)
@@ -519,7 +504,7 @@ bool App::init(bool aa_auto) {
     prep.sky.init("textures/sky", g_opt.dump_textures ? "out/sky" : "");
     haze_strength = g_opt.haze > 0 ? g_opt.haze : 1;
     ao_strength = g_opt.ao > 0 ? g_opt.ao : 1;
-    sun_strength = look_sun("look.ini");
+    sun_strength = look::SUN;
     apply_video_options(nullptr);   // the menu's video options (and the sky's picture)
     if ((g_opt.menu || !g_opt.classic_text) && prep.text.init("textures/text")) renderer.set_text_atlas(prep.text);
     load_crosshairs(renderer);
