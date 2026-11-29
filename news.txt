@@ -14,8 +14,7 @@
 [25] 2026-11-30
 - SUN is softer: the shade keeps its detail, so the sun shadows are lighter and no longer look like a second, black shadow
 - Shadows in the background no longer appear and disappear while the camera turns in place
-- README, Install: start with NicoLauncher, as the installer or the portable download
-- README, Controls: player 2's coin and start (6 and 2), TEST (F2) and SERVICE (F3). The coin settings are in the arcade's own test menu (F2)
+- Groundwork for NicoEngine (no change in play)
 
 [24] 2026-11-27
 - PLAY now shows a LOADING screen while the game gets ready. Esc, or B / BACK on the pad, goes back to the main menu while it loads, and no credit is used
