@@ -171,6 +171,7 @@ add_executable(LostWorld WIN32
     src/runtime/pacing_log.cpp
     src/runtime/frame_prep.cpp
     src/runtime/rom_load.cpp
+    src/runtime/cabinet.cpp
     src/runtime/debug_snapshot.cpp
     src/runtime/debug_aids.cpp
     src/runtime/eeprom.cpp

@@ -16,8 +16,6 @@
 
 #include <windows.h>
 
-#include <mmsystem.h>   // timeBeginPeriod
-
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -27,6 +25,7 @@
 #include <utility>
 #include <vector>
 
+#include "cabinet.h"
 #include "disk_writer.h"
 #include "eeprom.h"
 #include "inputs.h"
@@ -40,11 +39,6 @@
 namespace game {
 
 namespace {
-
-// As the game's own load_rom, but a file that is missing is told to the caller
-bool rom_file(const char* name, std::vector<uint8_t>& out) { return load_rom(name, out, false) && !out.empty(); }
-
-bool g_timer_set = false;
 
 // (a build for where there is no ROM: CMakeLists.txt)
 #ifdef NICO_LIVE_STANDIN
@@ -101,30 +95,18 @@ int set(const char* id, int value) {
 }
 
 // ---- Life ----
-// Loads the ROM files of the data folder, sets the boards up as the game's own
-// program does for a cabinet (no menu of the PC edition, no records) and
-// starts the game's thread. The cabinet's own memory is kept in the save folder
+// Switches the cabinet on as the game's own program does (src/runtime/
+// cabinet.h, the same steps), from the ROM files of the data folder, and
+// starts the game's thread: no menu of the PC edition, no records. The
+// cabinet's own memory is kept in the save folder
 bool start_game(const std::string& data_dir, const std::string& save_dir, std::string& error) {
     if (STANDIN) {
         error = "this build has a stand-in where the game's recompiled program goes (NICO_LIVE_STANDIN): it can start no game";
         return false;
     }
-// The ROM, as the game's build left it in its data folder
-    g_data_dir = data_dir;
+    // The ROM, as the game's build left it in its data folder
     std::vector<uint8_t> program, samples;
-    if (!rom_file("crom.bin", g_crom)) {
-        error = "No crom.bin in " + data_dir + ".\nIt is one of the files the game's build extracts from your own ROM (build.bat, or the launcher).";
-        return false;
-    }
-    rom_file("banked_crom.bin", g_banked);
-    rom_file("vrom.bin", g_vrom);
-    rom_file("sound_program.bin", program);
-    rom_file("sound_samples.bin", samples);
-    if (g_banked.empty() || g_vrom.empty() || program.empty() || samples.empty()) {
-        error = "The ROM in " + data_dir + " is incomplete: it has crom.bin but not banked_crom.bin, vrom.bin,\n"
-                "sound_program.bin and sound_samples.bin. Build the game again from a complete lostwsga.zip.";
-        return false;
-    }
+    if (!cabinet_rom(data_dir, program, samples, error)) return false;
     printf("ROM: %s\n", data_dir.c_str());
 
     // The sound board, with the game's own defaults (how loud: as set,
@@ -136,22 +118,13 @@ bool start_game(const std::string& data_dir, const std::string& save_dir, std::s
     g_sound.weather().set_level(0.0f);
     g_audio.set_speakers(AudioStream::Speakers(0));
 
-    g_ram = static_cast<uint8_t*>(calloc(RAM_SIZE + 8, 1));
-    if (!g_ram) {
+    // The cabinet's memory (operator settings, rankings): one of the engine's
+    // own, so the game's own program keeps the one it has
+    if (!cabinet_memory(save_dir + "/eeprom.bin", false)) {
         error = "no memory for the game";
         return false;
     }
-    // The cabinet's memory (operator settings, rankings): one of the engine's
-    // own, so the game's own program keeps the one it has
-    CreateDirectoryA(save_dir.c_str(), nullptr);
-    g_eeprom.load(save_dir + "/eeprom.bin", false);
-
-    timeBeginPeriod(1);
-    g_timer_set = true;
-    QueryPerformanceFrequency(&g_qpf);
-    QueryPerformanceCounter(&g_start_time);
-    g_realtime = true;
-    g_audio.start();
+    cabinet_clock(true);
     // The cabinet's game from its SEGA logo: nothing held, its attract as it
     // is, no free play but the operator's, no subtitles, the power-on
     // screens gone through unseen and silent
@@ -159,18 +132,11 @@ bool start_game(const std::string& data_dir, const std::string& save_dir, std::s
     g_skip_attract = false;
     g_free_play = false;
     g_subtitles = 0;
-    g_boot_skip = g_fast_idle = true;
-    g_sound.set_dsp_enabled(false);
-    g_sound.set_muted(true);
-    // The game's code uses the original CPU's stack as memory and nests many
-    // calls: it runs on a thread with 512 MB of stack, as in the game
-    HANDLE thread = CreateThread(nullptr, 512u << 20, game_thread, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr);
-    if (!thread) {
+    if (!cabinet_start(false)) {
         error = "the game's thread could not be started";
         g_audio.stop();
         return false;
     }
-    CloseHandle(thread);
     return true;
 }
 
@@ -198,8 +164,7 @@ void stop() {
     g_host = nullptr;
     g_audio.stop();
     disk_flush();   // the cabinet's memory, if the game wrote to it
-    if (g_timer_set) timeEndPeriod(1);
-    g_timer_set = false;
+    cabinet_clock_end();
 }
 
 // ---- Controls ----

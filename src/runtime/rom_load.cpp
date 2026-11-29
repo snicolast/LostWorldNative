@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "cabinet.h"
 #include "options.h"
 #include "rom_load.h"
 #include "rom_zip.h"
@@ -34,22 +35,10 @@ bool load_game_rom(const Options& opt, std::vector<uint8_t>& sound_program, std:
         if (opt.data_dir == "data") dirs.push_back(exe_folder() + "data");   // --data not given
         for (const std::string& d : dirs) {
             if (file_exists(d + "/crom.bin")) {
-                g_data_dir = d;
-                if (!load_rom("crom.bin", g_crom, true)) return false;
-                load_rom("banked_crom.bin", g_banked, false);
-                load_rom("vrom.bin", g_vrom, false);
-                load_rom("sound_program.bin", sound_program, false);
-                load_rom("sound_samples.bin", sound_samples, false);
-                if (g_banked.empty() || g_vrom.empty() || sound_program.empty() || sound_samples.empty()) {
-                    // An older romtool.py stopped at the first missing chip and
-                    // left crom.bin without the rest: say so, not a black screen
-                    std::string msg =
-                        "The ROM in " + full_path(d) + " is incomplete: it has crom.bin but not\n"
-                        "banked_crom.bin, vrom.bin, sound_program.bin and sound_samples.bin.\n\n"
-                        "Your lostwsga.zip probably lacks some chips. Get a complete lostwsga.zip,\n"
-                        "put it next to build.bat and run build.bat again.";
-                    fprintf(stderr, "%s\n", msg.c_str());
-                    if (!opt.headless) MessageBoxA(nullptr, msg.c_str(), "Lost World Native", MB_OK | MB_ICONERROR);
+                std::string error;
+                if (!cabinet_rom(d, sound_program, sound_samples, error)) {
+                    fprintf(stderr, "%s\n", error.c_str());
+                    if (!opt.headless) MessageBoxA(nullptr, error.c_str(), "Lost World Native", MB_OK | MB_ICONERROR);
                     return false;
                 }
                 printf("ROM: %s\n", d.c_str());
