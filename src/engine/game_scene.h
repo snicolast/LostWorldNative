@@ -60,6 +60,15 @@ inline int follows(const R3DViewport&) { return 0; }
 // Nothing the game draws is known to be a shadow's patch
 inline bool drawn_shadow(const R3DVertex&) { return false; }
 
+// The game's own rain (nico::Material::Rain): untextured white see-through
+// world polygons with nothing else set (shininess 2 is part of how they are
+// stored), a few dozen streaks in the T-Rex's forest. The engine's rain
+// falls in their place, slanted as they are (as src/video/r3d_rain.cpp's)
+inline bool rain(const R3DVertex& v) {
+    return (v.flags & 0xFFFFFF) == (R3D_WORLD | (2u << R3D_SHININESS_SHIFT)) && (v.color & 0xFFFFFF) == 0xFFFFFF &&
+           (v.color >> 24) < 0xF0;
+}
+
 // The engine renderer's extras (its render/extras.h) were made for another game and
 // never tried on this one: off until a player turns them on
 constexpr bool EXTRAS = false;
