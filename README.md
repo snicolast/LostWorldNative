@@ -94,7 +94,13 @@ Got the game before the updater existed? Download the repository once more as a 
 | Fire | Left click | R2 / R1 |
 | Reload | Right click | L2 / L1 |
 | Coin + start | 5, then 1 | START |
+| Player 2 coin + start | 6, then 2 | START (second pad) |
+| Test / service | F2 / F3 | |
 | Pause | Esc | BACK |
+
+The keys are fixed (5 / 6 coin and 1 / 2 start, as in MAME); a light gun's or an encoder's buttons can
+send them from its own software. The coin settings are in the arcade's own test menu (F2), and the game
+keeps them in `save\eeprom.bin`.
 
 F11 or Alt+Enter toggles fullscreen; **Options > Display** has window, borderless or exclusive
 fullscreen and the resolution. Everything else is in **Options**.
