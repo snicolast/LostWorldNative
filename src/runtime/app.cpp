@@ -1697,6 +1697,8 @@ int main(int argc, char** argv) {
         }
         printf("[outputs] MAME network outputs on 127.0.0.1:%d (game \"lostwsga\")\n", g_opt.outputs_port);
     }
+    if (g_opt.outputs_port > 0 || !g_opt.outputs_log.empty())
+        atexit(gun_outputs_end);   // "mame_stop" also when --frames ends the run (the game thread exits)
     if (g_boss_maker >= 0) {   // its log next to the state; the settings of the EEPROM stay as they are
         g_terminal_prompt = false;   // started by the game, which shares its terminal: the game brings the prompt back
         CreateDirectoryA("save", nullptr);
