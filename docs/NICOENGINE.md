@@ -37,7 +37,7 @@ EEPROM (kept apart from the game's own).
 | 1 | Identity | `game_scene.h` (`NAME`, `ID`, `REPO`, `EXE`), `nico_game.cmake` (`NICO_GAME_ID`, `NICO_GAME_BOARD`) |
 | 2 | Scene | `src/video/r3d_scene.*`: `R3DSceneBuilder` with `build`, `set_vrom`, `instances()`, and `R3DViewport::build_index` |
 | 3 | Frame state | `src/video/r3d_state.*`: `R3DFrameState`; `LWS1` snapshots (`src/runtime/debug_snapshot.cpp`) |
-| 4 | Material traits | The builder's `R3D_*` vertex flags, which the engine's adapter turns into its materials. Scenery fading into the distance and the rain are not given yet (`game_scene.h`, `traits`) |
+| 4 | Material traits | The builder's `R3D_*` vertex flags, which the engine's adapter turns into its materials. The game's own rain streaks are given by `game_scene.h`'s `rain` (the engine's rain falls in their place); scenery fading into the distance is not given yet (`traits`) |
 | 5 | Culled faces | Not given: the builder keeps no back faces, the engine finds them with a second build |
 | 6 | Wide screen and HUD | The builder's `set_hud_edges` (`R3D_HUD_LEFT`, `R3D_HUD_RIGHT`) and `set_remove_letterbox`; the top rows' band (`game_scene.h`, `bands`, after `frame_prep.cpp`'s `hud_band`) |
 | 7 | Packs and skies | `src/video/texture_pack.*`, `text_hd.*`, `pack2d.*`, `sky_pack.*` with `set_procedural`, `sky_procedural.*`, read from the folder the engine gives |
