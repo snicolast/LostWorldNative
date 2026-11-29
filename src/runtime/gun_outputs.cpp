@@ -1,4 +1,6 @@
 // GUN OUTPUTS in this game (gun_outputs.h): game_outputs.h's outputs from the game's RAM
+#define WIN32_LEAN_AND_MEAN   // runtime.h brings windows.h: no min/max macros
+#define NOMINMAX
 #include "gun_outputs.h"
 
 #include <mutex>
@@ -7,8 +9,7 @@
 #include "game_outputs.h"
 #include "game_ram.h"
 #include "ppc_rt.h"
-
-uint8_t* dev_ptr(uint32_t a);   // runtime.cpp: what the game last wrote to a board's register
+#include "runtime.h"   // io_written
 
 namespace {
 
@@ -25,7 +26,7 @@ gun_outputs::Live g_live;
 // The game's players at this frame (game_ram.h)
 gun_outputs::Game read_game() {
     gun_outputs::Game g;
-    const uint8_t port = *dev_ptr(OUTPUT_PORT);
+    const uint8_t port = io_written(OUTPUT_PORT);
     for (int p = 0; p < 2; p++) {
         // The player's slot: 1 / 2 playing, 0 on the CONTINUE screen, 3 out (the attract too)
         const int slot = rd8(p ? P2_SLOT : P1_SLOT);

@@ -557,6 +557,8 @@ void report() {
 
 }  // namespace
 
+uint8_t io_written(uint32_t a) { return *dev_ptr(a); }
+
 bool load_rom(const std::string& name, std::vector<uint8_t>& out, bool required) {
     std::string path = g_data_dir + "/" + name;
     FILE* f = fopen(path.c_str(), "rb");
