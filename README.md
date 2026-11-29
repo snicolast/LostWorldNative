@@ -99,8 +99,9 @@ Got the game before the updater existed? Download the repository once more as a 
 | Pause | Esc | BACK |
 
 The keys are fixed (5 / 6 coin and 1 / 2 start, as in MAME); a light gun's or an encoder's buttons can
-send them from its own software. The coin settings are in the arcade's own test menu (F2), and the game
-keeps them in `save\eeprom.bin`.
+send them from its own software. The coin settings are in the arcade's own test menu: F2 opens it during a
+game, F3 moves and F2 picks (COIN ASSIGNMENTS, then EXIT, which restarts the game). They are kept in
+`save\eeprom.bin`.
 
 F11 or Alt+Enter toggles fullscreen; **Options > Display** has window, borderless or exclusive
 fullscreen and the resolution. Everything else is in **Options**.
