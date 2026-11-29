@@ -1,9 +1,9 @@
 #pragma once
 // Shelter (not in the original): whether the camera stands under a roof, so
-// the weather (r3d_weather.h) keeps out of the indoor scenes (the INGEN
-// buildings, the service corridor) the way it keeps out of the dark ones.
-// The rain, the lightning, the overcast light and the weather's fog all
-// stop there.
+// the rain (r3d_rain.h) keeps out of the indoor scenes (the INGEN
+// buildings, the service corridor). The rest of the weather (r3d_weather.h:
+// the overcast light, the grey sky, the fog, the lightning) stays, as seen
+// through a door or a window.
 //
 // The test looks straight up from the camera and from a ring of points
 // around it, through the opaque scenery of the world viewport (already in
