@@ -60,7 +60,7 @@ private:
     float camera_[3] = {}, velocity_[3] = {};
     float loop_offset_[3] = {};   // added to the camera for the atmosphere when the game loops its scenery
     int lost_ = 0;   // frames in a row the scenery could not be matched
-    float height_ = 20.0f;   // the camera's height above the ground near it (eased)
+    float ground_ = -20.0f;   // world height of the ground the camera is on (followed as it goes across)
     float far_ = 0;
     bool tracking_ = false;
 };
