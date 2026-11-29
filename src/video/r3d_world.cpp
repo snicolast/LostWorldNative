@@ -12,6 +12,12 @@
 // How far from the camera, horizontally, the ground it is on is looked for
 // (view units; the camera rides about 17 above it in stage 1)
 static constexpr float NEAR_GROUND = 60.0f;
+// Pieces of that ground needed to measure it (the concrete hut of stage 1
+// shows about ten). Per unit the camera goes across it in a frame (it walks
+// or drives one to three), how much of a new measure is taken and how much
+// of its own rise or fall the ground follows
+static constexpr size_t MIN_GROUNDS = 6;
+static constexpr float GROUND_FOLLOW = 1.0f / 30.0f, GROUND_CARRY = 1.0f / 1.5f;
 
 // Finds the viewport showing the game world and the camera position in a
 // fixed world frame, for the atmosphere. The orientation shared by most
@@ -268,10 +274,17 @@ void R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
     // below (past the crest of the ramp at the start of stage 1 the valley
     // ahead comes into the picture, which would sink the ground by two hundred
     // units in a second and take the arch of branches overhead out of the
-    // shadows all at once). What eases is the camera's height above it, so
-    // the ground follows the camera up and down slopes without lagging;
-    // with no ground near enough in sight (looking up), the height stays.
-    // A cut to another place takes the new height at once.
+    // shadows all at once).
+    // What does not move is the ground itself, where it is in the world: the
+    // cut line for what casts shadows is a height above it, and every caster
+    // near that line comes and goes as the line moves (the mound and the
+    // stilts of the concrete hut in stage 1, in and out of the shadows while
+    // the camera only turned or crouched). Only a few pieces of ground lie
+    // near the camera, and which ones are in sight changes as it turns, so
+    // the measure wanders with the view while the ground stays put: it is
+    // followed only as far as the camera goes across it (a slope under a
+    // moving camera), not while it turns or rises in place. A cut to another
+    // place takes the new ground at once.
     R3DViewport& v = out.viewports[best];
     const float* up = axes + 3;
     std::vector<float> heights;
@@ -289,17 +302,22 @@ void R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
             if (h < 0 && across < NEAR_GROUND * NEAR_GROUND) heights.push_back(h);
         }
     }
-    if (heights.size() >= 16) {
+    // A cut: another place, or the camera jumping within the same scenery
+    // (it drives a few units a frame)
+    float across_moved = std::fabs(camera_[0] - camera_was[0]) + std::fabs(camera_[2] - camera_was[2]);
+    float moved = across_moved + std::fabs(camera_[1] - camera_was[1]);
+    bool cut = fresh || !continuous || moved > 20.0f;
+    // Going on, the camera keeps its height above the ground (down the ramp
+    // of stage 1, with no ground in sight); in place, the ground stays
+    float carry = cut ? 1.0f : std::min(across_moved * GROUND_CARRY, 1.0f);
+    ground_ += carry * (camera_[1] - camera_was[1]);
+    // The measure eases in as the camera goes on, not at all in place
+    if (heights.size() >= MIN_GROUNDS) {
         std::nth_element(heights.begin(), heights.begin() + heights.size() / 2, heights.end());
-        float above = -heights[heights.size() / 2];
-        // A cut: another place, or the camera jumping within the same
-        // scenery (it drives a few units a frame)
-        float moved = std::fabs(camera_[0] - camera_was[0]) + std::fabs(camera_[1] - camera_was[1]) +
-                      std::fabs(camera_[2] - camera_was[2]);
-        bool cut = !continuous || moved > 20.0f;
-        height_ = cut ? above : height_ + 0.05f * (above - height_);
+        float follow = cut ? 1.0f : std::min(across_moved * GROUND_FOLLOW, 1.0f);
+        ground_ += follow * (camera_[1] + heights[heights.size() / 2] - ground_);
     } else if (fresh) {
-        height_ = 20.0f;
+        ground_ = camera_[1] - 20.0f;
     }
 
     // Draw distance: nearly all the scenery is nearer than this. Only the
@@ -327,7 +345,7 @@ void R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
     for (int k = 0; k < 3; k++)
         for (int i = 0; i < 3; i++) v.world_axes[k * 3 + i] = axes[k * 3 + i];
     for (int c = 0; c < 3; c++) v.camera[c] = camera_[c] + loop_offset_[c];
-    v.ground = v.camera[1] - height_;
+    v.ground = ground_ + loop_offset_[1];
     v.scenery_far = far_;
     for (uint32_t i = v.opaque_first; i < v.opaque_first + v.opaque_count; i++) out.vertices[i].flags |= R3D_WORLD;
     for (uint32_t i = v.trans_first; i < v.trans_first + v.trans_count; i++) out.vertices[i].flags |= R3D_WORLD;
@@ -342,6 +360,6 @@ void R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
     if (debug)
         printf("[fog] frame %llu camera %.1f %.1f %.1f ground %.1f (height %.1f) far %.0f agree %d/%d models %zu "
                "polygons %u grounds %zu appearing %zu\n",
-               (unsigned long long)out.frame, camera_[0], camera_[1], camera_[2], camera_[1] - height_, height_, far_,
+               (unsigned long long)out.frame, camera_[0], camera_[1], camera_[2], ground_, camera_[1] - ground_, far_,
                agree, common, scenery_prev_.by_key.size(), best_polygons, heights.size(), appearing);
 }
