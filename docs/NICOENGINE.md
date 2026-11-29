@@ -23,7 +23,7 @@ Compiled by the engine only; the game's `CMakeLists.txt` never lists it.
 | --- | --- |
 | `nico_game.cmake` | What the engine compiles of the game: the API version, the game's id, the adapter's own files, the emulator's files, the 68000 core, the control modules. The engine's `CMakeLists.txt` reads it. |
 | `game_scene.h` | The game as the engine's Model 3 adapter sees it: identity, the builder's setup (HUD marks, no cinematic bars), the HUD's sides and bands in a wide picture, the procedural skies, the texture pack. |
-| `live_game.h`, `live_game.cpp` | The game running in the engine. `live_game.cpp` gives the game's table (`nico_game_entry`, plain C): starting the boards as `app.cpp` does for the cabinet's game, holding it, its controls, its settings, stopping it. `live_game.h` has what is still C++: the board's moments around each frame's build, the skies, the objects, the report. |
+| `live_game.h`, `live_game.cpp` | The game running in the engine. `live_game.cpp` gives the game's table (`nico_game_entry`, plain C): starting the boards with the same steps as `app.cpp` (`src/runtime/cabinet.h`) for the cabinet's game, holding it, its controls, its settings, stopping it. `live_game.h` has what is still C++: the board's moments around each frame's build, the skies, the objects, the report. |
 | `live_host.cpp` | What the emulator asks of whoever hosts it, stood in for: the PC edition's modes (survival, shuffled encounters, records, boss maker) are never on inside the engine. |
 
 Inside the engine the game is the cabinet's: a coin and START, attract mode,
@@ -89,7 +89,8 @@ flags `R3D_HUD_LEFT`, `R3D_HUD_RIGHT` and the material ones (`R3D_TEXTURED`,
 `enemy_marks`, `enemy_box`, `g_inputs`, `set_player_aim`, `player_join`,
 `join_update`, `gun_reach`, `g_aim_reach`, `g_select_aim`,
 `select_dot_on_screen`, `rd32`, `ram::P1_LIVES`, `ram::P2_LIVES`,
-`disk_flush`.
+`disk_flush`; and the cabinet's start (`cabinet.h`): `cabinet_rom`,
+`cabinet_memory`, `cabinet_clock`, `cabinet_clock_end`, `cabinet_start`.
 
 **What `live_host.cpp` stands for** (declared by the game, defined by the
 modes the engine leaves out): `frame_log`, `console_prompt`, `stats_frame`,
@@ -112,9 +113,10 @@ SUN option stays on or off in the game's menu. **Do not delete or rename**
 ## Shared with the game's own window
 
 Some rules are the game's and both hosts use them, so they cannot drift
-apart: `enemy_box` (`runtime.h`, the aim assist's boxes) and
-`select_dot_on_screen` (`inputs.h`, the stage select screen's gun). Others
-are still written twice and are worth watching when they change:
-`app.cpp`'s start of the boards and `live_game.cpp`'s `start_game`; `frame_prep.cpp`'s
+apart: `enemy_box` (`runtime.h`, the aim assist's boxes),
+`select_dot_on_screen` (`inputs.h`, the stage select screen's gun) and the
+cabinet's start (`cabinet.h`: the ROM from a data folder, the game's memory
+and EEPROM, the clock, the sound and the game's thread). Others are still
+written twice and are worth watching when they change: `frame_prep.cpp`'s
 `hud_band` and `game_scene.h`'s `bands`; the game's `gamepad.cpp` and the
 engine's light gun module.

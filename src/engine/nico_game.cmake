@@ -23,6 +23,7 @@ set(NICO_GAME_ADAPTER_SOURCES sky_procedural.cpp)
 # are not compiled: live_host.cpp stands for them. No music board, no Z80
 set(NICO_GAME_LIVE_SOURCES
     runtime/runtime.cpp
+    runtime/cabinet.cpp
     runtime/eeprom.cpp
     runtime/disk_writer.cpp
     runtime/inputs.cpp

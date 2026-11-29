@@ -23,7 +23,6 @@
 #include <vector>
 
 #include <dwmapi.h>     // DwmGetCompositionTimingInfo
-#include <mmsystem.h>   // timeBeginPeriod
 #include <windowsx.h>   // GET_X_LPARAM
 
 #include "app_input.h"
@@ -46,6 +45,7 @@
 #include "runtime.h"
 #include "stats.h"
 #include "random_spawns.h"
+#include "cabinet.h"
 #include "rom_load.h"
 #include "survival.h"
 #include "weather.h"
@@ -156,11 +156,7 @@ static void restart_game();   // (after App::shutdown)
 // The game runs on unseen: at full speed, with nothing on screen and the sound
 // muted, until runtime.cpp's boot skip ends (the boot screens, a game state
 // loaded or PLAY's route selection reached): then the sound fades in
-static void run_unseen() {
-    g_boot_skip = g_fast_idle = true;
-    g_sound.set_dsp_enabled(false);
-    g_sound.set_muted(true);
-}
+static void run_unseen() { cabinet_unseen(true); }
 
 // The zip the ROM came from (empty when it came from a data folder): the boss
 // state makers are started on the same ROM
@@ -418,10 +414,7 @@ bool App::init(bool aa_auto) {
     if (aa_auto) g_opt.dlss = screen_height(presenter.hwnd()) > 1440 ? 1 : 0;   // DLSS QUALITY above 1440p
     g_controls.pads.trigger_rumble = g_opt.trigger_rumble;
     g_controls.pads.init();
-    timeBeginPeriod(1);
-    QueryPerformanceFrequency(&g_qpf);
-    QueryPerformanceCounter(&g_start_time);
-    g_realtime = !getenv("LW_FAST");   // debugging aid: a window at full speed
+    cabinet_clock(!getenv("LW_FAST"));   // (LW_FAST, a debugging aid: a window at full speed)
     DWORD replay_attr = g_opt.replay.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesA(g_opt.replay.c_str());
     if (replay_attr != INVALID_FILE_ATTRIBUTES && (replay_attr & FILE_ATTRIBUTE_DIRECTORY)) {
         WIN32_FIND_DATAA fd;
@@ -450,14 +443,13 @@ bool App::init(bool aa_auto) {
         if ((g_opt.menu || survival_enabled()) && g_auto.events.empty() && !getenv("LW_SURV_GOD") &&
             !getenv("LW_SURV_LIFE"))
             stats_init();
-        g_audio.start();
         intro = intro && !survival_cli && g_opt.replay.empty() && !g_opt.shot_frame && ini.splash &&
                 !getenv("LW_MENU_KEYS") && !getenv("LW_MENU_SHOT") && !getenv("LW_MENU_FILM");
         g_hold = ((g_opt.menu && !g_arcade) || intro) && !survival_cli;   // the main menu (or the splash) comes first
-        g_boot_skip = g_fast_idle = !g_opt.show_boot;
-        g_sound.set_dsp_enabled(!g_boot_skip);
-        g_sound.set_muted(g_boot_skip);
-        CreateThread(nullptr, 512u << 20, game_thread, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr);
+        if (!cabinet_start(g_opt.show_boot)) {
+            fprintf(stderr, "Could not start the game's thread\n");
+            return false;
+        }
     }
 
     if (!renderer.init(presenter, g_opt.supersample, g_opt.msaa, g_opt.aniso, g_opt.dlaa, g_opt.dlss, g_opt.dlss_model)) {
@@ -1667,10 +1659,11 @@ int main(int argc, char** argv) {
         g_sound.weather().load("res/sound");
         apply_sound_options(g_opt);
     }
-    g_ram = static_cast<uint8_t*>(calloc(RAM_SIZE + 8, 1));
-    CreateDirectoryA("save", nullptr);
+    if (!cabinet_memory("save/eeprom.bin", g_boss_maker >= 0)) {
+        fprintf(stderr, "No memory for the game\n");
+        return 1;
+    }
     CreateDirectoryA("out", nullptr);   // dumps, screenshots, out/missing.txt
-    g_eeprom.load("save/eeprom.bin", g_boss_maker >= 0);
 
     // Survival mode: --survival STAGE:ZONE, or picked in the menu
     survival_hooks();
