@@ -4,6 +4,7 @@
 #include "game_modes.h"
 
 #include "game_flow.h"
+#include "gun_outputs.h"
 #include "ppc_rt.h"
 #include "random_spawns.h"
 #include "runtime.h"
@@ -32,6 +33,12 @@ bool stats_vblank(Ctx&) {
     return false;
 }
 
+// GUN OUTPUTS: the recoil and the rest for the light guns' programs (gun_outputs.cpp)
+bool gun_outputs_vblank(Ctx&) {
+    gun_outputs_frame();
+    return false;
+}
+
 // --make-boss-state (boss_maker.cpp)
 bool boss_maker_on() { return g_boss_maker >= 0; }
 bool boss_maker_vblank(Ctx&) {
@@ -45,6 +52,7 @@ const GameMode MODES[] = {
      .takes_over = survival_enabled, .owns_boot = survival_enabled, .boot_done = survival_boot_done},
     {.name = "stats", .on_function = stats_enter, .on_vblank = stats_vblank, .on_state_loaded = stats_state_loaded},
     {.name = "random spawns", .on_function = random_spawns_enter, .on_vblank = random_spawns_vblank},
+    {.name = "gun outputs", .on_vblank = gun_outputs_vblank, .on_state_loaded = gun_outputs_state_loaded},
     {.name = "boss maker", .on_vblank = boss_maker_vblank, .takes_over = boss_maker_on},
 };
 

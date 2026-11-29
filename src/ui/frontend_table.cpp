@@ -170,6 +170,10 @@ const std::vector<Frontend::Setting>& Frontend::setting_table() {
         {.id = OPT_GUN_TEST, .tab = CONTROLS_TAB, .label = L"GUN TEST", .kind = BUTTON, .shown = {L"OPEN..."},
          .hint = L"Every mouse and light gun Windows sees, what each one is doing and which player it is.  "
                  L"Fire each gun to make it player 1's or player 2's for good"},
+        {.id = OPT_GUN_OUTPUTS, .tab = CONTROLS_TAB, .label = L"GUN OUTPUTS", .key = "gun_outputs", .flag = &FS::gun_outputs,
+         .kind = TOGGLE,
+         .hints = {L"Turn on for light gun recoil and rumble (GUN4IR, OpenFIRE, Sinden...) through Hook Of The Reaper or QMamehook",
+                   L"Recoil, hits and lives for Hook Of The Reaper or QMamehook (MAME network outputs, port 8000)"}},
         // EXPERIENCE (the first section, as in Sega Rally 2 and Star Wars Trilogy)
         // (settings.ini's first section only: the keys of the whole game, FrontendSettings::copy_whole_game)
         {.id = OPT_EXPERIENCE, .tab = EXPERIENCE_TAB, .label = L"EXPERIENCE", .key = "experience", .number = &FS::experience,

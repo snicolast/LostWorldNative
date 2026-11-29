@@ -80,7 +80,12 @@ after 3, 5 or 10 seconds without moving or firing, until the gun moves again (a 
 joined by mistake leaves no crosshair standing on the screen). A `crosshair.png`
 next to LostWorld.exe replaces the drawn crosshairs with that picture, centred on the gun and sized
 as pixels of a 1080-line screen; `crosshair_p2.png` gives player 2 their own (otherwise they use
-`crosshair.png` too). In `--auto`, a 2 at the end of a button belongs to player
+`crosshair.png` too). Settings > Controls > GUN OUTPUTS serves the light guns' force feedback
+(`src/runtime/game_outputs.h`, the same as Virtua Cop 2's): MAME's network outputs on TCP
+127.0.0.1:8000, game `lostwsga`, with DemulShooter's names (`P1_CtmRecoil` / `P2_CtmRecoil` a pulse
+per shot the game counts, `P1_Damaged` / `P2_Damaged` a pulse per life lost, `P1_Life` / `P2_Life`,
+`P1_LmpStart` / `P2_LmpStart`), for Hook Of The Reaper or QMamehook. `--outputs-port N` opens it on
+port N whatever the setting, and `--outputs-log FILE` writes every change as `frame name = value`. In `--auto`, a 2 at the end of a button belongs to player
 2 (`coin2@F`, `start2@F`, `trigger2@F`) and `aim2:X/Y@F` sets their gun's raw ADC values;
 `point:X/Y@F` (`point2:` for player 2) aims as the mouse would, X and Y as fractions of the
 4:3 screen (below 0 or above 1 in the side bands).

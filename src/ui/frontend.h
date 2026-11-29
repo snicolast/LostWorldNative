@@ -71,6 +71,7 @@ public:
     bool rt_available = false;   // the GPU can trace rays (RAY TRACING option)
     std::wstring gamepads;  // the pads connected, for the CONTROLS tab ("" = none)
     bool gyro_pad = false;  // one of them has a gyroscope
+    std::wstring outputs_note;   // what GUN OUTPUTS' server is doing (waiting, its programs connected, the port taken)
     bool pad_prompts = false;   // a gamepad drives the menu: its buttons in the key help, not the keyboard's
     // RESOLUTION: the monitor's modes (VkPresenter::display_modes, smallest
     // first), the window's inside and the desktop's size (app.cpp keeps them up to date)
@@ -138,7 +139,7 @@ private:
         OPT_SAT, OPT_GAMMA, OPT_MOTION, OPT_PAD_SPEED, OPT_GYRO, OPT_GYRO_SPEED, OPT_VIBRATION, OPT_ASSIST, OPT_TORCH, OPT_RT, OPT_CROSS_HIDE, OPT_FREE_PLAY,
         OPT_SCALE, OPT_MAX_FPS, OPT_BGFPS, OPT_VSYNC,
         OPT_CROSS_STYLE, OPT_CROSS_P1, OPT_CROSS_P2, OPT_MUSIC, OPT_ASPECT, OPT_GUN_TEST, OPT_WEATHER_SOUND,
-        OPT_MSAA, OPT_ANISO, OPT_FILTER_2D, OPT_RESOLUTION, OPT_TRIGGERS, OPT_EXPERIENCE,
+        OPT_MSAA, OPT_ANISO, OPT_FILTER_2D, OPT_RESOLUTION, OPT_TRIGGERS, OPT_EXPERIENCE, OPT_GUN_OUTPUTS,
         PAUSE_CREDIT, PAUSE_RESTORE, PC_EDITION,   // ARCADE ORIGINAL's pause
         NO_ROW,   // a setting only kept in the file
     };

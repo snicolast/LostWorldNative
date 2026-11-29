@@ -72,6 +72,9 @@ struct Options {
     std::string wav_path;            // --wav: record the sound output
     bool several_mice = true;        // a second mouse is player 2's gun (--one-mouse: all move player 1's)
     bool free_play = false;          // --free-play: the game's own free play (start and continue with no credit)
+    bool gun_outputs = false;        // menu option GUN OUTPUTS: the light guns' recoil and the rest on TCP 8000 (gun_outputs.h)
+    int outputs_port = 0;            // --outputs-port N: that server on port N whatever the menu says (0: as the menu says)
+    std::string outputs_log;         // --outputs-log FILE: its changes written there (tests)
     // Debugging and tests
     uint64_t shot_frame = 0;         // --shot N: screenshot of frame N, then exit
     std::string replay;              // --replay: a debug snapshot (or a folder of them) instead of the game

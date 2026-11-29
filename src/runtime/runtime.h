@@ -25,6 +25,8 @@
 extern std::vector<uint8_t> g_crom, g_banked, g_vrom;
 extern std::string g_data_dir;
 bool load_rom(const std::string& name, std::vector<uint8_t>& out, bool required);
+// What the game last wrote to a board's register (the I/O board's output port: GUN OUTPUTS' lamps)
+uint8_t io_written(uint32_t a);
 
 // Run limits and tracing (--frames, --diff, --trace)
 extern int g_frame_limit;          // with --headless, 600 by default

@@ -34,6 +34,7 @@
 #include "display_clock.h"
 #include "game_ram.h"
 #include "gamepad.h"
+#include "gun_outputs.h"
 #include "inputs.h"
 #include "options.h"
 #include "look.h"
@@ -302,6 +303,12 @@ struct App {
     void update_menus();
     void update_intro();
     void read_inputs();
+    // GUN OUTPUTS: its server opened or closed as the menu says (not the one
+    // --outputs-port opened), and what it is doing for the menu's row
+    void apply_gun_outputs();
+    void outputs_note();
+    int outputs_clients = -3;     // the programs connected when the note was written (-1 closed)
+    std::string outputs_error;    // why the server could not open its port
     bool present_frame(double loop_from);
     void update_title();
     void note_presents();    // the LW_FRAMELOG thread
@@ -526,6 +533,7 @@ bool App::init(bool aa_auto) {
         else g_hold = false;
     }
     presenter.save_pipeline_cache();   // what start-up compiled, kept even if the run ends without shutdown()
+    apply_gun_outputs();
     if (g_opt.menu) {
         FrontendSettings& s = frontend.settings;
         s = ini;   // the window, the menu music, the gamepad and the guns picked: as the file has them
@@ -642,6 +650,8 @@ void App::run() {
         }
         if (intro) update_intro();
         read_inputs();
+        if (g_hold) gun_outputs_held();   // the game stands still: no recoil left on, and a program that connects welcomed
+        outputs_note();
         if (!present_frame(loop_from)) break;   // --shot taken, or the end of a --replay film
     }
 }
@@ -895,6 +905,47 @@ void App::save_settings() {
         FrontendSettings::save_both("save/settings.ini", s, arcade_section || s.experience == 1 ? &frontend.other : nullptr, s);
 }
 
+// GUN OUTPUTS (gun_outputs.h): the server for the light guns' force-feedback
+// programs, as the menu says. The one --outputs-port opened stays open
+void App::apply_gun_outputs() {
+    outputs_error.clear();
+    if (g_opt.outputs_port <= 0) {
+        if (g_opt.gun_outputs && gun_outputs_clients() < 0) {
+            std::string why;
+            if (gun_outputs_open(GUN_OUTPUTS_PORT, why))
+                printf("[outputs] MAME network outputs on 127.0.0.1:%d (game \"lostwsga\")\n", GUN_OUTPUTS_PORT);
+            else {
+                outputs_error = why;
+                printf("[outputs] %s\n", why.c_str());
+            }
+        } else if (!g_opt.gun_outputs && gun_outputs_clients() >= 0) {
+            gun_outputs_close();
+            printf("[outputs] off\n");
+        }
+    }
+    outputs_clients = -3;   // the note written again
+    outputs_note();
+}
+
+// GUN OUTPUTS' row in the menu: what its server is doing now
+void App::outputs_note() {
+    const int n = gun_outputs_clients();
+    if (n == outputs_clients) return;
+    outputs_clients = n;
+    const std::wstring port = std::to_wstring(g_opt.outputs_port > 0 ? g_opt.outputs_port : GUN_OUTPUTS_PORT);
+    std::wstring note;
+    if (!outputs_error.empty()) note = L"Not available: " + std::wstring(outputs_error.begin(), outputs_error.end());
+    else if (n == 0)
+        note = L"Waiting on port " + port + L" for Hook Of The Reaper or QMamehook (MAME network outputs, game \"lostwsga\")";
+    else if (n > 0)
+        note = L"Connected: " + std::to_wstring(n) + (n == 1 ? L" program receives" : L" programs receive") +
+               L" the recoil, hits and lives (game \"lostwsga\")";
+    if (note != frontend.outputs_note) {
+        frontend.outputs_note = note;
+        frontend.invalidate();
+    }
+}
+
 void App::handle_menu_actions() {
     for (Frontend::Action a : frontend.take_actions()) {
         FrontendSettings& s = frontend.settings;
@@ -967,6 +1018,7 @@ void App::handle_menu_actions() {
             g_subtitles = g_opt.subtitles;
             g_free_play = g_opt.free_play;
             g_controls.pad_settings = {s.pad_speed, s.gyro, s.gyro_speed, s.vibration, s.trigger_rumble, s.aim_assist};
+            if (g_opt.gun_outputs != was.gun_outputs) apply_gun_outputs();
             save_settings();
             break;
         }
@@ -1468,6 +1520,7 @@ void App::shutdown() {
     music.close();
     g_audio.stop();   // before `music` goes: the output thread reads it
     stats_save();
+    gun_outputs_end();   // "mame_stop" to the light guns' programs
     fflush(stdout);
     ui.shutdown();
     if (survival_shown) survival_layer.shutdown();
@@ -1631,6 +1684,21 @@ int main(int argc, char** argv) {
             p++;
         }
     }
+    // GUN OUTPUTS from the command line (the window opens it as the menu says otherwise)
+    if (!g_opt.outputs_log.empty() && !gun_outputs_log(g_opt.outputs_log.c_str())) {
+        fprintf(stderr, "Cannot write %s\n", g_opt.outputs_log.c_str());
+        return 1;
+    }
+    if (g_opt.outputs_port > 0) {
+        std::string why;
+        if (!gun_outputs_open(g_opt.outputs_port, why)) {
+            fprintf(stderr, "[outputs] %s\n", why.c_str());
+            return 1;
+        }
+        printf("[outputs] MAME network outputs on 127.0.0.1:%d (game \"lostwsga\")\n", g_opt.outputs_port);
+    }
+    if (g_opt.outputs_port > 0 || !g_opt.outputs_log.empty())
+        atexit(gun_outputs_end);   // "mame_stop" also when --frames ends the run (the game thread exits)
     if (g_boss_maker >= 0) {   // its log next to the state; the settings of the EEPROM stay as they are
         g_terminal_prompt = false;   // started by the game, which shares its terminal: the game brings the prompt back
         CreateDirectoryA("save", nullptr);

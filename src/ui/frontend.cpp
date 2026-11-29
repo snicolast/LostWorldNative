@@ -227,6 +227,9 @@ std::vector<Frontend::Item> Frontend::option_items(const FrontendSettings& s) co
         case OPT_EXPERIENCE:
             if (s.experience != (arcade ? 1 : 0)) it.hint += L".  Applies after a restart (offered when you leave the settings)";
             break;
+        case OPT_GUN_OUTPUTS:
+            if (!outputs_note.empty()) it.hint = outputs_note;
+            break;
         case OPT_PAD_SPEED: it.hint += gamepads.empty() ? L"No gamepad connected" : L"Connected: " + gamepads; break;
         case OPT_GYRO:
             if (!gyro_pad) it.hint = L"Point the gamepad to aim (DualSense, DualShock 4, Switch Pro).  None connected";

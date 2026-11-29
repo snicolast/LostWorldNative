@@ -55,6 +55,7 @@ void options_from_settings(const FrontendSettings& s, Options& o) {
     o.custom_crosshair = s.crosshair_style == 1;
     o.crosshair_hide = s.crosshair_hide;
     o.free_play = s.free_play;
+    o.gun_outputs = s.gun_outputs;
     o.interp = s.smooth;
     o.several_mice = s.second_mouse;
     o.saturation = s.saturation / 100.0f;
