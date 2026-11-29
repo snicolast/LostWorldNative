@@ -1364,8 +1364,9 @@ void R3DRenderer::step_sky_sun(const WorldPose& pose, const float view[4], float
 // The weather (r3d_weather.h), once per game frame: the shown one moves
 // towards the one asked for over a few seconds, and it shows only outdoors
 // in daylight, with a backdrop behind the world (not in the caves, the
-// corridors or the night, where the backdrop is black) and no roof over the
+// corridors or the night, where the backdrop is black). A roof over the
 // camera (r3d_shelter.h: the buildings, whose backdrop may still be the sky)
+// stops the rain alone
 void R3DRenderer::step_weather(const R3DScene& scene) {
     const R3DViewport* w = nullptr;
     for (const R3DViewport& v : scene.viewports)
@@ -1382,9 +1383,12 @@ void R3DRenderer::step_weather(const R3DScene& scene) {
         printf("[shelter] %d/%d rays covered%s\n", shelter_.last_hits(), R3DShelter::RAYS,
                shelter_.sheltered() ? ", sheltered" : "");
     bool sheltered = shelter_.sheltered();
-    float outdoor = w && !back_black_ && w->sun_intensity > 0.15f && !sheltered ? 1.0f : 0.0f;
-    // Into a building the weather goes in a few frames (often a cut), out of it as before
-    outdoor_ += (sheltered ? 0.15f : 0.02f) * (outdoor - outdoor_);
+    // Under a roof only the rain stops (and the world it wets): the storm's
+    // light, its grey sky, its fog and its lightning stay, seen through a door
+    // or a window as outside (they went too, and a shed's door showed a
+    // sunny day)
+    float outdoor = w && !back_black_ && w->sun_intensity > 0.15f ? 1.0f : 0.0f;
+    outdoor_ += 0.02f * (outdoor - outdoor_);
     rain_.set_sheltered(sheltered);
     const float k = 0.01f;   // about four seconds to change
     R3DWeather& a = weather_;
@@ -1397,7 +1401,7 @@ void R3DRenderer::step_weather(const R3DScene& scene) {
     ease(a.rain, b.rain);
     ease(a.storm, b.storm);
     for (int i = 0; i < 3; i++) ease(a.sky[i], b.sky[i]), ease(a.fog_color[i], b.fog_color[i]);
-    rain_.set_forced(a.rain * outdoor_);
+    rain_.set_forced(sheltered ? 0.0f : a.rain * outdoor_);
 }
 
 void R3DRenderer::weather_light(const R3DViewport& v, float& sun, float& ambient, float& fog_density,

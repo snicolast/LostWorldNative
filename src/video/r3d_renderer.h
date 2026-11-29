@@ -405,7 +405,7 @@ private:
     float bolt_seg_[BOLT_SEGMENTS * 4] = {};
     R3DRain rain_;
     R3DWeather weather_target_, weather_;   // asked for, and shown (eased towards it)
-    float outdoor_ = 0;   // 0..1: how much the weather shows (daylight, a backdrop behind the world, no roof)
+    float outdoor_ = 0;   // 0..1: how much the weather shows (daylight, a backdrop behind the world)
     R3DShelter shelter_;  // a roof over the camera
     void step_weather(const R3DScene& scene);
     // The weather's light and fog on a viewport of the world
