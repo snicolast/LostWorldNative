@@ -85,9 +85,11 @@ void R3DSceneBuilder::build(const R3DFrameState& state, R3DScene& out) {
     s_.attach(&state);
     out_ = &out;
     keys_.clear();
+    back_keys_.clear();
     instance_count_.clear();
     node_key_ = 0;
     out.vertices.clear();
+    out.backs.clear();
     out.viewports.clear();
     out.frame = state.frame;
     out.polygons = 0;
@@ -207,13 +209,17 @@ void R3DSceneBuilder::link_previous(R3DScene& out) {
             if (trace < 1.0f + 2.0f * 0.866f) spinning.insert(in.key);   // more than 30 degrees
         }
     prev_axes_.swap(axes);
-    index_.reset(out.vertices.size());
-    for (size_t i = 0; i < out.vertices.size(); i++) {
-        R3DVertex& v = out.vertices[i];
+    // (the kept back faces after the vertices, in one index: a polygon that
+    // turns round is found where it was)
+    const size_t drawn = out.vertices.size(), total = drawn + out.backs.size();
+    index_.reset(total);
+    for (size_t i = 0; i < total; i++) {
+        R3DVertex& v = i < drawn ? out.vertices[i] : out.backs[i - drawn];
+        const uint64_t key = i < drawn ? keys_[i] : back_keys_[i - drawn];
         memcpy(v.prev, v.pos, sizeof(v.pos));
-        index_.insert(keys_[i], uint32_t(i));
-        uint32_t was = prev_index_.find(keys_[i]);
-        if (was == KeyIndex::EMPTY || (!spinning.empty() && spinning.count(uint32_t(keys_[i] >> 32)))) continue;
+        index_.insert(key, uint32_t(i));
+        uint32_t was = prev_index_.find(key);
+        if (was == KeyIndex::EMPTY || (!spinning.empty() && spinning.count(uint32_t(key >> 32)))) continue;
         const float* p = prev_positions_[was].data();
         float dx = p[0] - v.pos[0], dy = p[1] - v.pos[1], dz = p[2] - v.pos[2];
         float limit = 0.25f * std::max(1.0f, std::fabs(v.pos[2]));
@@ -222,8 +228,9 @@ void R3DSceneBuilder::link_previous(R3DScene& out) {
         out.moving += dx != 0 || dy != 0 || dz != 0;
     }
     std::swap(prev_index_, index_);
-    prev_positions_.resize(out.vertices.size());
-    for (size_t i = 0; i < out.vertices.size(); i++) memcpy(prev_positions_[i].data(), out.vertices[i].pos, 12);
+    prev_positions_.resize(total);
+    for (size_t i = 0; i < drawn; i++) memcpy(prev_positions_[i].data(), out.vertices[i].pos, 12);
+    for (size_t i = 0; i < out.backs.size(); i++) memcpy(prev_positions_[drawn + i].data(), out.backs[i].pos, 12);
 }
 
 void R3DSceneBuilder::KeyIndex::reset(size_t count) {
@@ -260,14 +267,15 @@ uint32_t R3DSceneBuilder::KeyIndex::find(uint64_t key) const {
 // Marks every textured triangle with its replacement slot (0 = none)
 void R3DSceneBuilder::apply_texture_pack(R3DScene& out) {
     frame_slots_.clear();
-    for (size_t i = 0; i + 2 < out.vertices.size(); i += 3) {
-        R3DVertex* tri = &out.vertices[i];
-        if (!(tri[0].flags & R3D_TEXTURED)) continue;
-        auto it = frame_slots_.find(tri[0].tex);
-        uint32_t slot = it != frame_slots_.end() ? it->second
-                                                 : (frame_slots_[tri[0].tex] = pack_->lookup(tri[0].tex, *texture_ram_));
-        tri[0].replace = tri[1].replace = tri[2].replace = slot;
-    }
+    for (std::vector<R3DVertex>* list : {&out.vertices, &out.backs})
+        for (size_t i = 0; i + 2 < list->size(); i += 3) {
+            R3DVertex* tri = &(*list)[i];
+            if (!(tri[0].flags & R3D_TEXTURED)) continue;
+            auto it = frame_slots_.find(tri[0].tex);
+            uint32_t slot = it != frame_slots_.end() ? it->second
+                                                     : (frame_slots_[tri[0].tex] = pack_->lookup(tri[0].tex, *texture_ram_));
+            tri[0].replace = tri[1].replace = tri[2].replace = slot;
+        }
 }
 
 void R3DSceneBuilder::viewport(uint32_t addr, int depth) {
@@ -359,6 +367,8 @@ void R3DSceneBuilder::viewport(uint32_t addr, int depth) {
         trans_.clear();
         opaque_keys_.clear();
         trans_keys_.clear();
+        backs_.clear();
+        backs_keys_.clear();
         viewport_key_ = addr;
         instances_.clear();
         node_ptr(vp(0x02), base, Attribs{}, 0);
@@ -375,6 +385,10 @@ void R3DSceneBuilder::viewport(uint32_t addr, int depth) {
         v.trans_count = uint32_t(trans_.size());
         verts.insert(verts.end(), trans_.begin(), trans_.end());
         keys_.insert(keys_.end(), trans_keys_.begin(), trans_keys_.end());
+        v.back_first = uint32_t(out_->backs.size());
+        v.back_count = uint32_t(backs_.size());
+        out_->backs.insert(out_->backs.end(), backs_.begin(), backs_.end());
+        back_keys_.insert(back_keys_.end(), backs_keys_.begin(), backs_keys_.end());
         out_->viewports.push_back(v);
     }
 
@@ -509,7 +523,7 @@ void R3DSceneBuilder::model(uint32_t addr, const Mat& m, const Attribs& a) {
     uint32_t path = r3d_mix_key(addr, viewport_key_);
     uint64_t instance = uint64_t(instance_key(addr)) << 32;
     uint32_t drawn = 0;
-    uint32_t opaque_from = uint32_t(opaque_.size()), trans_from = uint32_t(trans_.size());
+    uint32_t opaque_from = uint32_t(opaque_.size()), trans_from = uint32_t(trans_.size()), back_from = uint32_t(backs_.size());
 
     for (int guard = 0; guard < 65536; guard++) {
         uint32_t h[7];
@@ -651,10 +665,16 @@ void R3DSceneBuilder::model(uint32_t addr, const Mat& m, const Attribs& a) {
                     if (translucent || tex_alpha) emit_to(trans_, trans_keys_, q, poly_key | (1ull << 31));
                 };
                 if (facing <= 0) emit(out);
-                else if (double_sided) {
+                else if (double_sided || keep_backs_) {
                     for (int i = 0; i < nverts; i++)
                         for (int k = 0; k < 3; k++) out[i].nrm[k] = -out[i].nrm[k];
-                    emit(out);
+                    if (double_sided) emit(out);
+                    // Kept (set_keep_backs): as NicoEngine found them with a
+                    // second build of the frame with every polygon made
+                    // two-sided. A see-through one whole in alpha is a solid
+                    // polygon's whose texture has holes: kept as the solid one
+                    else if (!translucent || (color >> 24) < 0xFF)
+                        emit_to(backs_, backs_keys_, out, translucent ? poly_key | (1ull << 31) : poly_key);
                 }
             }
         }
@@ -670,6 +690,7 @@ void R3DSceneBuilder::model(uint32_t addr, const Mat& m, const Attribs& a) {
         }
         in.path = path;
         in.start = start_addr;
+        in.back[0] = back_from, in.back[1] = uint32_t(backs_.size());
         instances_.push_back(in);
     }
 }

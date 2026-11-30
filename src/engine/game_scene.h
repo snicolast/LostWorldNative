@@ -22,15 +22,25 @@ constexpr const char* ID = "lw";
 constexpr const char* REPO = "LostWorldNative";
 constexpr const char* EXE = "LostWorld.exe";
 
-// This game's builder does not keep the polygons its back-face test leaves
-// out: the adapter finds them itself, with a second build of the frame
-// (the engine's model3/view_backs.h)
-constexpr bool KEEPS_BACKS = false;
+// The one-sided polygons the builder's back-face test leaves out are kept by
+// the builder itself (R3DScene::backs, set_keep_backs in setup_builder): the
+// adapter takes them from there (the engine's model3/view_backs.h; `out`
+// comes with its lists already as long as the scene's). Before, the adapter
+// built every frame a second time to find them, which was most of the time
+// a frame of the game took to make in the engine (The Lost World 2026-11-30)
+constexpr bool KEEPS_BACKS = true;
 
 // Whether its world viewport hangs from a node whose matrix is the camera
 // (the engine's model3/game_space.h): not known
 constexpr bool CAMERA_ROOT = false;
-inline void kept_backs(const R3DScene&, const std::vector<std::vector<R3DInstance>>&, ViewBacks&) {}
+inline void kept_backs(const R3DScene& s, const std::vector<std::vector<R3DInstance>>& instances, ViewBacks& out) {
+    out.vertices = s.backs;
+    for (size_t i = 0; i < s.viewports.size() && i < out.viewports.size(); i++)
+        out.viewports[i] = {s.viewports[i].back_first, s.viewports[i].back_count};
+    for (size_t k = 0; k < instances.size() && k < out.models.size(); k++)
+        for (size_t n = 0; n < instances[k].size() && n < out.models[k].size(); n++)
+            out.models[k][n] = {instances[k][n].back[0], instances[k][n].back[1]};
+}
 
 // What the builder marks that only this game has (scenery still dissolving
 // into the distance) is its own renderer's to draw: the engine's has no such
@@ -42,10 +52,12 @@ inline uint32_t traits(uint32_t) { return 0; }
 // they are polygons as wide as the game's screen and no wider, drawn over
 // the scene (the builder folds each into a point: every model keeps its
 // place in the lists, and its count of vertices). And the builder marks the
-// HUD's 3D by the side of the screen it is at (the ammunition): `side`
+// HUD's 3D by the side of the screen it is at (the ammunition): `side`.
+// It keeps the faces its back-face test leaves out (KEEPS_BACKS)
 inline void setup_builder(R3DSceneBuilder& b) {
     b.set_hud_edges(true);
     b.set_remove_letterbox(true);
+    b.set_keep_backs(true);
 }
 
 // The side of a picture wider than the game's that a vertex goes out with,

@@ -249,6 +249,7 @@ void R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
         uint32_t code = uint32_t(now.fade * 255.0f + 0.5f) << R3D_FADE_IN_SHIFT;
         for (uint32_t i = in.opaque[0]; i < in.opaque[1]; i++) out.vertices[view.opaque_first + i].flags |= code;
         for (uint32_t i = in.trans[0]; i < in.trans[1]; i++) out.vertices[view.trans_first + i].flags |= code;
+        for (uint32_t i = in.back[0]; i < in.back[1] && view.back_first + i < out.backs.size(); i++) out.backs[view.back_first + i].flags |= code;
     }
     // Keep the places not drawn this frame for a while
     for (auto& [model, list] : seen_)
@@ -349,12 +350,14 @@ void R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
     v.scenery_far = far_;
     for (uint32_t i = v.opaque_first; i < v.opaque_first + v.opaque_count; i++) out.vertices[i].flags |= R3D_WORLD;
     for (uint32_t i = v.trans_first; i < v.trans_first + v.trans_count; i++) out.vertices[i].flags |= R3D_WORLD;
+    for (uint32_t i = v.back_first; i < v.back_first + v.back_count && i < out.backs.size(); i++) out.backs[i].flags |= R3D_WORLD;
     // Models not aligned with the scenery move on their own (dinosaurs, people,
     // vehicles): the rim light outlines them, never the scenery
     for (const R3DInstance& in : viewport_instances[best]) {
         if (same_axes(in.axes, axes)) continue;
         for (uint32_t i = in.opaque[0]; i < in.opaque[1]; i++) out.vertices[v.opaque_first + i].flags |= R3D_ACTOR;
         for (uint32_t i = in.trans[0]; i < in.trans[1]; i++) out.vertices[v.trans_first + i].flags |= R3D_ACTOR;
+        for (uint32_t i = in.back[0]; i < in.back[1] && v.back_first + i < out.backs.size(); i++) out.backs[v.back_first + i].flags |= R3D_ACTOR;
     }
     static const bool debug = getenv("LW_FOGDBG") != nullptr;   // debugging aid
     if (debug)

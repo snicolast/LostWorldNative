@@ -29,6 +29,7 @@ struct R3DInstance {
     uint32_t opaque[2], trans[2];   // its vertices in the viewport's lists (first, end)
     uint32_t path = 0;              // the same for every copy of the model in the viewport
     uint32_t start = 0;             // the model's address (where its polygons start)
+    uint32_t back[2] = {0, 0};      // its kept back faces in the viewport's (R3DScene::backs; first, end)
 };
 
 class R3DWorldTracker {
