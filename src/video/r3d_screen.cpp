@@ -34,10 +34,13 @@ void r3d_anchor_hud(R3DScene& out) {
     const float band = 72.0f;   // native pixels from each side of the 4:3 screen
     for (const R3DViewport& v : out.viewports) {
         if (v.priority == scene_priority) continue;
-        for (int pass = 0; pass < 2; pass++) {
-            uint32_t first = pass ? v.trans_first : v.opaque_first, count = pass ? v.trans_count : v.opaque_count;
-            for (uint32_t t = 0; t + 2 < count; t += 3) {
-                R3DVertex* tri = &out.vertices[first + t];
+        // (... and the kept back faces, R3DScene::backs)
+        for (int pass = 0; pass < 3; pass++) {
+            uint32_t first = pass == 2 ? v.back_first : pass ? v.trans_first : v.opaque_first;
+            uint32_t count = pass == 2 ? v.back_count : pass ? v.trans_count : v.opaque_count;
+            std::vector<R3DVertex>& list = pass == 2 ? out.backs : out.vertices;
+            for (uint32_t t = 0; t + 2 < count && first + t + 2 < list.size(); t += 3) {
+                R3DVertex* tri = &list[first + t];
                 float b[4];
                 if (-tri[0].pos[2] < 10.0f || !screen_bbox(v, tri, b)) continue;
                 uint32_t flag = b[2] < v.x + band ? R3D_HUD_LEFT : b[0] > v.x + v.w - band ? R3D_HUD_RIGHT : 0;
@@ -52,17 +55,22 @@ void r3d_strip_letterbox(R3DScene& out) {
     int scene_priority = out.viewports.front().priority;
     for (const R3DViewport& v : out.viewports) {
         if (v.priority == scene_priority) continue;
-        for (uint32_t t = 0; t + 2 < v.opaque_count; t += 3) {
-            R3DVertex* tri = &out.vertices[v.opaque_first + t];
-            if ((tri[0].color & 0xFFFFFF) != 0 || (tri[0].flags & R3D_TEXTURED)) continue;
-            float b[4];
-            if (!screen_bbox(v, tri, b)) continue;
-            float x0 = b[0], y0 = b[1], x1 = b[2], y1 = b[3];
-            bool wide = x1 - x0 >= 0.9f * v.w;
-            bool band = y1 - y0 < 0.5f * v.h;   // full-screen fades are kept
-            bool edge = y0 <= v.y + 1 || y1 >= v.y + v.h - 1;
-            if (!(wide && band && edge)) continue;
-            for (int k = 1; k < 3; k++) memcpy(tri[k].pos, tri[0].pos, sizeof(tri[0].pos));
+        // (... and the kept back faces of the bars, R3DScene::backs)
+        for (int pass = 0; pass < 2; pass++) {
+            uint32_t first = pass ? v.back_first : v.opaque_first, count = pass ? v.back_count : v.opaque_count;
+            std::vector<R3DVertex>& list = pass ? out.backs : out.vertices;
+            for (uint32_t t = 0; t + 2 < count && first + t + 2 < list.size(); t += 3) {
+                R3DVertex* tri = &list[first + t];
+                if ((tri[0].color & 0xFFFFFF) != 0 || (tri[0].flags & R3D_TEXTURED)) continue;
+                float b[4];
+                if (!screen_bbox(v, tri, b)) continue;
+                float x0 = b[0], y0 = b[1], x1 = b[2], y1 = b[3];
+                bool wide = x1 - x0 >= 0.9f * v.w;
+                bool band = y1 - y0 < 0.5f * v.h;   // full-screen fades are kept
+                bool edge = y0 <= v.y + 1 || y1 >= v.y + v.h - 1;
+                if (!(wide && band && edge)) continue;
+                for (int k = 1; k < 3; k++) memcpy(tri[k].pos, tri[0].pos, sizeof(tri[0].pos));
+            }
         }
     }
 }

@@ -74,6 +74,9 @@ struct R3DViewport {
     float spot_start = 0, spot_extent = 0;
     uint32_t opaque_first = 0, opaque_count = 0;
     uint32_t trans_first = 0, trans_count = 0;
+    // Its polygons the back-face test left out (R3DScene::backs), when the
+    // builder keeps them (R3DSceneBuilder::set_keep_backs)
+    uint32_t back_first = 0, back_count = 0;
     // Atmosphere: the viewport showing the game world gets its orientation
     // and a camera position tracked from the scenery (track_world)
     bool world = false;
@@ -88,6 +91,11 @@ struct R3DViewport {
 struct R3DScene {
     std::vector<R3DVertex> vertices;
     std::vector<R3DViewport> viewports;   // sorted by priority, then list order
+    // The one-sided polygons the back-face test left out, viewport by
+    // viewport (R3DViewport::back_first), their normals turned to the side
+    // they are seen from: solid ones, and see-through ones less than whole in
+    // alpha. Empty unless the builder keeps them (set_keep_backs)
+    std::vector<R3DVertex> backs;
     uint64_t frame = 0;
     size_t polygons = 0;
     size_t moving = 0;   // vertices whose position changed since the previous frame
@@ -102,6 +110,11 @@ public:
     // Marks the 3D HUD elements at the sides of the screen (ammo) so the
     // renderer can move them to the edges of a widescreen window
     void set_hud_edges(bool edges) { hud_edges_ = edges; }
+    // Keeps the polygons the back-face test leaves out (R3DScene::backs).
+    // The game's own picture never draws them: NicoEngine's adapter does
+    // (the far side of every model, for its traced shadows), and would
+    // otherwise build every frame a second time to find them
+    void set_keep_backs(bool keep) { keep_backs_ = keep; }
     // Replacement textures (nullptr = none)
     void set_texture_pack(TexturePack* pack, R3DTextureRam* ram) {
         pack_ = pack;
@@ -142,7 +155,7 @@ private:
     const uint8_t* vrom_ = nullptr;
     size_t vrom_words_ = 0;
     R3DScene* out_ = nullptr;
-    std::vector<R3DVertex> opaque_, trans_;
+    std::vector<R3DVertex> opaque_, trans_, backs_;
     uint32_t matrix_base_ = 0, lod_base_ = 0;
     uint32_t color_table_ = 0x400;
     Mat coord_sys_{};
@@ -152,6 +165,10 @@ private:
     // Interpolation: every vertex gets a key (scene path + model instance +
     // polygon + corner) to find where it was in the previous frame
     std::vector<uint64_t> keys_, opaque_keys_, trans_keys_;
+    // ... and every kept back face's (R3DScene::backs), the same keys: a
+    // polygon that turns round between frames is found where it was
+    std::vector<uint64_t> back_keys_, backs_keys_;
+    bool keep_backs_ = false;
     // Key -> first vertex with that key: an open-addressing table kept from
     // frame to frame (a new std::unordered_map of every vertex each frame
     // was most of the scene build's time)
