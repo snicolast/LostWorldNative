@@ -2,25 +2,27 @@
 // left) for the force-feedback programs of light guns, Hook Of The Reaper and
 // QMamehook (which read MAMEHooker's configurations), that fire a GUN4IR's, an
 // OpenFIRE's or a Sinden's recoil and rumble. (The old MAMEHooker itself
-// listens to Windows messages, not to this.) The same as Virtua Cop 2's
-// (nicovc2, src/runtime/game_outputs.h), for this game's values.
+// listens to Windows messages, not to this.)
+//
+// This file and game_outputs.cpp are the same in every game of NicoEngine
+// (Virtua Cop 2, The Lost World, Star Wars Trilogy): each game's own
+// gun_outputs.cpp reads its values from the game's RAM into a Game, every
+// vblank, and gives the server the game's name.
 //
 // It speaks MAME's network outputs, a server on TCP 127.0.0.1:8000 (MAME's
 // `-output network`, DemulShooter's "Network Outputs"): lines of text
 // "name = value\r".
-//   a client connects   "mame_stop = 1\r" "mame_start = lostwsga\r", then every output's value
+//   a client connects   "mame_stop = 1\r" "mame_start = <game>\r", then every output's value
 //   an output changes   "<name> = <value>\r"
 //   the game ends       "mame_stop = 1\r"
-// The game's name is the ROM's (Supermodel's), and the outputs have
-// DemulShooter's names, as Virtua Cop 2's:
+// The game's name is the ROM's (MAME's and Supermodel's), and the outputs
+// have DemulShooter's names:
 //   P1_LmpStart   P2_LmpStart    the cabinet's start lamps
 //   P1_CtmRecoil  P2_CtmRecoil   1 for a moment at each bullet fired (holding the trigger too), then 0
-//   P1_Life       P2_Life        lives left (0 when not playing)
-//   P1_Damaged    P2_Damaged     1 for a moment when the player loses a life
-// The guns never run out of bullets here, so there is no ammo or clip. The
-// shots and hits are seen in the game's RAM (game_ram.md): the recoil follows
-// the shots the game counts, so the menus, the course select, the attract's
-// demonstration and a gun with no game fire nothing.
+//   P1_Life       P2_Life        lives (or shield) left (0 when not playing)
+//   P1_Damaged    P2_Damaged     1 for a moment when the player loses a life (or shield)
+// The recoil follows the shots the game counts, so the menus and a gun with
+// no game fire nothing.
 #pragma once
 #include <cstdint>
 #include <cstdio>
@@ -81,9 +83,10 @@ private:
 class Server {
 public:
     ~Server() { close(); }
-    // Listens on 127.0.0.1:port; false (and why in `error`) if it cannot, as
-    // with MAME or DemulShooter already on the port
-    bool open(int port, std::string& error);
+    // Listens on 127.0.0.1:port as the game `game` (the ROM's name, sent as
+    // "mame_start"); false (and why in `error`) if it cannot, as with MAME or
+    // DemulShooter already on the port
+    bool open(int port, const std::string& game, std::string& error);
     // "mame_stop" to the clients and the port closed
     void close();
     bool is_open() const { return listener != BAD; }
@@ -91,11 +94,10 @@ public:
     void poll(const Outputs& o, const std::vector<int>& changed);
     int clients() const { return int(conns.size()); }
 
-    static constexpr const char* GAME = "lostwsga";
-
 private:
     static constexpr uintptr_t BAD = ~uintptr_t(0);
     uintptr_t listener = BAD;
+    std::string game_name;
     std::vector<uintptr_t> conns;
     bool send_to(uintptr_t s, const std::string& text);
 };
