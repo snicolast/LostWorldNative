@@ -28,7 +28,7 @@ struct Controls {
     // change)
     void update_aim_reach(HWND hwnd, const Options& opt);
     // Keyboard and mouse (only while the window is active):
-    //   5 = coin, 1 = start, mouse = gun (left button fires, right reloads),
+    //   5 = coin, 1 = start, mouse = gun (left button fires, right or middle reloads),
     //   6 / 2 = player 2's coin and start, F2 = test, F3 = service.
     // With FREE PLAY the game itself needs no credit (g_free_play)
     // (C toggles opt.show_crosshair)
