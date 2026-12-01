@@ -13,7 +13,6 @@
 
 [27] 2026-12-02
 - The middle mouse button reloads too, like the right one. Handy for guns like the RS3 Reaper, whose button swap sends the thumb as the middle button
-- Sky: it moves up and down smoothly now, no longer a whole pixel at a time, and it stops and sets off with the camera instead of running on for a frame
 - Groundwork for NicoEngine (no change in play)
 
 [26] 2026-11-30
