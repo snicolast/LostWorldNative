@@ -51,8 +51,10 @@ inline void kept_backs(const R3DScene& s, const std::vector<std::vector<R3DInsta
 
 // What the builder marks that only this game has (scenery still dissolving
 // into the distance) is its own renderer's to draw: the engine's has no such
-// thing yet. Its rain is not the builder's at all
-inline uint32_t traits(uint32_t) { return 0; }
+// thing yet. Its rain is not the builder's at all. The board's decals (the
+// polygons' "layered" bit: the shadows and marks on the ground) are the
+// engine's Material::Layered
+inline uint32_t traits(uint32_t flags) { return (flags & R3D_LAYERED) ? uint32_t(nico::Material::Layered) : 0u; }
 
 // The builder as the adapter wants it: the frame as the game's own program
 // has it. The black bars of the game's cinematics are taken out, as there:
