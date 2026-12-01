@@ -109,8 +109,9 @@ std::vector<int> Outputs::take_changed() {
 
 static std::string line(const char* name, const std::string& value) { return std::string(name) + " = " + value + "\r"; }
 
-bool Server::open(int port, std::string& error) {
+bool Server::open(int port, const std::string& game, std::string& error) {
     close();
+    game_name = game;
 #ifdef _WIN32
     static bool wsa = false;
     if (!wsa) {
@@ -176,7 +177,7 @@ void Server::poll(const Outputs& o, const std::vector<int>& changed) {
         const Sock s = accept(Sock(listener), nullptr, nullptr);
         if (bad(s)) break;
         no_wait(s);
-        std::string hello = line("mame_stop", "1") + line("mame_start", GAME);
+        std::string hello = line("mame_stop", "1") + line("mame_start", game_name);
         for (const auto& v : o.values()) hello += line(v.name, std::to_string(v.value));
         if (send_to(uintptr_t(s), hello)) conns.push_back(uintptr_t(s));
         else close_socket(s);

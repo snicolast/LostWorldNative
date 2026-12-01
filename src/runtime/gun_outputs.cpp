@@ -42,7 +42,7 @@ gun_outputs::Game read_game() {
 
 bool gun_outputs_open(int port, std::string& error) {
     std::lock_guard<std::mutex> lock(g_mutex);
-    return g_live.server.is_open() || g_live.server.open(port, error);
+    return g_live.server.is_open() || g_live.server.open(port, GUN_OUTPUTS_GAME, error);
 }
 
 void gun_outputs_close() {

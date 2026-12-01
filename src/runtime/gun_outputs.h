@@ -7,7 +7,13 @@
 #pragma once
 #include <string>
 
-constexpr int GUN_OUTPUTS_PORT = 8000;   // MAME's network outputs' port
+constexpr int GUN_OUTPUTS_PORT = 8000;              // MAME's network outputs' port
+constexpr const char* GUN_OUTPUTS_GAME = "lostwsga";   // the ROM's name, as MAME's and Supermodel's
+// The outputs have DemulShooter's names, as Virtua Cop 2's. The guns never run
+// out of bullets here, so there is no ammo or clip. The shots and hits are seen
+// in the game's RAM (game_ram.md): the recoil follows the shots the game
+// counts, so the menus, the course select, the attract's demonstration and a
+// gun with no game fire nothing.
 
 // The window's thread: the server opened on 127.0.0.1:port (false, and why in
 // `error`, when it cannot be: the port taken), closed ("mame_stop" to its

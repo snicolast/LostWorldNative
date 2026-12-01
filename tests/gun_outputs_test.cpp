@@ -142,11 +142,11 @@ static void server() {
     std::string why;
     int port = 0;
     for (int p = 18000; p < 18100 && !port; p++)
-        if (sv.open(p, why)) port = p;
+        if (sv.open(p, "testgame", why)) port = p;
     CHECK(port != 0);
     if (!port) return;
     Server second;   // the port taken: said so
-    CHECK(!second.open(port, why) && why.find("taken") != std::string::npos);
+    CHECK(!second.open(port, "testgame", why) && why.find("taken") != std::string::npos);
 
     Game g;
     o.frame(g);
@@ -157,7 +157,7 @@ static void server() {
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     CHECK(connect(c, (const sockaddr*)&a, sizeof a) == 0);
     const std::string hello = read_until(c, "P2_Damaged = 0\r", sv, o);
-    CHECK(hello.rfind("mame_stop = 1\rmame_start = lostwsga\rP1_LmpStart = 0\r", 0) == 0);
+    CHECK(hello.rfind("mame_stop = 1\rmame_start = testgame\rP1_LmpStart = 0\r", 0) == 0);
     CHECK(hello.find("P1_CtmRecoil = 0\r") != std::string::npos);
     CHECK(sv.clients() == 1);
 

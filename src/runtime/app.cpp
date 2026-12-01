@@ -913,7 +913,7 @@ void App::apply_gun_outputs() {
         if (g_opt.gun_outputs && gun_outputs_clients() < 0) {
             std::string why;
             if (gun_outputs_open(GUN_OUTPUTS_PORT, why))
-                printf("[outputs] MAME network outputs on 127.0.0.1:%d (game \"lostwsga\")\n", GUN_OUTPUTS_PORT);
+                printf("[outputs] MAME network outputs on 127.0.0.1:%d (game \"%s\")\n", GUN_OUTPUTS_PORT, GUN_OUTPUTS_GAME);
             else {
                 outputs_error = why;
                 printf("[outputs] %s\n", why.c_str());
@@ -1695,7 +1695,7 @@ int main(int argc, char** argv) {
             fprintf(stderr, "[outputs] %s\n", why.c_str());
             return 1;
         }
-        printf("[outputs] MAME network outputs on 127.0.0.1:%d (game \"lostwsga\")\n", g_opt.outputs_port);
+        printf("[outputs] MAME network outputs on 127.0.0.1:%d (game \"%s\")\n", g_opt.outputs_port, GUN_OUTPUTS_GAME);
     }
     if (g_opt.outputs_port > 0 || !g_opt.outputs_log.empty())
         atexit(gun_outputs_end);   // "mame_stop" also when --frames ends the run (the game thread exits)
