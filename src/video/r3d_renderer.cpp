@@ -988,10 +988,14 @@ void R3DRenderer::solve_sky_motion() {
 
 void R3DRenderer::update_sky_motion() {
     solve_sky_motion();
+    // x on the sky coordinates' row SCREEN_H + 1, y on the next, as
+    // compose.frag reads them (both on the first row, y was never seen: the
+    // sky went up and down a whole pixel at a time)
     if (layers_dirty_)
-        memcpy(static_cast<uint8_t*>(layer_staging_.mapped) + (BACK_W + SCREEN_W) * SCREEN_H * 4 + TEXT_CELLS_BYTES +
-                   size_t(SCREEN_H + 1) * TileGen::SKY_COORDS_W * 4,
-               sky_motion_.texels(), 2 * SCREEN_H * 4);
+        for (int axis = 0; axis < 2; axis++)
+            memcpy(static_cast<uint8_t*>(layer_staging_.mapped) + (BACK_W + SCREEN_W) * SCREEN_H * 4 + TEXT_CELLS_BYTES +
+                       size_t(SCREEN_H + 1 + axis) * TileGen::SKY_COORDS_W * 4,
+                   sky_motion_.texels() + axis * SCREEN_H, SCREEN_H * 4);
 }
 
 void R3DRenderer::set_text_atlas(const TextHD& text) {
