@@ -102,7 +102,7 @@ void Controls::poll_keyboard_mouse(HWND hwnd, Options& opt) {
         }
     } else {
         p1.trigger = down(VK_LBUTTON);
-        p1.offscreen = down(VK_RBUTTON);
+        p1.offscreen = down(VK_RBUTTON) || down(VK_MBUTTON);
         g_inputs.p[1].trigger = g_inputs.p[1].offscreen = false;   // player 2's pad adds its buttons after this
         POINT pt;
         GetCursorPos(&pt);

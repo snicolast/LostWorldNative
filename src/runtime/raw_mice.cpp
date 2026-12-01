@@ -17,7 +17,7 @@ struct Mouse {
     HANDLE device;
     LONG x = 0, y = 0;        // screen pixels: the mouse's own pointer
     bool have_pos = false;
-    bool left = false, right = false;
+    bool left = false, right = false, middle = false;
     bool clicked = false;
     std::string path;         // lower case
     std::wstring name;
@@ -151,6 +151,8 @@ void on_input(HRAWINPUT input) {
     if (b & RI_MOUSE_LEFT_BUTTON_UP) m.left = false;
     if (b & RI_MOUSE_RIGHT_BUTTON_DOWN) m.right = true;
     if (b & RI_MOUSE_RIGHT_BUTTON_UP) m.right = false;
+    if (b & RI_MOUSE_MIDDLE_BUTTON_DOWN) m.middle = true;
+    if (b & RI_MOUSE_MIDDLE_BUTTON_UP) m.middle = false;
     if (!(b & RI_MOUSE_LEFT_BUTTON_DOWN)) return;
     int first = g_owner[0] >= 0 ? g_owner[0] : g_last_clicked;   // player 1's gun picked in GUN TEST, or the one it played with
     if (g_owner[1] < 0 && g_join_allowed && first >= 0 && i != first) {
@@ -200,7 +202,7 @@ Gun gun(int player, HWND hwnd) {
     g.pos = {m.x, m.y};
     ScreenToClient(hwnd, &g.pos);
     g.trigger = m.left;
-    g.reload = m.right;
+    g.reload = m.right || m.middle;   // light guns that move reload to another button send the middle one
     g.clicked = m.clicked;
     m.clicked = false;
     return g;
@@ -236,7 +238,7 @@ std::vector<Device> devices(HWND hwnd) {
         o.pos = {m.x, m.y};
         ScreenToClient(hwnd, &o.pos);
         o.trigger = m.left;
-        o.reload = m.right;
+        o.reload = m.right || m.middle;
         o.presses = m.presses;
         o.last_input = m.last_input;
         o.player = i == g_owner[0] ? 0 : i == g_owner[1] ? 1 : -1;

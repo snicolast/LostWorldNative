@@ -92,7 +92,7 @@ Got the game before the updater existed? Download the repository once more as a 
 |---|---|---|
 | Aim | Move | Sticks or gyro |
 | Fire | Left click | R2 / R1 |
-| Reload | Right click | L2 / L1 |
+| Reload | Right or middle click | L2 / L1 |
 | Coin + start | 5, then 1 | START |
 | Player 2 coin + start | 6, then 2 | START (second pad) |
 | Test / service | F2 / F3 | |
@@ -108,7 +108,8 @@ fullscreen and the resolution. Everything else is in **Options**.
 
 Light guns that Windows sees as a mouse (Sinden, Gun4IR and the like) work as is; for a Sinden, keep
 its software running for the white border. The guns aim over the whole widescreen picture, side
-bands included, and shooting off the picture reloads. **Options >
+bands included, and shooting off the picture reloads, as does the right or the middle button (so a gun
+that moves its reload to another button, like the RS3 Reaper, still reloads). **Options >
 Game > Free play** turns on the arcade's own free play: 1 / 2 (a gun's start button) start and continue with no coins, and
 **Controls > Hide idle crosshair** clears a crosshair whose gun has not been used for a few seconds.
 **Controls > Gun test** shows every mouse and gun Windows sees and what each one does; fire player 1's
