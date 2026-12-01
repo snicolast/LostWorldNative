@@ -30,6 +30,13 @@ constexpr const char* EXE = "LostWorld.exe";
 // a frame of the game took to make in the engine (The Lost World 2026-11-30)
 constexpr bool KEEPS_BACKS = true;
 
+// How far its picture behind the 3D (the tile layers of the sky) scrolls as
+// the world's camera turns, in pixels per radian: 4096 a whole turn, its own
+// program's measure (src/video/sky_motion.h). Motion Smooth in the engine
+// moves the sky on between frames with the camera's turn where that agrees
+// with the game's own scroll (the engine's render/sky_motion.h); 0: not known
+constexpr float BEHIND_TURN = 4096.0f / 6.2831853f;
+
 // Whether its world viewport hangs from a node whose matrix is the camera
 // (the engine's model3/game_space.h): not known
 constexpr bool CAMERA_ROOT = false;
