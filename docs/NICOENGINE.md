@@ -13,7 +13,7 @@ The engine asks every game for the same things, through its **game API**
 what this game gives, where it is, and what in the game must not be deleted
 or renamed although the game itself may not use it.
 
-**API version kept: 2** (`src/engine/nico_game.cmake`, `NICO_GAME_API`).
+**API version kept: 3** (`src/engine/nico_game.cmake`, `NICO_GAME_API`).
 
 ## The game's side: `src/engine/`
 
@@ -44,8 +44,9 @@ EEPROM (kept apart from the game's own).
 | 8 | Life | The table's `start`, `hold`, `shown`, `stop` (`live_game.cpp`) |
 | 9 | Runtime hooks | `live_host.cpp`: 14 stand-ins |
 | 10 | Controls | The engine's light gun module (`NICO_MODULE_GUN`, its `modules/light_guns.h`), run by the engine: the table's `controls` gives each gun's aim, trigger and reload and the cabinet's buttons to the game's `Inputs`, and asks the engine for a long rumble when a player loses a life; `gun_needs` tells the module who plays, how far the guns reach and the enemies' boxes for the aim assist. The engine draws the guns' sights (the game's own crosshair is its window's) |
-| 11 | Settings | The table's `setting_count`, `setting`, `set`: sound and sky. The gun module's pages and a pad's vibration are the engine's |
+| 11 | Settings | The table's `setting_count`, `setting`, `set`: sound, sky and weather sound. The gun module's pages and a pad's vibration are the engine's |
 | 12 | Recompiled program | `build/gen` with `files.cmake` and `fns.h`, `src/runtime/ppc_rt.h` |
+| 13 | Weather | The table's `weather_heard`: the engine's rain and lightning play the PC edition's rain loop and thunder (`src/audio/weather_sound.*`, `res/sound/`), as loud as the setting Weather sound. No `weather` of its own: the cabinet's game has none |
 
 From version 2 the engine's host calls the game's table. What the Model 3
 adapter reads around each frame (`live_before_build`, `live_builder`,
