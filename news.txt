@@ -11,6 +11,10 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[27] 2026-12-02
+- The middle mouse button reloads too, like the right one. Handy for guns like the RS3 Reaper, whose button swap sends the thumb as the middle button
+- Groundwork for NicoEngine (no change in play)
+
 [26] 2026-11-30
 - OPTIONS > CONTROLS > GUN OUTPUTS: light gun recoil and rumble (GUN4IR, OpenFIRE, Sinden...) through Hook Of The Reaper or QMamehook
 - Weather: under a roof only the rain stops now. The storm's light, fog and lightning stay, also seen through doors and windows
