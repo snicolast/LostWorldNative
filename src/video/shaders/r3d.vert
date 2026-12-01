@@ -55,4 +55,12 @@ void main() {
     before.x += shift * before.w;
     clip_now = gl_Position;
     clip_before = before;
+    // A decal (the polygon's "layered" bit: a shadow, a mark on the ground)
+    // in front of the surface it lies on, whatever the order they come in:
+    // its depth a little nearer (reverse Z, nearer is larger). Its corners
+    // may be a 128th of a unit off that surface, which at a grazing angle is
+    // about 0.1% of the depth; 0.2% covers it (as Supermodel draws them).
+    // Without it the two fight for the pixel, and with DLAA's sub-pixel
+    // shift they flicker (R3D_LAYERED)
+    if ((in_flags & 0x80000u) != 0u) gl_Position.z *= 1.0 + 1.0 / 512.0;
 }

@@ -612,6 +612,7 @@ void R3DSceneBuilder::model(uint32_t addr, const Mat& m, const Attribs& a) {
                 if (h[3] & 0x80) flags |= R3D_SMOOTH_U;
                 if (h[3] & 0x40) flags |= R3D_SMOOTH_V;
                 if (h[6] & 0x10000) flags |= R3D_LUMINOUS;
+                if (h[6] & 0x8) flags |= R3D_LAYERED;   // (a shadow or a mark lying on the ground: r3d.vert)
                 if (fixed_shading) flags |= R3D_FIXED_SHADE;
                 if (specular) flags |= R3D_SPECULAR;
                 if (tex_alpha) flags |= R3D_TEX_ALPHA;
