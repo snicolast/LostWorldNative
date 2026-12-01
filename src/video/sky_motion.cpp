@@ -9,6 +9,8 @@ namespace {
 constexpr double HALF = 0.501;         // the true position is within this of the integer written (rounding)
 constexpr double PHASE_CAMERA = 1.0;   // ...and the drawn one within this of it while the camera leads
 constexpr double CAMERA_TOLERANCE = 2.0;   // px/frame the camera may be outside the corridor's velocities
+constexpr double CAMERA_STOP = 1.5;        // ...or it stops: a turn this small after the sky was moving
+constexpr double CAMERA_LEAP = 13.0;       // ...or it turns this much more than the sky did, beyond its blips
 constexpr int CUT = 40;                // a larger step in one frame is a cut: the history starts again
 constexpr int WRAP = 512;              // the layers' pictures wrap every 512 pixels
 
@@ -89,11 +91,19 @@ void SkyMotion::solve_axis(Track& t, int axis, bool camera, float cam_v) {
     }
     bool corridor = used > 1;
     if (!corridor) vlo = vhi = camera ? cam_v : 0.0;
-    // The velocity drawn: the camera's when plausible, else the middle
+    // The velocity drawn: the camera's when plausible, else the middle. The
+    // corridor is the game's scroll up to the frame before (each 2D frame
+    // shows the camera of the 3D frame before it), so where the camera stops
+    // or sets off it is a frame behind: a stop, and a turn far larger than
+    // the camera's blips, are the camera's too (else the sky ran on by the
+    // last frame's turn, 11 pixels, while the 3D had stopped, and came back)
     double v;
-    bool by_camera = camera && std::fabs(cam_v - std::clamp(double(cam_v), vlo, vhi)) <= CAMERA_TOLERANCE;
+    const double mid = (vlo + vhi) / 2;
+    bool by_camera = camera && (std::fabs(cam_v - std::clamp(double(cam_v), vlo, vhi)) <= CAMERA_TOLERANCE ||
+                                (std::fabs(cam_v) <= CAMERA_STOP && std::fabs(mid) > CAMERA_TOLERANCE) ||
+                                std::fabs(cam_v - mid) >= CAMERA_LEAP);
     if (by_camera) v = cam_v;
-    else v = (vlo + vhi) / 2;
+    else v = mid;
     // Where the position at this frame may be with that velocity
     double alo = sn - HALF, ahi = sn + HALF;
     if (corridor && v >= vlo && v <= vhi)

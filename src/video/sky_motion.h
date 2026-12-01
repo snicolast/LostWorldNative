@@ -17,9 +17,13 @@
 // - The velocity drawn in between is the world camera's turn in this frame
 //   (R3DRenderer's pose, converted at 4096 / 2pi pixels per radian: the
 //   game's own scale, measured) when it lies within the corridor's range plus
-//   a tolerance; otherwise the middle of the range. The camera moves the
+//   a tolerance, or when it stops (a turn under 1.5 pixels after the sky was
+//   moving) or turns far more than the sky did (13 pixels a frame): the
+//   game's scroll shows the camera a frame late, so it cannot tell a stop or
+//   a start yet. Otherwise the middle of the range. The camera moves the
 //   scenery, so the sky follows exactly what it will be next to; its single
-//   frame blips (the world tracker's) fall outside the corridor and are ignored.
+//   frame blips (the world tracker's, up to some 12 pixels a frame) fall
+//   outside the corridor and are ignored.
 // - The position at the frame goes on from where the sky was drawn at the end
 //   of the previous one when the scroll seen allows it (no jump at all), else
 //   the nearest point allowed: within a pixel of the game's own scroll with

@@ -1,7 +1,7 @@
 // The back layers' sub-pixel motion between game frames (sky_motion.h): the
 // game's whole-pixel scroll turned into a smooth position that never steps
 // back against the camera, follows the camera's turn when it is plausible
-// and ignores its single-frame blips
+// (stops and large turns included) and ignores its single-frame blips
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -177,6 +177,36 @@ int main() {
         SkyMotion m;
         std::vector<Drawn> d = play(m, xs, 100, &cam);
         for (size_t i = 1; i < d.size(); i++) CHECK(std::fabs(d[i].pos - d[i - 1].pos) < 0.01f);
+    }
+    {   // A turn at 12 px per frame that stops dead: the scroll shows the stop a
+        // frame late, the camera at once, and the sky stops with it (it used to
+        // run on by the last frame's 12 pixels and come back)
+        std::vector<float> cam;
+        for (int i = 0; i < 12; i++) cam.push_back(i < 8 ? 12.0f : 0.0f);
+        std::vector<int> xs = {0};
+        for (int i = 1; i < 12; i++) xs.push_back(xs.back() + int(cam[size_t(i) - 1]));   // (a frame behind the camera)
+        SkyMotion m;
+        std::vector<Drawn> d = play(m, xs, 100, &cam);
+        float back, fwd;
+        steps(d, back, fwd);
+        CHECK(back < 0.6f);
+        CHECK(fwd < 6.6f);   // never more than the turn between two presents
+        for (const Drawn& p : d)
+            if (p.frame >= 108) CHECK(std::fabs(p.pos - 96) <= 1.01f);   // where the camera stopped
+    }
+    {   // Setting off from rest at 20 px per frame: far beyond a blip, the sky
+        // goes with the camera at once instead of a frame later in one leap
+        std::vector<float> cam;
+        for (int i = 0; i < 12; i++) cam.push_back(i < 6 ? 0.0f : 20.0f);
+        std::vector<int> xs = {300};
+        for (int i = 1; i < 12; i++) xs.push_back(xs.back() + int(cam[size_t(i) - 1]));
+        SkyMotion m;
+        std::vector<Drawn> d = play(m, xs, 100, &cam);
+        float back, fwd;
+        steps(d, back, fwd);
+        CHECK(back < 0.6f);
+        CHECK(fwd < 10.6f);   // the turn between two presents, no catching up
+        CHECK(std::fabs(m.row(40, 0).velocity - 20) < 0.01f);
     }
     {   // The camera a little off the game's scroll (it rounds): the sky follows
         // the camera but stays within a pixel of the scroll
