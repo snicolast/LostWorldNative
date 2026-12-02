@@ -20,7 +20,7 @@ endif()
 # on is a pull request that changes this line).
 option(LW_SHARED_RENDERER "Draw with NicoEngine's renderer (its render/) instead of src/video's" OFF)
 set(NICO_ENGINE_DIR "" CACHE PATH "A NicoEngine checkout for LW_SHARED_RENDERER (empty: fetched at NICO_ENGINE_COMMIT)")
-set(NICO_ENGINE_COMMIT c0da262e6aa42b44c44cc1c47cdc010d439a3803)
+set(NICO_ENGINE_COMMIT 050e1130e871c0eb34aacbd22e7ec10f161d115e)
 if(LW_SHARED_RENDERER)
     file(TO_CMAKE_PATH "${NICO_ENGINE_DIR}" NICO_ENGINE_DIR)
     if(NOT NICO_ENGINE_DIR)
