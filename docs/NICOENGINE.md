@@ -120,9 +120,11 @@ shaders and another game has otherwise: `look::HDR_KNEE = 0.80f` and
 `look::HDR_LEAST = 0.90f` (HDR lighting: where the whites start to roll off,
 and how far a bright scene is closed down) and `look::SKY_GLOW = 1.00f`
 (bloom: all of a bright sky glows, not only around the sun); and
-`look::SHADOW_DEPTH = 0.75f` and `look::SHADOW_RANGE = 220.0f` (sun shadows:
-how much of the sun's light they cut, and how far ahead of the camera they
-are drawn); and `look::AO_RADIUS = 12.0f`, `look::AO_LOW = 25.0f`,
+`look::SHADOW_DEPTH = 0.75f`, `look::SHADOW_RANGE = 220.0f` and
+`look::SHADOW_INDOORS = 0.0f` (sun shadows: how much of the sun's light they
+cut, how far ahead of the camera they are drawn, and that no scene is too
+small for them: the engine leaves them out of a small world, as indoors,
+where it is not told otherwise); and `look::AO_RADIUS = 12.0f`, `look::AO_LOW = 25.0f`,
 `look::AO_HIGH = 35.0f`, `look::AO_TRACED = 2.00f` and
 `look::AO_ACTORS = true` (ambient occlusion: its reach, the heights above
 the ground between which it fades out, how much it darkens with ray tracing,
@@ -156,7 +158,9 @@ The numbers go to `out/compare/report.txt` and the pictures (the game's, the
 engine's, their difference) to `out/compare/<snapshot>/`. Under its table the
 report has a map of each case, in numbers, of where in the picture the two
 differ; `ratio` says how bright the game's picture is against the engine's
-where they do; two cases, `self_plain` and `self_full`, draw the game
+where they do, and `solid` how much of that is whole surfaces and not
+outlines a pixel or two wide (the engine's finer drawing leaves those); two
+cases, `self_plain` and `self_full`, draw the game
 against itself: how far apart two runs of the same program are; and the
 `full_no_` cases are all the effects but one, for differences that only
 show when effects are on together. The pictures hold

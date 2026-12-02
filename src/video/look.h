@@ -27,6 +27,9 @@ constexpr float SHADOW_DEPTH = 0.75f;
 // SHADOW_RANGE: sun shadows: how far ahead of the camera they are drawn, in the world's units
 constexpr float SHADOW_RANGE = 220.0f;
 
+// SHADOW_INDOORS: sun shadows: none in a world smaller than this, taken to be indoors (0: in every one)
+constexpr float SHADOW_INDOORS = 0.0f;
+
 // AO_RADIUS: ambient occlusion: its radius in the world's units (0: by the size of the world)
 constexpr float AO_RADIUS = 12.0f;
 
