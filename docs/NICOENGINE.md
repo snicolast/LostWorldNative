@@ -210,6 +210,9 @@ What changes with the switch (`#ifdef LW_SHARED_RENDERER`):
   reading of pictures. The builder, the 2D layers and the packs stay here.
 - The headers of those files in `src/video` hand over to the engine's of the
   same name; `r3d_scene.h` takes its vertex, viewport and scene.
+- The window opens dark with the engine's mark, and says "Compiling shaders"
+  with a bar while the pipelines are compiled (the first run after the
+  shaders change): the engine's doing, nothing is called for it here.
 - The builder speaks that renderer's way: a HUD's 3D at the sides of the
   screen in viewports of their own (`r3d_anchor_hud`), scenery fading into
   the haze as `R3D_APPEARS`, the game's own rain marked (`r3d_world.cpp`).

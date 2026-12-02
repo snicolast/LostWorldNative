@@ -277,7 +277,9 @@ if(LW_SHARED_RENDERER)
     # NicoEngine's renderer: its sources above, its switches, and its headers
     # as <render/...> and <frame/...>. The game's headers of the same names
     # (src/video) hand over to them where LW_SHARED_RENDERER is defined
-    target_sources(LostWorld PRIVATE ${RENDER_DIR}/switches.cpp)
+    # (wait_picture, logo_png: what its window shows at start-up and while the
+    # pipelines are compiled)
+    target_sources(LostWorld PRIVATE ${RENDER_DIR}/switches.cpp ${RENDER_DIR}/wait_picture.cpp ${RENDER_DIR}/logo_png.cpp)
     target_compile_definitions(LostWorld PRIVATE LW_SHARED_RENDERER)
     target_include_directories(LostWorld PRIVATE ${NICO_ENGINE_DIR} ${NICO_ENGINE_DIR}/frame)
 endif()
