@@ -1,4 +1,7 @@
 #pragma once
+#ifdef LW_SHARED_RENDERER
+#include <render/r3d_weather.h>   // NicoEngine's in its place (CMakeLists.txt, LW_SHARED_RENDERER)
+#else
 // Weather laid over the game's own light (not in the original), for the modes
 // that pick one at random (runtime/weather.h): the sun dimmed by clouds, a
 // grey sky, fog, rain and lightning. Only outdoors in daylight: where the
@@ -44,3 +47,4 @@ struct R3DWeather {
         return w;
     }
 };
+#endif   // LW_SHARED_RENDERER

@@ -246,7 +246,11 @@ void R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
         seen[in.model_end].push_back(now);
         if (now.fade <= 0) continue;
         appearing++;
+#ifdef LW_SHARED_RENDERER   // (NicoEngine's renderer: a mark and 6 bits, its r3d_scene.h)
+        uint32_t code = R3D_APPEARS | (uint32_t(now.fade * 63.0f + 0.5f) << R3D_APPEARS_SHIFT);
+#else
         uint32_t code = uint32_t(now.fade * 255.0f + 0.5f) << R3D_FADE_IN_SHIFT;
+#endif
         for (uint32_t i = in.opaque[0]; i < in.opaque[1]; i++) out.vertices[view.opaque_first + i].flags |= code;
         for (uint32_t i = in.trans[0]; i < in.trans[1]; i++) out.vertices[view.trans_first + i].flags |= code;
         for (uint32_t i = in.back[0]; i < in.back[1] && view.back_first + i < out.backs.size(); i++) out.backs[view.back_first + i].flags |= code;
@@ -359,6 +363,18 @@ void R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
         for (uint32_t i = in.trans[0]; i < in.trans[1]; i++) out.vertices[v.trans_first + i].flags |= R3D_ACTOR;
         for (uint32_t i = in.back[0]; i < in.back[1] && v.back_first + i < out.backs.size(); i++) out.backs[v.back_first + i].flags |= R3D_ACTOR;
     }
+#ifdef LW_SHARED_RENDERER
+    // The game's own rain, which NicoEngine's renderer is told of (its
+    // R3D_GAME_RAIN) where ours finds it by itself (r3d_rain.cpp,
+    // game_streak): untextured white see-through world polygons with nothing
+    // else set (shininess 2 is part of how they are stored)
+    for (uint32_t i = v.trans_first; i < v.trans_first + v.trans_count; i++) {
+        R3DVertex& x = out.vertices[i];
+        if ((x.flags & 0xFFFFFF & ~uint32_t(R3D_APPEARS)) == (R3D_WORLD | (2u << R3D_SHININESS_SHIFT)) &&
+            (x.color & 0xFFFFFF) == 0xFFFFFF && (x.color >> 24) < 0xF0)
+            x.flags |= R3D_GAME_RAIN;
+    }
+#endif
     static const bool debug = getenv("LW_FOGDBG") != nullptr;   // debugging aid
     if (debug)
         printf("[fog] frame %llu camera %.1f %.1f %.1f ground %.1f (height %.1f) far %.0f agree %d/%d models %zu "

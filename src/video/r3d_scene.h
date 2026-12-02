@@ -14,6 +14,19 @@
 #include "r3d_world.h"
 #include "texture_pack.h"
 
+#ifdef LW_SHARED_RENDERER
+// Drawn by NicoEngine's renderer (CMakeLists.txt, LW_SHARED_RENDERER): the
+// scene is that renderer's, the same vertex, viewport and scene as below with
+// its own flags above bit 13. What differs for this builder:
+// - a HUD's elements at the sides of the screen are viewports of their own
+//   with a `side` (r3d_anchor_hud), not vertices marked R3D_HUD_LEFT / _RIGHT;
+// - a viewport has no `node` nor `build_index` (NicoEngine's adapter reads
+//   them, and it builds this file without the switch);
+// - scenery that has just appeared in the distance is marked R3D_APPEARS,
+//   how much in 6 bits (R3D_FADE_IN_SHIFT's 8 here), and the game's own rain
+//   R3D_GAME_RAIN (r3d_world.cpp).
+#include <render/r3d_scene.h>
+#else
 struct R3DVertex {
     float pos[3];     // view space
     float nrm[3];     // view space (divided by model scale)
@@ -101,6 +114,7 @@ struct R3DScene {
     size_t polygons = 0;
     size_t moving = 0;   // vertices whose position changed since the previous frame
 };
+#endif   // LW_SHARED_RENDERER
 
 class R3DSceneBuilder {
 public:

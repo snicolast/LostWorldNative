@@ -98,7 +98,7 @@ static void load_crosshairs(R3DRenderer& renderer) {
         int w = 0, h = 0;
         std::vector<uint8_t> rgba;
         if (g_opt.custom_crosshair && crosshair_load(p, w, h, rgba)) printf("[video] player %d crosshair: %dx%d picture\n", p + 1, w, h);
-        renderer.set_crosshair_picture(p, w, h, rgba);
+        renderer.set_sight_picture(p, w, h, rgba);
     }
 }
 
@@ -408,6 +408,13 @@ void App::stop_threads() {
 }
 
 bool App::init(bool aa_auto) {
+#ifdef LW_SHARED_RENDERER
+    // NicoEngine's renderer, as this program's own was (CMakeLists.txt,
+    // LW_SHARED_RENDERER): what that one had built in is said here
+    presenter.set_window_class("LostWorldNative");   // (the name other programs find the window by)
+    presenter.set_pipeline_cache_file("save/pipeline_cache.bin");
+    renderer.set_fxaa_without_dlss(true);
+#endif
     presenter.set_vsync(g_opt.vsync);
     // (the window no wider than 21:9 at first, whatever WIDESCREEN allows: a 32:9 one would not fit most desktops)
     if (!presenter.init("Lost World Native by snicolast", int(SCREEN_H * 2 * std::clamp(g_opt.max_aspect, 4.0f / 3.0f, 2.4f)), SCREEN_H * 2,
@@ -467,6 +474,29 @@ bool App::init(bool aa_auto) {
         return false;
     }
     renderer.set_hud_edges(!g_opt.hud_centre);
+#ifdef LW_SHARED_RENDERER
+    // The players' scores: the top rows, each half to its side, as far as a
+    // 21:9 picture's edges (in a wider one they would be out of sight)
+    static const int hud_splits[3] = {248, 248, 0}, hud_rows[3] = {32, 32, SCREEN_H};
+    renderer.set_hud_splits(hud_splits, hud_rows);
+    renderer.set_sides_reach(2.4f);
+    renderer.set_back_turn(4096.0f / 6.2831853f);   // the sky's scroll per radian of the camera's turn (sky_motion.h)
+    // The game's calibration (look.h), which NicoEngine's editor writes
+    renderer.set_self_lit(look::SELF_LIT);
+    renderer.set_contrast(look::CONTRAST);
+    renderer.set_hdr_tone(look::HDR_KNEE, look::HDR_LEAST);
+    renderer.set_sky_glow(look::SKY_GLOW);
+    renderer.set_shadow_look(look::SHADOW_DEPTH, look::SHADOW_RANGE, look::SHADOW_INDOORS);
+    renderer.set_occlusion_look(look::AO_RADIUS, look::AO_LOW, look::AO_HIGH, look::AO_TRACED, look::AO_ACTORS);
+    renderer.set_actors_solid(look::ACTORS_SOLID);
+    renderer.set_alpha_through_dlaa(look::ALPHA_DLAA);
+    // What that renderer has for another game and this one never had
+    renderer.set_global_illumination(0);
+    renderer.set_reflections(false);
+    renderer.set_car_light(false, false);
+    // The faces turned away from the camera cast shadows too (R3DScene::backs)
+    prep.builder.set_keep_backs(true);
+#endif
     if (g_opt.haze > 0) printf("[video] distance haze on (strength %.2f)\n", g_opt.haze);
     // DLAA or DLSS asked for on a card without them (not an RTX): FXAA instead
     // (the renderer already started without MSAA; the menu shows it)
@@ -496,7 +526,7 @@ bool App::init(bool aa_auto) {
     prep.builder.set_remove_letterbox(!g_opt.letterbox);
     prep.builder.set_hud_edges(!g_opt.hud_centre);
     prep.pack.init("textures", g_opt.dump_textures ? "out/textures" : "");
-    prep.pack.set_max_slots(renderer.replacement_slots());   // as many as this GPU's descriptor limits allow
+    prep.pack.set_max_slots(renderer.texture_slots());   // as many as this GPU's descriptor limits allow
     prep.builder.set_texture_pack(&prep.pack, &g_texture_ram);
     prep.pack2d.init("textures/2d", 1, 27);
     prep.pack2d_back.init("textures/2d_back", 28, SkyPack::FIRST_SLOT - 1);
@@ -505,7 +535,7 @@ bool App::init(bool aa_auto) {
     ao_strength = g_opt.ao > 0 ? g_opt.ao : 1;
     sun_strength = look::SUN;
     apply_video_options(nullptr);   // the menu's video options (and the sky's picture)
-    if ((g_opt.menu || !g_opt.classic_text) && prep.text.init("textures/text")) renderer.set_text_atlas(prep.text);
+    if ((g_opt.menu || !g_opt.classic_text) && prep.text.init("textures/text")) renderer.set_text_atlas(prep.text.atlas_w, prep.text.atlas_h, prep.text.atlas_rgba);
     load_crosshairs(renderer);
     prep.builder.set_vrom(g_vrom.data(), g_vrom.size());
     last_title = now_seconds();
@@ -791,7 +821,12 @@ void App::apply_video_options(const Options* was) {
     const Options& o = g_opt;
     if (was) {
         renderer.set_supersample(o.supersample);
+#ifdef LW_SHARED_RENDERER
+        // (NicoEngine's set_msaa leaves DLSS for MSAA; here the menu changes MSAA alone, and DLAA at the next start)
+        if (!renderer.dlaa_active()) renderer.set_msaa(o.msaa);
+#else
         renderer.set_msaa(o.msaa);
+#endif
         renderer.set_aniso(o.aniso);
         presenter.set_vsync(o.vsync);
     }
@@ -804,8 +839,7 @@ void App::apply_video_options(const Options* was) {
     renderer.set_bloom(o.bloom);
     renderer.set_picture(o.saturation, o.gamma);
     renderer.set_ambient_occlusion(o.ao > 0 ? ao_strength : 0);   // and --ao
-    renderer.set_sun(o.sun);
-    renderer.set_sun_strength(sun_strength);
+    renderer.set_sun(o.sun ? sun_strength : 0);
     renderer.set_shadows(o.shadows ? 1.0f : 0.0f);
     renderer.set_ray_tracing(o.ray_tracing);
     renderer.set_light_shafts(o.shafts ? 1.0f : 0.0f);
@@ -1204,7 +1238,7 @@ void App::read_inputs() {
     for (int p = 0; p < 2; p++) {   // player 2's only while that gun is in use
         PlayerAim aim = player_aim(p);
         bool used = (p == 0 || g_inputs.p[1].playing) && !g_controls.crosshair_idle(p, aim, g_opt);
-        renderer.set_crosshair(p, g_opt.show_crosshair && used && aim.inside && !g_opt.fixed_aim, aim.x, aim.y);
+        renderer.set_sight(p, g_opt.show_crosshair && used && aim.inside && !g_opt.fixed_aim, aim.x, aim.y);
     }
 }
 

@@ -72,6 +72,10 @@ for %%i in ("%CMAKE%") do set "CTEST=%%~dpictest.exe"
 echo The CMake of Visual Studio is too old, using "%CMAKE%"
 :cmake_ok
 echo [5/5] Building
+rem LW_SHARED_RENDERER=1: the game drawn by NicoEngine's renderer (docs\NICOENGINE.md), built
+rem apart as LostWorldShared.exe so that both can be run and compared. NICO_ENGINE_DIR: the
+rem NicoEngine checkout to take it from (none: fetched at the commit CMakeLists.txt fixes)
+if defined LW_SHARED_RENDERER goto shared
 "%CMAKE%" -S . -B build\cmake -G Ninja -DCMAKE_BUILD_TYPE=Release || goto fail
 "%CMAKE%" --build build\cmake --target LostWorld || goto fail
 copy /y build\cmake\LostWorld.exe LostWorld.exe >nul
@@ -85,6 +89,21 @@ if defined TESTS_OK "%CTEST%" --test-dir build\cmake --output-on-failure || set 
 echo.
 echo Done: LostWorld.exe
 if not defined TESTS_OK echo Warning: the tests did not build or did not pass ^(see above^). The game is built and can be played.
+if defined PAUSE_AT_END pause
+exit /b 0
+
+:shared
+if not defined NICO_ENGINE_DIR goto shared_fetched
+"%CMAKE%" -S . -B build\cmake-shared -G Ninja -DCMAKE_BUILD_TYPE=Release -DLW_SHARED_RENDERER=ON "-DNICO_ENGINE_DIR=%NICO_ENGINE_DIR%" || goto fail
+goto shared_build
+:shared_fetched
+"%CMAKE%" -S . -B build\cmake-shared -G Ninja -DCMAKE_BUILD_TYPE=Release -DLW_SHARED_RENDERER=ON -DNICO_ENGINE_DIR= || goto fail
+:shared_build
+"%CMAKE%" --build build\cmake-shared --target LostWorld || goto fail
+copy /y build\cmake-shared\LostWorld.exe LostWorldShared.exe >nul
+if exist third_party\ngx\bin\nvngx_dlss.dll copy /y third_party\ngx\bin\nvngx_dlss.dll nvngx_dlss.dll >nul
+echo.
+echo Done: LostWorldShared.exe ^(the game with NicoEngine's renderer; LostWorld.exe is as it was^)
 if defined PAUSE_AT_END pause
 exit /b 0
 

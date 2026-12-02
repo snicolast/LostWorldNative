@@ -15,9 +15,15 @@ The "_fronts" cases have the engine cast its shadows and trace its rays with
 the game's casters alone, the polygons turned towards the camera (the engine
 adds those turned away): nearer than the case without, that is the difference.
 
+With --shared LostWorldShared.exe the other picture is not the engine's but
+this game's own program built with the engine's renderer (build.bat with
+LW_SHARED_RENDERER=1, docs/NICOENGINE.md): the same command line for both,
+the same cases, no NicoEngine.exe needed.
+
 Usage, from the game's folder:
     python tools/compare_with_engine.py --engine D:\\NicoEngine\\NicoEngine.exe out\\snap\\snap_1234.bin [more.bin ...]
     python tools/compare_with_engine.py --engine ... --cases plain,bloom,full out\\snap\\snap_1234.bin
+    python tools/compare_with_engine.py --shared LostWorldShared.exe out\\snap\\snap_1234.bin
 
 --engine may be left out where NICO_ENGINE names NicoEngine.exe. The pictures
 (PNG: the game's, the engine's and their difference, eight times as bright)
@@ -214,13 +220,16 @@ def main():
     ap.add_argument("snapshots", nargs="+", help="snapshots saved with F9 (out/snap/snap_<frame>.bin)")
     ap.add_argument("--engine", default=os.environ.get("NICO_ENGINE"), help="NicoEngine.exe (or NICO_ENGINE)")
     ap.add_argument("--game", default=os.path.join(ROOT, "LostWorld.exe"), help="LostWorld.exe (default: this folder's)")
+    ap.add_argument("--shared", help="LostWorldShared.exe: the other picture is this program's, built with the engine's renderer")
     ap.add_argument("--cases", help="only these, with commas between them (default: all): " + ", ".join(ALL_CASES))
     args = ap.parse_args()
-    if not args.engine or not os.path.isfile(args.engine):
+    if args.shared and not os.path.isfile(args.shared):
+        sys.exit("%s not found: build it first (set LW_SHARED_RENDERER=1, then build.bat)" % args.shared)
+    if not args.shared and (not args.engine or not os.path.isfile(args.engine)):
         sys.exit("NicoEngine.exe not found: give it with --engine or in NICO_ENGINE")
     if not os.path.isfile(args.game):
         sys.exit("%s not found: build the game first (build.bat) or give it with --game" % args.game)
-    if not knows_shot(args.engine):
+    if not args.shared and not knows_shot(args.engine):
         sys.exit("%s has no --shot: it was built before the engine had it. Build the engine again "
                  "(build_engine.bat in its folder) and run this once more" % args.engine)
     cases = args.cases.split(",") if args.cases else ALL_CASES
@@ -258,12 +267,12 @@ def main():
                     game += off
                 sets.update(engine_on if effect in on else engine_off)
 
-            def game_picture():
+            def game_picture(exe=None, env=None):
                 if os.path.exists(capture):
                     os.remove(capture)
-                failed = run(game, ROOT)
+                failed = run([exe] + game[1:] if exe else game, ROOT, env)
                 if failed or not os.path.exists(capture):
-                    say("LostWorld.exe: " + (failed or "no out/capture.bmp"))
+                    say(os.path.basename(exe or args.game) + ": " + (failed or "no out/capture.bmp"))
                     return None
                 return read_bmp(capture)
 
@@ -280,6 +289,13 @@ def main():
                     break
                 ew, eh, theirs = second
                 other = "again"
+            elif args.shared:  # the game's program with the engine's renderer
+                second = game_picture(args.shared, FRONTS_ENV if case in FRONTS else None)
+                if not second:
+                    stopped = True
+                    break
+                ew, eh, theirs = second
+                other = "shared"
             else:              # the engine, in a window the size of the game's picture
                 shot = os.path.join(folder, case + "_engine.bmp")
                 engine = [args.engine, snapshot, "--game", ROOT, "--shot", shot, "--size", "%dx%d" % (w, h)] + ENGINE_ALWAYS

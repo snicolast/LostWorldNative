@@ -1,6 +1,9 @@
 // Win32 window + Vulkan 1.3 device + swapchain. Each frame calls a
 // function that records the draw commands onto the swapchain image.
 #pragma once
+#ifdef LW_SHARED_RENDERER
+#include <render/vk_presenter.h>   // NicoEngine's in its place (CMakeLists.txt, LW_SHARED_RENDERER)
+#else
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -177,3 +180,4 @@ private:
 // Simple image barrier (all stages)
 void vk_image_barrier(VkCommandBuffer cmd, VkImage image, VkImageLayout from, VkImageLayout to,
                       VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT, uint32_t layers = 1);
+#endif   // LW_SHARED_RENDERER

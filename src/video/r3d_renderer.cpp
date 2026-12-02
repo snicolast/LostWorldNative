@@ -998,12 +998,12 @@ void R3DRenderer::update_sky_motion() {
                    sky_motion_.texels() + axis * SCREEN_H, SCREEN_H * 4);
 }
 
-void R3DRenderer::set_text_atlas(const TextHD& text) {
-    if (text.atlas_rgba.empty()) return;
-    upload_slot(compose_set_, 5, overlay_sampler_, 0, text.atlas_w, text.atlas_h, text.atlas_rgba);
+void R3DRenderer::set_text_atlas(int w, int h, const std::vector<uint8_t>& rgba) {
+    if (rgba.empty()) return;
+    upload_slot(compose_set_, 5, overlay_sampler_, 0, w, h, rgba);
 }
 
-void R3DRenderer::set_crosshair_picture(int player, int w, int h, const std::vector<uint8_t>& rgba) {
+void R3DRenderer::set_sight_picture(int player, int w, int h, const std::vector<uint8_t>& rgba) {
     crosshair_picture_[player] = !rgba.empty();
     if (!rgba.empty()) upload_slot(compose_set_, 13, overlay_sampler_, uint32_t(player), w, h, rgba, &crosshair_images_);
 }
@@ -1663,10 +1663,10 @@ void R3DRenderer::update_atmosphere(const ScreenLayout& lay, uint32_t target_w, 
     u.soft[2] = hdr_ ? 1.0f : 0.0f;
     // SUN: more contrast in clear outdoor scenes (sunlit, little of the game's
     // own fog); the fogged, dark and indoor scenes keep the game's light
-    if (w && sun_ && u.sun[3] > 0.3f) {
+    if (w && sun_ > 0 && u.sun[3] > 0.3f) {
         float fogged = std::clamp(w->scroll_fog * 2.0f + std::max(w->fog_density, weather_.fog * outdoor_) * 300.0f +
                                   weather_.overcast * outdoor_, 0.0f, 1.0f);
-        float k = (1.0f - fogged) * sun_strength_;
+        float k = (1.0f - fogged) * sun_;
         u.sunlight[0] = 1.0f + 0.45f * k;
         u.sunlight[1] = 1.0f - 0.4f * k;
         u.sunlight[2] = k;
@@ -2183,7 +2183,7 @@ R3DRenderer::ComposePush R3DRenderer::compose_push(const Frame& f) const {
                    .hud = {hud_edges_ && hud_band_ ? std::min(lay.game_x0, (SCREEN_H * 2.4f - SCREEN_W) / 2) : 0.0f,
                            hdr_ ? 1.0f : 0.0f, overlay_brightness_,
                            extend_back ? 1.0f : 0.0f},
-                   .sky = {seconds, 0, sun_ && weather_.overcast * outdoor_ < 0.5f ? 1.0f : 0.0f, 0},
+                   .sky = {seconds, 0, sun_ > 0 && weather_.overcast * outdoor_ < 0.5f ? 1.0f : 0.0f, 0},
                    .effects = {bloom_strength_, saturation_, gamma_, 0},
                    .motion = {back_shift_, (crosshair_picture_[0] ? 1.0f : 0.0f) + (crosshair_picture_[1] ? 2.0f : 0.0f), 0, 0},
                    .crosshair2 = {-1, -1, sharpen_, fxaa() ? 1.0f : 0.0f}};

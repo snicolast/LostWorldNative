@@ -1,4 +1,7 @@
 #pragma once
+#ifdef LW_SHARED_RENDERER
+#include <render/r3d_shelter.h>   // NicoEngine's in its place (CMakeLists.txt, LW_SHARED_RENDERER)
+#else
 // Shelter (not in the original): whether the camera stands under a roof, so
 // the rain (r3d_rain.h) keeps out of the indoor scenes (the INGEN
 // buildings, the service corridor). The rest of the weather (r3d_weather.h:
@@ -39,3 +42,4 @@ private:
     int frame_ = 0;
     int last_hits_ = 0;
 };
+#endif   // LW_SHARED_RENDERER

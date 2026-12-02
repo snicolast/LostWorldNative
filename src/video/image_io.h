@@ -2,6 +2,9 @@
 // files read and written through Windows Imaging Component (rows top to
 // bottom, 4 bytes per pixel) and the listing of a pack folder.
 #pragma once
+#ifdef LW_SHARED_RENDERER
+#include <render/image_io.h>   // NicoEngine's in its place (CMakeLists.txt, LW_SHARED_RENDERER)
+#else
 #include <cstdint>
 #include <string>
 #include <unordered_set>
@@ -27,3 +30,4 @@ bool bmp_save(const std::string& path, int w, int h, const void* bgra);
 std::vector<std::string> list_files(const std::string& dir, const char* pattern);
 // Hashes of the <16 hex digits>.png files in dir, added to out
 void list_hashes(const std::string& dir, std::unordered_set<uint64_t>& out);
+#endif   // LW_SHARED_RENDERER

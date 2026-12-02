@@ -1,6 +1,9 @@
 // Full-window menu layer: a BGRA picture with premultiplied alpha, drawn on
 // the CPU (ui/frontend.cpp) and blended over the composed frame.
 #pragma once
+#ifdef LW_SHARED_RENDERER
+#include <render/ui_overlay.h>   // NicoEngine's in its place (CMakeLists.txt, LW_SHARED_RENDERER)
+#else
 #include <cstdint>
 #include <vector>
 
@@ -46,3 +49,4 @@ private:
     VkPipelineLayout layout_ = VK_NULL_HANDLE;
     VkPipeline pipeline_ = VK_NULL_HANDLE;
 };
+#endif   // LW_SHARED_RENDERER

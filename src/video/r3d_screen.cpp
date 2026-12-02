@@ -28,6 +28,57 @@ static bool screen_bbox(const R3DViewport& v, const R3DVertex* tri, float* b) {
 // vertex shader moves them out to the edges of a widescreen view. The gun
 // sight lives in the same viewport but much closer to the camera (z = 1), and
 // must stay where the gun points, so near geometry is left alone.
+#ifdef LW_SHARED_RENDERER
+// NicoEngine's renderer moves a viewport with the side of the screen it is
+// given (R3DViewport::side), not single vertices: the triangles at each side
+// go into a viewport of their own, a copy of this one, right after it. They
+// keep their order among themselves; within the viewport's lists the ones
+// that stay come first.
+void r3d_anchor_hud(R3DScene& out) {
+    if (out.viewports.empty()) return;
+    int scene_priority = out.viewports.front().priority;
+    const float band = 72.0f;   // native pixels from each side of the 4:3 screen
+    std::vector<R3DViewport> result;
+    result.reserve(out.viewports.size() + 2);
+    std::vector<R3DVertex> part[3];   // staying, left, right
+    for (const R3DViewport& v : out.viewports) {
+        result.push_back(v);
+        if (v.priority == scene_priority) continue;
+        const size_t at = result.size() - 1;
+        R3DViewport sides[2] = {v, v};
+        sides[0].side = -1, sides[1].side = 1;
+        for (R3DViewport& s : sides) s.opaque_count = s.trans_count = s.back_count = 0;
+        // (... and the kept back faces, R3DScene::backs)
+        for (int pass = 0; pass < 3; pass++) {
+            uint32_t first = pass == 2 ? v.back_first : pass ? v.trans_first : v.opaque_first;
+            uint32_t count = pass == 2 ? v.back_count : pass ? v.trans_count : v.opaque_count;
+            std::vector<R3DVertex>& list = pass == 2 ? out.backs : out.vertices;
+            if (first + count > list.size()) continue;
+            for (auto& p : part) p.clear();
+            for (uint32_t t = 0; t + 2 < count; t += 3) {
+                const R3DVertex* tri = &list[first + t];
+                float b[4];
+                int to = 0;
+                if (-tri[0].pos[2] >= 10.0f && screen_bbox(v, tri, b)) to = b[2] < v.x + band ? 1 : b[0] > v.x + v.w - band ? 2 : 0;
+                part[to].insert(part[to].end(), tri, tri + 3);
+            }
+            if (part[1].empty() && part[2].empty()) continue;
+            uint32_t next = first;
+            for (int k = 0; k < 3; k++) {
+                std::copy(part[k].begin(), part[k].end(), list.begin() + next);
+                const uint32_t n = uint32_t(part[k].size());
+                R3DViewport& w = k ? sides[k - 1] : result[at];
+                (pass == 2 ? w.back_first : pass ? w.trans_first : w.opaque_first) = next;
+                (pass == 2 ? w.back_count : pass ? w.trans_count : w.opaque_count) = n;
+                next += n;
+            }
+        }
+        for (const R3DViewport& s : sides)
+            if (s.opaque_count || s.trans_count) result.push_back(s);
+    }
+    out.viewports = std::move(result);
+}
+#else
 void r3d_anchor_hud(R3DScene& out) {
     if (out.viewports.empty()) return;
     int scene_priority = out.viewports.front().priority;
@@ -49,6 +100,7 @@ void r3d_anchor_hud(R3DScene& out) {
         }
     }
 }
+#endif   // LW_SHARED_RENDERER
 
 void r3d_strip_letterbox(R3DScene& out) {
     if (out.viewports.empty()) return;

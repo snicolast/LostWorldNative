@@ -20,7 +20,7 @@ class TexturePack {
 public:
     static constexpr uint32_t MAX_SLOTS = 4096;   // replacement images on the GPU (slot 0 = none)
     // Fewer slots than MAX_SLOTS when the GPU's descriptor limits are small
-    // (R3DRenderer::replacement_slots()); 1 = no replacements at all
+    // (R3DRenderer::texture_slots()); 1 = no replacements at all
     void set_max_slots(uint32_t slots) { max_slots_ = std::min(slots, MAX_SLOTS); }
 
     // dir: folder with replacement PNGs; dump_dir: where new textures are

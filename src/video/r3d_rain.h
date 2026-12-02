@@ -1,4 +1,7 @@
 #pragma once
+#ifdef LW_SHARED_RENDERER
+#include <render/r3d_rain.h>   // NicoEngine's in its place (CMakeLists.txt, LW_SHARED_RENDERER)
+#else
 // Rain (not in the original). Where the game draws its own rain (a few dozen
 // white streaks in the T-Rex's forest), a dense fall of drops around the
 // camera takes its place: thin streaks anchored to the world in three layers
@@ -50,3 +53,4 @@ private:
     bool have_camera_ = false;
     std::vector<uint32_t> game_;
 };
+#endif   // LW_SHARED_RENDERER

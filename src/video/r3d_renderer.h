@@ -6,6 +6,9 @@
 // depth and per-pixel motion vectors instead), then a full-screen pass composes back 2D layers, the 3D image and front 2D layers
 // into the swapchain image with letterboxing.
 #pragma once
+#ifdef LW_SHARED_RENDERER
+#include <render/r3d_renderer.h>   // NicoEngine's in its place (CMakeLists.txt, LW_SHARED_RENDERER)
+#else
 #include <algorithm>
 #include <cstdint>
 #include <unordered_map>
@@ -50,7 +53,7 @@ public:
     bool dlaa_active() const { return dlaa_.ready(); }
     bool dlss_upscaling() const { return dlaa_.ready() && upscale_ > 1.0f; }
     // Texture pack slots this GPU's descriptor limits allow (TexturePack::set_max_slots)
-    uint32_t replacement_slots() const { return replacement_slots_; }
+    uint32_t texture_slots() const { return replacement_slots_; }
     // MSAA samples per pixel from the next frame on (1 = off; nothing while
     // DLAA is on): the pipelines and the targets are made again
     void set_msaa(int samples) { pending_msaa_ = std::clamp(samples, 1, 8); }
@@ -78,7 +81,7 @@ public:
     void set_layers(const uint32_t* back, const uint32_t* front);   // 496x384 BGRA each
     // High-resolution text: the glyph atlas (once) and, with every set_layers,
     // the text cells (TextHD::CELLS_X x CELLS_Y x CELL_TEXELS BGRA texels)
-    void set_text_atlas(const TextHD& text);
+    void set_text_atlas(int w, int h, const std::vector<uint8_t>& rgba);
     void set_text_cells(const uint32_t* cells);
     void upload_texture_rows(const std::vector<uint16_t>& rows, int y0, int y1);
     // Texture pack images, uploaded with a full mip chain into their slots
@@ -97,14 +100,14 @@ public:
     void set_sky_rows(uint64_t frame, const int32_t* rows);
     const SkyMotion& sky_motion() const { return sky_motion_; }
     // Extra crosshair at the real gun position of a player (fraction of the game screen)
-    void set_crosshair(int player, bool visible, float x, float y) {
+    void set_sight(int player, bool visible, float x, float y) {
         crosshair_visible_[player] = visible;
         crosshair_x_[player] = x;
         crosshair_y_[player] = y;
     }
     // A player's own crosshair picture (crosshair.png beside the exe), drawn
     // centred on the gun instead of the built-in ring; empty rgba: the ring again
-    void set_crosshair_picture(int player, int w, int h, const std::vector<uint8_t>& rgba);
+    void set_sight_picture(int player, int w, int h, const std::vector<uint8_t>& rgba);
 
     void record(VkCommandBuffer cmd, VkImageView target, VkExtent2D extent);
     // Dynamic resolution (DLAA and DLSS): the graphics card's time for an
@@ -152,12 +155,11 @@ public:
     // Ambient occlusion (not in the original): corners, creases and the ground
     // around objects darken, from the depth of the game world; 0 = off, 1 = default
     void set_ambient_occlusion(float strength) { ao_strength_ = strength; }
-    // A sun in the procedural sky where the game's light comes from (not in the original)
-    void set_sun(bool on) { sun_ = on; }
-    // How strong SUN is when on, 0..1: the game's calibration (look.h, from
-    // NicoEngine's editor). 1: the sun +45% and the ambient, all the light the
-    // shade has, -40%
-    void set_sun_strength(float strength) { sun_strength_ = strength < 0 ? 0 : (strength > 1 ? 1 : strength); }
+    // A sun in the procedural sky where the game's light comes from (not in
+    // the original), and how strong, 0 (off) to 1: the game's calibration
+    // (look.h, from NicoEngine's editor). 1: the sun +45% and the ambient,
+    // all the light the shade has, -40%
+    void set_sun(float strength) { sun_ = strength < 0 ? 0 : (strength > 1 ? 1 : strength); }
     // Rim light on the world's dinosaurs, people and vehicles (not in the original)
     void set_rim_light(bool on) { rim_ = on; }
     // Contrast adaptive sharpening of the 3D image: 0 = off, 1 = strongest
@@ -345,8 +347,7 @@ private:
     Image depth_resolved_;   // MSAA: sample 0 of the world's depth, for the ambient occlusion
     Image ao_;               // raw ambient occlusion (R8)
     float ao_strength_ = 0;
-    bool sun_ = false;
-    float sun_strength_ = 1.0f;
+    float sun_ = 0;
     bool rim_ = false;
     float sharpen_ = 0;
     bool fxaa_ = false;
@@ -500,3 +501,4 @@ private:
     float crosshair_x_[2] = {}, crosshair_y_[2] = {};
     bool crosshair_picture_[2] = {};
 };
+#endif   // LW_SHARED_RENDERER
