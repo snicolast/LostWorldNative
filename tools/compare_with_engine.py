@@ -11,6 +11,9 @@ the effect to look at; where "full" differs more than the effects do one by
 one, the "full_no_" case that comes nearest names one of those at fault. Two cases more draw the
 game against itself ("self_plain", "self_full"): how far apart two runs of
 the same program are, which is as near as the engine can be asked to come.
+The "_fronts" cases have the engine cast its shadows and trace its rays with
+the game's casters alone, the polygons turned towards the camera (the engine
+adds those turned away): nearer than the case without, that is the difference.
 
 Usage, from the game's folder:
     python tools/compare_with_engine.py --engine D:\\NicoEngine\\NicoEngine.exe out\\snap\\snap_1234.bin [more.bin ...]
@@ -104,7 +107,13 @@ CASES["full_no_rt"] = (list(EFFECTS), 0)
 BY_CHANCE = {"rain", "lightning"} | {c for c in CASES if c.startswith("full")}
 # The game against itself, drawn twice as the case named: no engine in them
 SELF = {"self_plain": "plain", "self_full": "full"}
-ALL_CASES = list(CASES) + list(SELF)
+# The engine told to leave out the casters the game has not: the world's
+# polygons turned away from the camera, in its shadow map and for its rays
+# (its render/README.md). The case each is, and what the engine is run with
+FRONTS = {"shadows_fronts": "shadows", "rt_shadows_fronts": "rt_shadows", "rt_ao_fronts": "rt_ao", "full_fronts": "full"}
+FRONTS_ENV = {"NICO_SHADOWMAP_BACKS": "0", "NICO_RT_BACKS": "0"}
+BY_CHANCE |= {"full_fronts"}
+ALL_CASES = list(CASES) + list(FRONTS) + list(SELF)
 
 # The map of a case in the report: the picture in MAP_W by MAP_H cells, each
 # the share of its pixels with a colour more than 8 apart
@@ -172,11 +181,13 @@ def compare(a, b, w, h):
     return mean, over, max(worst), ratio, solid, picture, where(flags, w, h)
 
 
-def run(command, cwd):
-    """Runs a program to its end. What went wrong if it failed (what it said first of its errors,
-    or else last in its console), else None."""
+def run(command, cwd, env=None):
+    """Runs a program to its end (env: variables of the environment it is given besides ours).
+    What went wrong if it failed (what it said first of its errors, or else last in its
+    console), else None."""
     try:
-        r = subprocess.run(command, cwd=cwd, capture_output=True, text=True, errors="replace", timeout=180)
+        r = subprocess.run(command, cwd=cwd, capture_output=True, text=True, errors="replace", timeout=180,
+                           env=dict(os.environ, **env) if env else None)
     except subprocess.TimeoutExpired:
         return "it did not end within three minutes"
     except OSError as e:
@@ -232,7 +243,7 @@ def main():
         folder = os.path.join(out_root, name)
         os.makedirs(folder, exist_ok=True)
         for case in cases:
-            on, rays = CASES[SELF.get(case, case)]
+            on, rays = CASES[SELF.get(case, FRONTS.get(case, case))]
 
             def say(text):
                 line = "%-22s %-18s %s" % (name, case, text)
@@ -274,7 +285,7 @@ def main():
                 engine = [args.engine, snapshot, "--game", ROOT, "--shot", shot, "--size", "%dx%d" % (w, h)] + ENGINE_ALWAYS
                 for setting, value in sets.items():
                     engine += ["--set", "%s=%d" % (setting, value)]
-                failed = run(engine, os.path.dirname(os.path.abspath(args.engine)))
+                failed = run(engine, os.path.dirname(os.path.abspath(args.engine)), FRONTS_ENV if case in FRONTS else None)
                 if failed or not os.path.exists(shot):
                     say("NicoEngine.exe: " + (failed or "no picture"))
                     stopped = True
@@ -289,7 +300,8 @@ def main():
                 continue
             mean, over, worst, ratio, solid, picture, cells = compare(ours, theirs, w, h)
             write_png(os.path.join(folder, case + "_diff.png"), w, h, picture)
-            note = "   (the game twice)" if case in SELF else "   (by chance in part)" if case in BY_CHANCE else ""
+            note = ("   (the game twice)" if case in SELF else "   (by chance in part)" if case in BY_CHANCE else
+                    "   (the engine's casters as the game's)" if case in FRONTS else "")
             say("%8.2f%% %8.2f%% %5d %7.2f %5.0f%%%s" % (mean / 2.55, over * 100, worst, ratio, solid * 100, note))
             maps += ["", "%s %s" % (name, case)] + cells
 
