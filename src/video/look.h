@@ -37,4 +37,7 @@ constexpr float AO_HIGH = 35.0f;
 // AO_TRACED: ambient occlusion with ray tracing: how much the rays that meet something darken
 constexpr float AO_TRACED = 2.00f;
 
+// AO_ACTORS: ambient occlusion with ray tracing: the rays also meet the models that move
+constexpr bool AO_ACTORS = true;
+
 }   // namespace look

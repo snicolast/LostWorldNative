@@ -123,9 +123,12 @@ and how far a bright scene is closed down) and `look::SKY_GLOW = 1.00f`
 `look::SHADOW_DEPTH = 0.75f` and `look::SHADOW_RANGE = 220.0f` (sun shadows:
 how much of the sun's light they cut, and how far ahead of the camera they
 are drawn); and `look::AO_RADIUS = 12.0f`, `look::AO_LOW = 25.0f`,
-`look::AO_HIGH = 35.0f` and `look::AO_TRACED = 2.00f` (ambient occlusion:
-its reach, the heights above the ground between which it fades out, and how
-much it darkens with ray tracing).
+`look::AO_HIGH = 35.0f`, `look::AO_TRACED = 2.00f` and
+`look::AO_ACTORS = true` (ambient occlusion: its reach, the heights above
+the ground between which it fades out, how much it darkens with ray tracing,
+and that its rays meet the dinosaurs too, as this program's do: the engine
+keeps the models that move in a level of their own, which its occlusion
+skipped, so tracing it took the shading off their bellies and legs).
 
 ## Shared with the game's own window
 
