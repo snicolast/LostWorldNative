@@ -46,4 +46,7 @@ constexpr float AO_TRACED = 2.00f;
 // AO_ACTORS: ambient occlusion with ray tracing: the rays also meet the models that move
 constexpr bool AO_ACTORS = true;
 
+// ACTORS_SOLID: ray tracing: the models that move stop the sun's rays whole (their cut-outs, their glass, at any height)
+constexpr bool ACTORS_SOLID = false;
+
 }   // namespace look

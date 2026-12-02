@@ -134,7 +134,13 @@ where it is not told otherwise); and `look::AO_RADIUS = 12.0f`, `look::AO_LOW = 
 the ground between which it fades out, how much it darkens with ray tracing,
 and that its rays meet the dinosaurs too, as this program's do: the engine
 keeps the models that move in a level of their own, which its occlusion
-skipped, so tracing it took the shading off their bellies and legs).
+skipped, so tracing it took the shading off their bellies and legs); and
+`look::ACTORS_SOLID = false` (traced sun shadows: a model that moves casts
+as the scenery does, as in this program, whose `R3D_ACTOR` is any model not
+aligned with the scenery: a door hanging open or a barrier as much as a
+dinosaur. The engine otherwise takes such models for cars: solid whole,
+their cut-outs and their glass too, from any height, which shaded the
+booth's door and the ground by the barrier at the start of the jungle).
 
 ## Shared with the game's own window
 
