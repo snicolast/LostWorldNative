@@ -127,7 +127,8 @@ def compare(a, b):
 
 
 def run(command, cwd):
-    """Runs a program to its end. Its console's last lines if it failed, else None."""
+    """Runs a program to its end. What went wrong if it failed (what it said first of its errors,
+    or else last in its console), else None."""
     try:
         r = subprocess.run(command, cwd=cwd, capture_output=True, text=True, errors="replace", timeout=180)
     except subprocess.TimeoutExpired:
@@ -136,8 +137,19 @@ def run(command, cwd):
         return str(e)
     if r.returncode == 0:
         return None
-    tail = (r.stdout + r.stderr).strip().splitlines()[-6:]
-    return "it ended with %d\n    %s" % (r.returncode, "\n    ".join(tail))
+    said = r.stderr.strip().splitlines()[:3] or r.stdout.strip().splitlines()[-4:]
+    return "it ended with %d\n    %s" % (r.returncode, "\n    ".join(said))
+
+
+def knows_shot(engine):
+    """Whether this NicoEngine.exe has --shot and --set: its --help says so, with no window.
+    (A --help that says nothing at all tells nothing: the first case will)"""
+    try:
+        r = subprocess.run([engine, "--help"], capture_output=True, text=True, errors="replace", timeout=60)
+    except (subprocess.TimeoutExpired, OSError):
+        return True
+    said = r.stdout + r.stderr
+    return not said.strip() or ("--shot" in said and "--set" in said)
 
 
 def main():
@@ -151,6 +163,9 @@ def main():
         sys.exit("NicoEngine.exe not found: give it with --engine or in NICO_ENGINE")
     if not os.path.isfile(args.game):
         sys.exit("%s not found: build the game first (build.bat) or give it with --game" % args.game)
+    if not knows_shot(args.engine):
+        sys.exit("%s has no --shot: it was built before the engine had it. Build the engine again "
+                 "(build_engine.bat in its folder) and run this once more" % args.engine)
     cases = args.cases.split(",") if args.cases else list(CASES)
     for c in cases:
         if c not in CASES:
@@ -161,7 +176,10 @@ def main():
     capture = os.path.join(ROOT, "out", "capture.bmp")
     lines = ["%-22s %-11s %9s %9s %5s" % ("snapshot", "case", "mean", "over 8", "max")]
     print(lines[0])
+    stopped = False   # a program failed: the cases after it would fail the same way
     for snapshot in args.snapshots:
+        if stopped:
+            break
         snapshot = os.path.abspath(snapshot)
         name = os.path.splitext(os.path.basename(snapshot))[0]
         folder = os.path.join(out_root, name)
@@ -186,7 +204,8 @@ def main():
             failed = run(game, ROOT)
             if failed or not os.path.exists(capture):
                 say("LostWorld.exe: " + (failed or "no out/capture.bmp"))
-                continue
+                stopped = True
+                break
             w, h, ours = read_bmp(capture)
 
             # The engine, in a window the size of the game's picture
@@ -197,7 +216,8 @@ def main():
             failed = run(engine, os.path.dirname(os.path.abspath(args.engine)))
             if failed or not os.path.exists(shot):
                 say("NicoEngine.exe: " + (failed or "no picture"))
-                continue
+                stopped = True
+                break
             ew, eh, theirs = read_bmp(shot)
             os.remove(shot)
             write_png(os.path.join(folder, case + "_game.png"), w, h, to_rgba(ours))
@@ -209,6 +229,9 @@ def main():
             write_png(os.path.join(folder, case + "_diff.png"), w, h, picture)
             say("%8.2f%% %8.2f%% %5d%s" % (mean / 2.55, over * 100, worst, "   (by chance in part)" if case in BY_CHANCE else ""))
 
+    if stopped:
+        lines += ["", "Stopped there: the cases after it would fail the same way."]
+        print(lines[-1])
     lines += ["", "mean: how far apart the colours are on average, in % of black to white.",
               "over 8: the share of the picture's pixels with a colour more than 8 of 255 apart.",
               "max: the largest difference of a colour, of 255."]
