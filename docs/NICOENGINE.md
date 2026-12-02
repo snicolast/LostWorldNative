@@ -115,6 +115,10 @@ SUN option stays on or off in the game's menu. **Do not delete or rename**
 self-lit polygon that has no shade of its own (lamps, fire, the jungle's
 backdrops), always. The game's own renderer has the same figure in its
 `r3d.frag`; the engine's renderer, which is every game's, takes it from here.
+`look::CONTRAST = 0.00f` is the same kind: this game's picture is shown as
+drawn, where the engine's renderer otherwise gives a world a little more
+contrast (0.22 of a gentle S-curve, Sega Rally 2's), which drew this game
+about 4 of 255 darker in the shade.
 So it does three tunings of effects that this game's renderer has in its
 shaders and another game has otherwise: `look::HDR_KNEE = 0.80f` and
 `look::HDR_LEAST = 0.90f` (HDR lighting: where the whites start to roll off,
