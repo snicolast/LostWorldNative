@@ -53,13 +53,20 @@ const NicoHost* g_host = nullptr;
 int g_volume = 5;
 // The skies: 0 the cabinet's own pictures, 1 drawn anew (the game's own program's SKY: PROCEDURAL, as it starts)
 int g_sky = 1;
+// The rain and thunder heard with the engine's weather (the game's own
+// program's WEATHER SOUND, as it starts): off, low, medium, high
+int g_weather_sound = 2;
+constexpr float WEATHER_SOUND_LEVEL[4] = {0.0f, 0.5f, 1.0f, 1.6f};
+const char* const WEATHER_SOUNDS[] = {"Off", "Low", "Medium", "High"};
+// The engine's lightning strikes heard so far (weather_heard)
+int g_strikes_heard = 0;
 // Each player's lives at the last step (the game's own count: game_ram.h)
 constexpr uint32_t LIVES[2] = {ram::P1_LIVES, ram::P2_LIVES};
 uint32_t g_lives_was[2] = {0, 0};
 
 // ---- The table's settings: the sound and the skies (the guns' are the engine's) ----
 const char* const SKIES[] = {"Original", "Procedural"};
-constexpr size_t SETTINGS = 2;
+constexpr size_t SETTINGS = 3;
 
 int setting(size_t index, NicoSetting* out) {
     *out = NicoSetting{};
@@ -74,6 +81,12 @@ int setting(size_t index, NicoSetting* out) {
         out->id = "sky", out->group = "Effects", out->label = "Sky", out->kind = NICO_SETTING_CHOICE;
         out->choices = SKIES, out->value = g_sky, out->initial = 1, out->least = 0, out->most = 1, out->step = 1;
         out->hint = "The skies drawn anew with soft clouds that drift, sharp at any size, or the cabinet's own pictures";
+        return 1;
+    }
+    if (index == 2) {
+        out->id = "weather_sound", out->group = "Sound", out->label = "Weather sound", out->kind = NICO_SETTING_CHOICE;
+        out->choices = WEATHER_SOUNDS, out->value = g_weather_sound, out->initial = 2, out->least = 0, out->most = 3, out->step = 1;
+        out->hint = "Rain and thunder where the engine's weather (Effects) rains and strikes";
         return 1;
     }
     return 0;
@@ -91,7 +104,24 @@ int set(const char* id, int value) {
         g_sky = value;
         return 1;
     }
+    if (!strcmp(id, "weather_sound")) {
+        if (value < 0 || value > 3) return 0;
+        g_weather_sound = value;
+        g_sound.weather().set_level(WEATHER_SOUND_LEVEL[value]);
+        return 1;
+    }
     return 0;
+}
+
+// ---- The weather (version 3): the game asks for none in the cabinet's
+// game (its own program's weather is RANDOM SPAWNS' and survival's, never
+// on in the engine); it hears the engine's rain and lightning ----
+void weather_heard(const NicoWeatherHeard* now) {
+    g_sound.weather().set_rain(now->rain);
+    if (now->strikes != g_strikes_heard) {
+        g_strikes_heard = now->strikes;
+        if (now->last_strike >= 0) g_sound.weather().strike(now->last_strike);
+    }
 }
 
 // ---- Life ----
@@ -110,12 +140,14 @@ bool start_game(const std::string& data_dir, const std::string& save_dir, std::s
     printf("ROM: %s\n", data_dir.c_str());
 
     // The sound board, with the game's own defaults (how loud: as set,
-    // live_set). The rain and the thunder its PC edition adds are not heard
+    // live_set). The rain and the thunder its PC edition adds go with the
+    // engine's weather (weather_heard), as loud as Weather sound says
     g_sound.init(std::move(program), std::move(samples), &g_audio);
     g_sound.set_volume(float(g_volume));
     Scsp::set_cubic(true);
     g_sound.set_rear_boost(0);
-    g_sound.weather().set_level(0.0f);
+    g_sound.weather().load("res/sound");
+    g_sound.weather().set_level(WEATHER_SOUND_LEVEL[g_weather_sound]);
     g_audio.set_speakers(AudioStream::Speakers(0));
 
     // The cabinet's memory (operator settings, rankings): one of the engine's
@@ -219,6 +251,8 @@ const NicoGame TABLE = {
     setting_count, setting, set,
     nullptr, nullptr, nullptr,    // (no switches)
     nullptr,                      // (its art packs are read by the engine's adapter, as the board's)
+    nullptr,                      // (no weather of its own asked for: the cabinet's game has none)
+    weather_heard,
 };
 
 }   // namespace

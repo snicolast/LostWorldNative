@@ -6,8 +6,8 @@
 # The version of the engine's game API this side keeps (NICO_GAME_API_VERSION
 # in the engine's api/nico_game_api.h): the engine warns when it asks for a
 # newer one. From 2 on, the game gives its table (live_game.cpp,
-# nico_game_entry) and the engine's host calls it
-set(NICO_GAME_API 2)
+# nico_game_entry) and the engine's host calls it; 3 adds the weather
+set(NICO_GAME_API 3)
 set(NICO_GAME_ID lw)
 set(NICO_GAME_BOARD model3)
 
