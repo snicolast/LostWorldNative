@@ -119,7 +119,10 @@ So it does three tunings of effects that this game's renderer has in its
 shaders and another game has otherwise: `look::HDR_KNEE = 0.80f` and
 `look::HDR_LEAST = 0.90f` (HDR lighting: where the whites start to roll off,
 and how far a bright scene is closed down) and `look::SKY_GLOW = 1.00f`
-(bloom: all of a bright sky glows, not only around the sun).
+(bloom: all of a bright sky glows, not only around the sun); and
+`look::SHADOW_DEPTH = 0.75f` and `look::SHADOW_RANGE = 220.0f` (sun shadows:
+how much of the sun's light they cut, and how far ahead of the camera they
+are drawn).
 
 ## Shared with the game's own window
 
