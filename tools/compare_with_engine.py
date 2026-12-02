@@ -6,7 +6,9 @@ docs/SHARED_RENDERER.md, part 3): a player must see no change. This tells
 where the two still differ. Each snapshot (F9 in the game: out/snap) is drawn
 with every effect off (the case "plain"), then with one effect on at a time,
 then with all of them as the game starts with ("full"). A case that differs
-where "plain" does not names the effect to look at.
+where "plain" does not names the effect to look at. Two cases more draw the
+game against itself ("self_plain", "self_full"): how far apart two runs of
+the same program are, which is as near as the engine can be asked to come.
 
 Usage, from the game's folder:
     python tools/compare_with_engine.py --engine D:\\NicoEngine\\NicoEngine.exe out\\snap\\snap_1234.bin [more.bin ...]
@@ -14,13 +16,15 @@ Usage, from the game's folder:
 
 --engine may be left out where NICO_ENGINE names NicoEngine.exe. The pictures
 (PNG: the game's, the engine's and their difference, eight times as bright)
-go to out/compare/<snapshot>/, and the numbers to out/compare/report.txt.
-The pictures hold data of the ROM: they are for your own use. The report is
-numbers alone.
+go to out/compare/<snapshot>/, and the numbers to out/compare/report.txt:
+the table, and under it a map of each case that says where in the picture
+the two differ. The pictures hold data of the ROM: they are for your own
+use. The report is numbers alone.
 
 Needs nothing but Python. Each run opens a window for a second or two.
 """
 import argparse
+import itertools
 import operator
 import os
 import struct
@@ -91,6 +95,14 @@ CASES = {
 # (their drops and flashes fall where chance puts them: two runs of the same
 # program differ too)
 BY_CHANCE = {"rain", "lightning", "full"}
+# The game against itself, drawn twice as the case named: no engine in them
+SELF = {"self_plain": "plain", "self_full": "full"}
+ALL_CASES = list(CASES) + list(SELF)
+
+# The map of a case in the report: the picture in MAP_W by MAP_H cells, each
+# the share of its pixels with a colour more than 8 apart
+MAP_W, MAP_H = 32, 18
+OVER_8 = bytes(1 if v > 8 else 0 for v in range(256))
 
 
 def read_bmp(path):
@@ -111,19 +123,40 @@ def to_rgba(bgra):
     return out
 
 
-def compare(a, b):
+def where(over, w, h):
+    """The map of a difference (a 1 for each pixel over 8, row by row): MAP_H lines of MAP_W
+    characters, a cell '.' where under 1% of its pixels are over, 1 to 9 for up to 10% to
+    90% of them, '#' for more."""
+    rows = []
+    for cy in range(MAP_H):
+        y0, y1 = cy * h // MAP_H, (cy + 1) * h // MAP_H
+        row = ""
+        for cx in range(MAP_W):
+            x0, x1 = cx * w // MAP_W, (cx + 1) * w // MAP_W
+            share = sum(sum(over[y * w + x0:y * w + x1]) for y in range(y0, y1)) / float(max(1, (x1 - x0) * (y1 - y0)))
+            row += "." if share < 0.01 else "#" if share > 0.9 else str(min(9, int(share * 10) + 1))
+        rows.append(row)
+    return rows
+
+
+def compare(a, b, w, h):
     """Two pictures of the same size: the mean difference of their colours (0 to 255), the share of
-    pixels with a colour more than 8 apart, the largest difference, and the difference as a picture."""
+    pixels with a colour more than 8 apart, the largest difference, how bright the first is against
+    the second in those pixels (1.50: half as bright again; 0 where none is over), the difference
+    as a picture, and where it is (where())."""
     channels = [bytes(map(abs, map(operator.sub, a[c::4], b[c::4]))) for c in range(3)]   # B, G, R
     worst = bytes(map(max, *channels))
     n = len(worst)
     mean = sum(sum(c) for c in channels) / (3.0 * n)
-    over = sum(1 for v in worst if v > 8) / n
+    flags = worst.translate(OVER_8)
+    over = sum(flags) / n
+    light = [sum(sum(itertools.compress(p[c::4], flags)) for c in range(3)) for p in (a, b)]
+    ratio = light[0] / float(light[1]) if light[1] else 0.0
     picture = bytearray(n * 4)
     for c in range(3):
         picture[2 - c::4] = bytes(min(255, v * 8) for v in channels[c])
     picture[3::4] = b"\xff" * n
-    return mean, over, max(worst), picture
+    return mean, over, max(worst), ratio, picture, where(flags, w, h)
 
 
 def run(command, cwd):
@@ -157,7 +190,7 @@ def main():
     ap.add_argument("snapshots", nargs="+", help="snapshots saved with F9 (out/snap/snap_<frame>.bin)")
     ap.add_argument("--engine", default=os.environ.get("NICO_ENGINE"), help="NicoEngine.exe (or NICO_ENGINE)")
     ap.add_argument("--game", default=os.path.join(ROOT, "LostWorld.exe"), help="LostWorld.exe (default: this folder's)")
-    ap.add_argument("--cases", help="only these, with commas between them (default: all): " + ", ".join(CASES))
+    ap.add_argument("--cases", help="only these, with commas between them (default: all): " + ", ".join(ALL_CASES))
     args = ap.parse_args()
     if not args.engine or not os.path.isfile(args.engine):
         sys.exit("NicoEngine.exe not found: give it with --engine or in NICO_ENGINE")
@@ -166,16 +199,17 @@ def main():
     if not knows_shot(args.engine):
         sys.exit("%s has no --shot: it was built before the engine had it. Build the engine again "
                  "(build_engine.bat in its folder) and run this once more" % args.engine)
-    cases = args.cases.split(",") if args.cases else list(CASES)
+    cases = args.cases.split(",") if args.cases else ALL_CASES
     for c in cases:
-        if c not in CASES:
-            sys.exit("no case is called %s; there are: %s" % (c, ", ".join(CASES)))
+        if c not in ALL_CASES:
+            sys.exit("no case is called %s; there are: %s" % (c, ", ".join(ALL_CASES)))
 
     out_root = os.path.join(ROOT, "out", "compare")
     os.makedirs(out_root, exist_ok=True)
     capture = os.path.join(ROOT, "out", "capture.bmp")
-    lines = ["%-22s %-11s %9s %9s %5s" % ("snapshot", "case", "mean", "over 8", "max")]
+    lines = ["%-22s %-11s %9s %9s %5s %7s" % ("snapshot", "case", "mean", "over 8", "max", "ratio")]
     print(lines[0])
+    maps = []         # each case's map, for the end of the report
     stopped = False   # a program failed: the cases after it would fail the same way
     for snapshot in args.snapshots:
         if stopped:
@@ -185,7 +219,7 @@ def main():
         folder = os.path.join(out_root, name)
         os.makedirs(folder, exist_ok=True)
         for case in cases:
-            on, rays = CASES[case]
+            on, rays = CASES[SELF.get(case, case)]
 
             def say(text):
                 line = "%-22s %-11s %s" % (name, case, text)
@@ -199,42 +233,63 @@ def main():
                 if effect not in on:
                     game += off
                 sets.update(engine_on if effect in on else engine_off)
-            if os.path.exists(capture):
-                os.remove(capture)
-            failed = run(game, ROOT)
-            if failed or not os.path.exists(capture):
-                say("LostWorld.exe: " + (failed or "no out/capture.bmp"))
-                stopped = True
-                break
-            w, h, ours = read_bmp(capture)
 
-            # The engine, in a window the size of the game's picture
-            shot = os.path.join(folder, case + "_engine.bmp")
-            engine = [args.engine, snapshot, "--game", ROOT, "--shot", shot, "--size", "%dx%d" % (w, h)] + ENGINE_ALWAYS
-            for setting, value in sets.items():
-                engine += ["--set", "%s=%d" % (setting, value)]
-            failed = run(engine, os.path.dirname(os.path.abspath(args.engine)))
-            if failed or not os.path.exists(shot):
-                say("NicoEngine.exe: " + (failed or "no picture"))
+            def game_picture():
+                if os.path.exists(capture):
+                    os.remove(capture)
+                failed = run(game, ROOT)
+                if failed or not os.path.exists(capture):
+                    say("LostWorld.exe: " + (failed or "no out/capture.bmp"))
+                    return None
+                return read_bmp(capture)
+
+            first = game_picture()
+            if not first:
                 stopped = True
                 break
-            ew, eh, theirs = read_bmp(shot)
-            os.remove(shot)
+            w, h, ours = first
+
+            if case in SELF:   # the game once more
+                second = game_picture()
+                if not second:
+                    stopped = True
+                    break
+                ew, eh, theirs = second
+                other = "again"
+            else:              # the engine, in a window the size of the game's picture
+                shot = os.path.join(folder, case + "_engine.bmp")
+                engine = [args.engine, snapshot, "--game", ROOT, "--shot", shot, "--size", "%dx%d" % (w, h)] + ENGINE_ALWAYS
+                for setting, value in sets.items():
+                    engine += ["--set", "%s=%d" % (setting, value)]
+                failed = run(engine, os.path.dirname(os.path.abspath(args.engine)))
+                if failed or not os.path.exists(shot):
+                    say("NicoEngine.exe: " + (failed or "no picture"))
+                    stopped = True
+                    break
+                ew, eh, theirs = read_bmp(shot)
+                os.remove(shot)
+                other = "engine"
             write_png(os.path.join(folder, case + "_game.png"), w, h, to_rgba(ours))
-            write_png(os.path.join(folder, case + "_engine.png"), ew, eh, to_rgba(theirs))
+            write_png(os.path.join(folder, "%s_%s.png" % (case, other)), ew, eh, to_rgba(theirs))
             if (ew, eh) != (w, h):
-                say("the pictures are not the same size: the game's %dx%d, the engine's %dx%d" % (w, h, ew, eh))
+                say("the pictures are not the same size: the game's %dx%d, the other %dx%d" % (w, h, ew, eh))
                 continue
-            mean, over, worst, picture = compare(ours, theirs)
+            mean, over, worst, ratio, picture, cells = compare(ours, theirs, w, h)
             write_png(os.path.join(folder, case + "_diff.png"), w, h, picture)
-            say("%8.2f%% %8.2f%% %5d%s" % (mean / 2.55, over * 100, worst, "   (by chance in part)" if case in BY_CHANCE else ""))
+            note = "   (the game twice)" if case in SELF else "   (by chance in part)" if case in BY_CHANCE else ""
+            say("%8.2f%% %8.2f%% %5d %7.2f%s" % (mean / 2.55, over * 100, worst, ratio, note))
+            maps += ["", "%s %s" % (name, case)] + cells
 
     if stopped:
         lines += ["", "Stopped there: the cases after it would fail the same way."]
         print(lines[-1])
     lines += ["", "mean: how far apart the colours are on average, in % of black to white.",
               "over 8: the share of the picture's pixels with a colour more than 8 of 255 apart.",
-              "max: the largest difference of a colour, of 255."]
+              "max: the largest difference of a colour, of 255.",
+              "ratio: how bright the game's picture is against the other's in the pixels over 8 (1.50: half as bright again)."]
+    if maps:
+        lines += ["", "Where each case differs: the picture in %d by %d cells, each the share of its pixels with a" % (MAP_W, MAP_H),
+                  "colour more than 8 apart ('.' under 1%, 1 to 9 up to 10% to 90%, '#' more)."] + maps
     report = os.path.join(out_root, "report.txt")
     with open(report, "w") as f:
         f.write("\n".join(lines) + "\n")
