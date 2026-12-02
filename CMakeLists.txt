@@ -20,7 +20,7 @@ endif()
 # on is a pull request that changes this line).
 option(LW_SHARED_RENDERER "Draw with NicoEngine's renderer (its render/) instead of src/video's" OFF)
 set(NICO_ENGINE_DIR "" CACHE PATH "A NicoEngine checkout for LW_SHARED_RENDERER (empty: fetched at NICO_ENGINE_COMMIT)")
-set(NICO_ENGINE_COMMIT 050e1130e871c0eb34aacbd22e7ec10f161d115e)
+set(NICO_ENGINE_COMMIT ca7053ff55359efb122e7260bdee10c88095c0ba)
 if(LW_SHARED_RENDERER)
     file(TO_CMAKE_PATH "${NICO_ENGINE_DIR}" NICO_ENGINE_DIR)
     if(NOT NICO_ENGINE_DIR)
@@ -277,7 +277,9 @@ if(LW_SHARED_RENDERER)
     # NicoEngine's renderer: its sources above, its switches, and its headers
     # as <render/...> and <frame/...>. The game's headers of the same names
     # (src/video) hand over to them where LW_SHARED_RENDERER is defined
-    target_sources(LostWorld PRIVATE ${RENDER_DIR}/switches.cpp)
+    # (wait_picture, logo_png: what its window shows at start-up and while the
+    # pipelines are compiled)
+    target_sources(LostWorld PRIVATE ${RENDER_DIR}/switches.cpp ${RENDER_DIR}/wait_picture.cpp ${RENDER_DIR}/logo_png.cpp)
     target_compile_definitions(LostWorld PRIVATE LW_SHARED_RENDERER)
     target_include_directories(LostWorld PRIVATE ${NICO_ENGINE_DIR} ${NICO_ENGINE_DIR}/frame)
 endif()
