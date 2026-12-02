@@ -140,7 +140,13 @@ as the scenery does, as in this program, whose `R3D_ACTOR` is any model not
 aligned with the scenery: a door hanging open or a barrier as much as a
 dinosaur. The engine otherwise takes such models for cars: solid whole,
 their cut-outs and their glass too, from any height, which shaded the
-booth's door and the ground by the barrier at the start of the jungle).
+booth's door and the ground by the barrier at the start of the jungle); and
+`look::ALPHA_DLAA = true` (DLAA and DLSS: the 3D image's alpha goes through
+DLAA too, a second run, as this program's does. The engine otherwise
+smooths it with a plain filter of its own, whose edge is softer than DLAA's
+where DLSS enlarges the image: the trees the fog hides against the fogged
+backdrop of the T-Rex's forest showed their outlines, a dark pixel beside a
+light one).
 
 ## Shared with the game's own window
 

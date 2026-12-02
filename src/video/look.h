@@ -49,4 +49,7 @@ constexpr bool AO_ACTORS = true;
 // ACTORS_SOLID: ray tracing: the models that move stop the sun's rays whole (their cut-outs, their glass, at any height)
 constexpr bool ACTORS_SOLID = false;
 
+// ALPHA_DLAA: DLAA and DLSS: the 3D image's alpha goes through DLAA too (exact outlines against the picture behind)
+constexpr bool ALPHA_DLAA = true;
+
 }   // namespace look
