@@ -111,6 +111,11 @@ header. The game's own program compiles it in (`app.cpp`, its renderer's
 SUN option stays on or off in the game's menu. **Do not delete or rename**
 `look.h` or `look::SUN`.
 
+`look::SELF_LIT = 1.50f` is no effect: it is how bright this game draws a
+self-lit polygon that has no shade of its own (lamps, fire, the jungle's
+backdrops), always. The game's own renderer has the same figure in its
+`r3d.frag`; the engine's renderer, which is every game's, takes it from here.
+
 ## Shared with the game's own window
 
 Some rules are the game's and both hosts use them, so they cannot drift
@@ -134,6 +139,10 @@ with.
     python tools/compare_with_engine.py --engine D:\NicoEngine\NicoEngine.exe out\snap\snap_1234.bin
 
 The numbers go to `out/compare/report.txt` and the pictures (the game's, the
-engine's, their difference) to `out/compare/<snapshot>/`. The pictures hold
+engine's, their difference) to `out/compare/<snapshot>/`. Under its table the
+report has a map of each case, in numbers, of where in the picture the two
+differ; `ratio` says how bright the game's picture is against the engine's
+where they do; and two cases, `self_plain` and `self_full`, draw the game
+against itself: how far apart two runs of the same program are. The pictures hold
 data of the ROM, as the snapshots do: they are for your own use. It needs an
 engine with `--shot` (its `docs/VIEWER.md`).
