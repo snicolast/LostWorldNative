@@ -33,9 +33,10 @@ from tilegen_view import write_png  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # What both are told whatever the case: MSAA 4x, 8 anisotropic taps, a 16:9
-# picture at its full size, the game's frames as they are
+# picture at its full size, the game's frames as they are. (--aim: the gun
+# held still, so that no crosshair is drawn where the mouse happens to be)
 GAME_ALWAYS = ["--no-menu", "--aa", "msaa", "--msaa", "4", "--aniso", "8", "--aspect", "16:9", "--scale", "1",
-               "--gamma", "1", "--light-gain", "1", "--no-interp"]
+               "--gamma", "1", "--light-gain", "1", "--no-interp", "--aim", "128,128"]
 ENGINE_ALWAYS = ["--msaa", "4", "--aspect", "16:9", "--frames", "60"]
 # (the engine's effects the game's renderer has not: always off)
 ENGINE_SETS_ALWAYS = {"texture_filtering": 3, "render_scale": 100, "fx_gamma": 100, "fx_weather": 0, "fx_fxaa": 0,
