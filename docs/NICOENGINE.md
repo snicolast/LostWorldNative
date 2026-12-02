@@ -122,7 +122,10 @@ and how far a bright scene is closed down) and `look::SKY_GLOW = 1.00f`
 (bloom: all of a bright sky glows, not only around the sun); and
 `look::SHADOW_DEPTH = 0.75f` and `look::SHADOW_RANGE = 220.0f` (sun shadows:
 how much of the sun's light they cut, and how far ahead of the camera they
-are drawn).
+are drawn); and `look::AO_RADIUS = 12.0f`, `look::AO_LOW = 25.0f`,
+`look::AO_HIGH = 35.0f` and `look::AO_TRACED = 2.00f` (ambient occlusion:
+its reach, the heights above the ground between which it fades out, and how
+much it darkens with ray tracing).
 
 ## Shared with the game's own window
 

@@ -27,4 +27,14 @@ constexpr float SHADOW_DEPTH = 0.75f;
 // SHADOW_RANGE: sun shadows: how far ahead of the camera they are drawn, in the world's units
 constexpr float SHADOW_RANGE = 220.0f;
 
+// AO_RADIUS: ambient occlusion: its radius in the world's units (0: by the size of the world)
+constexpr float AO_RADIUS = 12.0f;
+
+// AO_LOW, AO_HIGH: ambient occlusion: it fades out between these heights above the ground (0: at no height)
+constexpr float AO_LOW = 25.0f;
+constexpr float AO_HIGH = 35.0f;
+
+// AO_TRACED: ambient occlusion with ray tracing: how much the rays that meet something darken
+constexpr float AO_TRACED = 2.00f;
+
 }   // namespace look
