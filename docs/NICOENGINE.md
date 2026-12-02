@@ -121,3 +121,19 @@ and EEPROM, the clock, the sound and the game's thread). Others are still
 written twice and are worth watching when they change: `frame_prep.cpp`'s
 `hud_band` and `game_scene.h`'s `bands`; the game's `gamepad.cpp` and the
 engine's light gun module.
+
+## The same picture in both: `tools/compare_with_engine.py`
+
+The game's renderer is to give way to the engine's (the engine's
+`docs/SHARED_RENDERER.md`, part 3), and a player must see no change. This
+tool draws a snapshot (F9: `out/snap`) with `LostWorld.exe` and with
+`NicoEngine.exe` and says how far apart the two pictures are: with every
+effect off, with one on at a time, and with all of them as the game starts
+with.
+
+    python tools/compare_with_engine.py --engine D:\NicoEngine\NicoEngine.exe out\snap\snap_1234.bin
+
+The numbers go to `out/compare/report.txt` and the pictures (the game's, the
+engine's, their difference) to `out/compare/<snapshot>/`. The pictures hold
+data of the ROM, as the snapshots do: they are for your own use. It needs an
+engine with `--shot` (its `docs/VIEWER.md`).
