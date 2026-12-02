@@ -5,8 +5,10 @@ The game's renderer is to give way to the engine's (the engine's
 docs/SHARED_RENDERER.md, part 3): a player must see no change. This tells
 where the two still differ. Each snapshot (F9 in the game: out/snap) is drawn
 with every effect off (the case "plain"), then with one effect on at a time,
-then with all of them as the game starts with ("full"). A case that differs
-where "plain" does not names the effect to look at. Two cases more draw the
+then with all of them as the game starts with ("full"), then with all but
+one ("full_no_bloom", ...). A case that differs where "plain" does not names
+the effect to look at; where "full" differs more than the effects do one by
+one, the "full_no_" case that comes nearest names one of those at fault. Two cases more draw the
 game against itself ("self_plain", "self_full"): how far apart two runs of
 the same program are, which is as near as the engine can be asked to come.
 
@@ -92,9 +94,14 @@ CASES = {
     "lightning":  (["lightning"], 0),
     "full":       (list(EFFECTS), 2),
 }
+# ... and "full" less one effect at a time ("full_no_bloom"): where effects
+# only differ together, the case that comes nearest names one of them
+for _effect in EFFECTS:
+    CASES["full_no_" + _effect] = ([e for e in EFFECTS if e != _effect], 2)
+CASES["full_no_rt"] = (list(EFFECTS), 0)
 # (their drops and flashes fall where chance puts them: two runs of the same
 # program differ too)
-BY_CHANCE = {"rain", "lightning", "full"}
+BY_CHANCE = {"rain", "lightning"} | {c for c in CASES if c.startswith("full")}
 # The game against itself, drawn twice as the case named: no engine in them
 SELF = {"self_plain": "plain", "self_full": "full"}
 ALL_CASES = list(CASES) + list(SELF)
@@ -207,7 +214,7 @@ def main():
     out_root = os.path.join(ROOT, "out", "compare")
     os.makedirs(out_root, exist_ok=True)
     capture = os.path.join(ROOT, "out", "capture.bmp")
-    lines = ["%-22s %-11s %9s %9s %5s %7s" % ("snapshot", "case", "mean", "over 8", "max", "ratio")]
+    lines = ["%-22s %-18s %9s %9s %5s %7s" % ("snapshot", "case", "mean", "over 8", "max", "ratio")]
     print(lines[0])
     maps = []         # each case's map, for the end of the report
     stopped = False   # a program failed: the cases after it would fail the same way
@@ -222,7 +229,7 @@ def main():
             on, rays = CASES[SELF.get(case, case)]
 
             def say(text):
-                line = "%-22s %-11s %s" % (name, case, text)
+                line = "%-22s %-18s %s" % (name, case, text)
                 lines.append(line)
                 print(line, flush=True)
 

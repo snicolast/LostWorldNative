@@ -115,6 +115,11 @@ SUN option stays on or off in the game's menu. **Do not delete or rename**
 self-lit polygon that has no shade of its own (lamps, fire, the jungle's
 backdrops), always. The game's own renderer has the same figure in its
 `r3d.frag`; the engine's renderer, which is every game's, takes it from here.
+So it does three tunings of effects that this game's renderer has in its
+shaders and another game has otherwise: `look::HDR_KNEE = 0.80f` and
+`look::HDR_LEAST = 0.90f` (HDR lighting: where the whites start to roll off,
+and how far a bright scene is closed down) and `look::SKY_GLOW = 1.00f`
+(bloom: all of a bright sky glows, not only around the sun).
 
 ## Shared with the game's own window
 
@@ -142,7 +147,9 @@ The numbers go to `out/compare/report.txt` and the pictures (the game's, the
 engine's, their difference) to `out/compare/<snapshot>/`. Under its table the
 report has a map of each case, in numbers, of where in the picture the two
 differ; `ratio` says how bright the game's picture is against the engine's
-where they do; and two cases, `self_plain` and `self_full`, draw the game
-against itself: how far apart two runs of the same program are. The pictures hold
+where they do; two cases, `self_plain` and `self_full`, draw the game
+against itself: how far apart two runs of the same program are; and the
+`full_no_` cases are all the effects but one, for differences that only
+show when effects are on together. The pictures hold
 data of the ROM, as the snapshots do: they are for your own use. It needs an
 engine with `--shot` (its `docs/VIEWER.md`).
