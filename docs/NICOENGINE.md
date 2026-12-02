@@ -146,7 +146,13 @@ DLAA too, a second run, as this program's does. The engine otherwise
 smooths it with a plain filter of its own, whose edge is softer than DLAA's
 where DLSS enlarges the image: the trees the fog hides against the fogged
 backdrop of the T-Rex's forest showed their outlines, a dark pixel beside a
-light one).
+light one); and `look::LAMP_TURNS = true` (the night's torches: the game has
+the hardware's one spotlight light player 1's torch in a frame and player
+2's in the next, and leaves the torch of a player not in the game at the
+exact middle of the screen. The engine keeps the two apart and draws both
+in every picture, without the one left in the middle: each flickered on
+and off, and in the last fight the T-Rex's head, in the middle of the
+screen, stayed lit with no one aiming at it).
 
 ## Shared with the game's own window
 
