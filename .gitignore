@@ -5,6 +5,7 @@ out/
 __pycache__/
 *.pyc
 LostWorld.exe
+LostWorldShared.exe
 save/
 /achievements/
 *.dll

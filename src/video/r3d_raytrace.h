@@ -17,6 +17,9 @@
 // (alpha-tested foliage, texture alpha), whose texture the shader reads to
 // decide whether a ray passes through.
 #pragma once
+#ifdef LW_SHARED_RENDERER
+#include <render/r3d_raytrace.h>   // NicoEngine's in its place (CMakeLists.txt, LW_SHARED_RENDERER)
+#else
 #include <cstdint>
 #include <vector>
 
@@ -118,3 +121,4 @@ private:
     bool rebuild_ = true;   // a full build (new scene, other triangle counts, new buffers)
     uint32_t built_generation_ = ~0u;
 };
+#endif   // LW_SHARED_RENDERER

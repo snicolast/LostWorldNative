@@ -6,6 +6,9 @@
 // nvngx_dlss.dll next to the executable; everything falls back to the
 // normal path if any of that is missing.
 #pragma once
+#ifdef LW_SHARED_RENDERER
+#include <render/dlss.h>   // NicoEngine's in its place (CMakeLists.txt, LW_SHARED_RENDERER)
+#else
 #include <string>
 #include <vector>
 
@@ -107,3 +110,4 @@ inline int preset_for(int mode, int model, bool fp8) {
 }
 
 }  // namespace dlss
+#endif   // LW_SHARED_RENDERER

@@ -41,6 +41,9 @@
 // shader draws the row's picture at scroll + offset + velocity * (how far the
 // 3D has gone from the previous frame to this one, in vblanks).
 #pragma once
+#ifdef LW_SHARED_RENDERER
+#include <render/sky_motion.h>   // NicoEngine's in its place (CMakeLists.txt, LW_SHARED_RENDERER)
+#else
 #include <cstdint>
 
 #include "tilegen.h"
@@ -91,3 +94,4 @@ private:
     bool pending_ = false;
     uint32_t texels_[2 * ROWS] = {};
 };
+#endif   // LW_SHARED_RENDERER

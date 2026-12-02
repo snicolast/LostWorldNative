@@ -107,7 +107,7 @@ How strong each of the engine's effects is for this game when a player turns
 it on (today SUN: `look::SUN = 0.40f`, where 1 is the strongest). It is set
 in NicoEngine's editor (Game > Calibrate the effects), which rewrites this
 header. The game's own program compiles it in (`app.cpp`, its renderer's
-`set_sun_strength`) and so does the engine (its `model3/game_look.h`): its
+`set_sun`) and so does the engine (its `model3/game_look.h`): its
 SUN option stays on or off in the game's menu. **Do not delete or rename**
 `look.h` or `look::SUN`.
 
@@ -186,3 +186,41 @@ the camera alone: the engine's shadow map and rays also take those turned
 away (a hill's far side casts its shadow), which this renderer leaves out. The pictures hold
 data of the ROM, as the snapshots do: they are for your own use. It needs an
 engine with `--shot` (its `docs/VIEWER.md`).
+
+## The game drawn by the engine's renderer: `LW_SHARED_RENDERER`
+
+Part 3's fourth step: this program builds NicoEngine's `render/` in the place
+of its own renderer, behind a switch of the build, so that both can be run
+and compared before `src/video`'s renderer is deleted.
+
+    set LW_SHARED_RENDERER=1
+    set NICO_ENGINE_DIR=D:\NicoEngine
+    build.bat
+
+makes `LostWorldShared.exe` beside `LostWorld.exe`, which stays as it was
+(`build\cmake-shared` is its build folder). Without `NICO_ENGINE_DIR` CMake
+fetches NicoEngine at the commit `CMakeLists.txt` fixes (`NICO_ENGINE_COMMIT`);
+moving it on is a pull request that changes that line.
+
+What changes with the switch (`#ifdef LW_SHARED_RENDERER`):
+
+- `CMakeLists.txt` takes the renderer's sources and shaders from the
+  engine's `render/` (`RENDER_DIR`): the presenter, the menu's layer, the 3D
+  renderer, its rain, shelter and ray tracer, the sky's motion, DLSS and the
+  reading of pictures. The builder, the 2D layers and the packs stay here.
+- The headers of those files in `src/video` hand over to the engine's of the
+  same name; `r3d_scene.h` takes its vertex, viewport and scene.
+- The builder speaks that renderer's way: a HUD's 3D at the sides of the
+  screen in viewports of their own (`r3d_anchor_hud`), scenery fading into
+  the haze as `R3D_APPEARS`, the game's own rain marked (`r3d_world.cpp`).
+- `app.cpp` says at the start what this program's renderer had built in: the
+  window's class, the pipelines' file, FXAA where DLSS does not start, the
+  score's halves, the sky's scale, the calibration of `look.h`, and it keeps
+  the faces turned away from the camera, which cast shadows there.
+
+Both programs can be compared on a snapshot, case by case:
+
+    python tools/compare_with_engine.py --shared LostWorldShared.exe out\snap\snap_1234.bin
+
+When the two are the same to a player, the switch goes: the `#else` sides
+and the renderer's files in `src/video` are deleted (step 5).

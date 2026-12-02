@@ -6,6 +6,9 @@
 // loads it at run time (dlss_loader.cpp) and reaches DLAA and DLSS through the table
 // below. Plain C types only: the two sides do not share a C++ runtime.
 #pragma once
+#ifdef LW_SHARED_RENDERER
+#include <render/dlss_bridge.h>   // NicoEngine's in its place (CMakeLists.txt, LW_SHARED_RENDERER)
+#else
 #include "vk_presenter.h"
 
 // Bumped with any change to this file. A DLL of another version is refused.
@@ -40,3 +43,4 @@ struct DlssBridgeApi {
 // The only export of the DLL. nullptr if abi is not the one it was built with.
 #define DLSS_BRIDGE_ENTRY "dlss_bridge_api"
 typedef const DlssBridgeApi* (*DlssBridgeEntry)(int abi, DlssBridgeLog log);
+#endif   // LW_SHARED_RENDERER
