@@ -149,8 +149,9 @@ def where(over, w, h):
 def compare(a, b, w, h):
     """Two pictures of the same size: the mean difference of their colours (0 to 255), the share of
     pixels with a colour more than 8 apart, the largest difference, how bright the first is against
-    the second in those pixels (1.50: half as bright again; 0 where none is over), the difference
-    as a picture, and where it is (where())."""
+    the second in those pixels (1.50: half as bright again; 0 where none is over), the share of
+    those pixels with the four beside them over too (low: outlines, a pixel or two wide; high:
+    whole surfaces), the difference as a picture, and where it is (where())."""
     channels = [bytes(map(abs, map(operator.sub, a[c::4], b[c::4]))) for c in range(3)]   # B, G, R
     worst = bytes(map(max, *channels))
     n = len(worst)
@@ -159,11 +160,16 @@ def compare(a, b, w, h):
     over = sum(flags) / n
     light = [sum(sum(itertools.compress(p[c::4], flags)) for c in range(3)) for p in (a, b)]
     ratio = light[0] / float(light[1]) if light[1] else 0.0
+    # (the flags as one long number, a byte a pixel: a neighbour is a shift away; the few that
+    # wrap around the picture's sides do not count for much)
+    bits = int.from_bytes(flags, "little")
+    inside = bits & (bits >> 8) & (bits << 8) & (bits >> 8 * w) & (bits << 8 * w)
+    solid = bin(inside).count("1") / float(sum(flags)) if over else 0.0
     picture = bytearray(n * 4)
     for c in range(3):
         picture[2 - c::4] = bytes(min(255, v * 8) for v in channels[c])
     picture[3::4] = b"\xff" * n
-    return mean, over, max(worst), ratio, picture, where(flags, w, h)
+    return mean, over, max(worst), ratio, solid, picture, where(flags, w, h)
 
 
 def run(command, cwd):
@@ -214,7 +220,7 @@ def main():
     out_root = os.path.join(ROOT, "out", "compare")
     os.makedirs(out_root, exist_ok=True)
     capture = os.path.join(ROOT, "out", "capture.bmp")
-    lines = ["%-22s %-18s %9s %9s %5s %7s" % ("snapshot", "case", "mean", "over 8", "max", "ratio")]
+    lines = ["%-22s %-18s %9s %9s %5s %7s %6s" % ("snapshot", "case", "mean", "over 8", "max", "ratio", "solid")]
     print(lines[0])
     maps = []         # each case's map, for the end of the report
     stopped = False   # a program failed: the cases after it would fail the same way
@@ -281,10 +287,10 @@ def main():
             if (ew, eh) != (w, h):
                 say("the pictures are not the same size: the game's %dx%d, the other %dx%d" % (w, h, ew, eh))
                 continue
-            mean, over, worst, ratio, picture, cells = compare(ours, theirs, w, h)
+            mean, over, worst, ratio, solid, picture, cells = compare(ours, theirs, w, h)
             write_png(os.path.join(folder, case + "_diff.png"), w, h, picture)
             note = "   (the game twice)" if case in SELF else "   (by chance in part)" if case in BY_CHANCE else ""
-            say("%8.2f%% %8.2f%% %5d %7.2f%s" % (mean / 2.55, over * 100, worst, ratio, note))
+            say("%8.2f%% %8.2f%% %5d %7.2f %5.0f%%%s" % (mean / 2.55, over * 100, worst, ratio, solid * 100, note))
             maps += ["", "%s %s" % (name, case)] + cells
 
     if stopped:
@@ -293,7 +299,8 @@ def main():
     lines += ["", "mean: how far apart the colours are on average, in % of black to white.",
               "over 8: the share of the picture's pixels with a colour more than 8 of 255 apart.",
               "max: the largest difference of a colour, of 255.",
-              "ratio: how bright the game's picture is against the other's in the pixels over 8 (1.50: half as bright again)."]
+              "ratio: how bright the game's picture is against the other's in the pixels over 8 (1.50: half as bright again).",
+              "solid: the share of the pixels over 8 with the four beside them over too (low: outlines, a pixel or two wide; high: whole surfaces)."]
     if maps:
         lines += ["", "Where each case differs: the picture in %d by %d cells, each the share of its pixels with a" % (MAP_W, MAP_H),
                   "colour more than 8 apart ('.' under 1%, 1 to 9 up to 10% to 90%, '#' more)."] + maps
