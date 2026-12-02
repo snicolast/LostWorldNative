@@ -319,9 +319,11 @@ void main() {
     // sprites (fire, the halos of lights and lamps): they go whole to the translucent pass. Their solid part
     // took the ambient occlusion, applied between the two passes (a grain over
     // the sprite), and wrote depth that the soft particles faded the rest of
-    // the same sprite against (a noisy edge). The sun's shadow pass keeps the split
+    // the same sprite against (a noisy edge). Those a creature or a vehicle
+    // carries too (ACTOR): the solid middle of the halos over the jeep's lamps
+    // came out a grey grain. The sun's shadow pass keeps the split
     bool effect = vp.fog_color.w >= 0.0 &&
-                  (flags & (WORLD | TEXTURED | LUMINOUS | TEX_ALPHA | SPECULAR | ACTOR)) == (WORLD | TEXTURED | LUMINOUS | TEX_ALPHA);
+                  (flags & (WORLD | TEXTURED | LUMINOUS | TEX_ALPHA | SPECULAR)) == (WORLD | TEXTURED | LUMINOUS | TEX_ALPHA);
     if ((flags & TEX_ALPHA) != 0u && (vp.quality.x > 0.0 ? c.a < 1.0 || effect : c.a >= 1.0 && !effect)) discard;
 
     // Our rain (r3d_rain.cpp): a streak lit like the fog around it, brightest
