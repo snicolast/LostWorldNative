@@ -21,4 +21,10 @@ constexpr float HDR_LEAST = 0.90f;
 // SKY_GLOW: bloom: how much of a bright sky glows away from the sun (0.2: around the sun; 1: all of it)
 constexpr float SKY_GLOW = 1.00f;
 
+// SHADOW_DEPTH: sun shadows: how much of the sun's light a shadow cuts (1: all of it)
+constexpr float SHADOW_DEPTH = 0.75f;
+
+// SHADOW_RANGE: sun shadows: how far ahead of the camera they are drawn, in the world's units
+constexpr float SHADOW_RANGE = 220.0f;
+
 }   // namespace look
