@@ -12,4 +12,13 @@ constexpr float SUN = 0.40f;
 // SELF_LIT: how bright a self-lit polygon without a shade of its own is drawn: 1 as coloured
 constexpr float SELF_LIT = 1.50f;
 
+// HDR_KNEE: HDR lighting: where the highlights start to roll off towards white
+constexpr float HDR_KNEE = 0.80f;
+
+// HDR_LEAST: HDR lighting: the least exposure a bright scene is given (1: never darker than drawn)
+constexpr float HDR_LEAST = 0.90f;
+
+// SKY_GLOW: bloom: how much of a bright sky glows away from the sun (0.2: around the sun; 1: all of it)
+constexpr float SKY_GLOW = 1.00f;
+
 }   // namespace look
