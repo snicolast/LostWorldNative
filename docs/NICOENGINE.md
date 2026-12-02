@@ -1,12 +1,16 @@
 # The Lost World in NicoEngine
 
-[NicoEngine](https://github.com/snicolast/nicoengine) runs Sega Model 3 games
-inside one program, with its own renderer, editor and options. It runs this
-game too: it compiles the game's scene builder, its emulator and its sound
-from a checkout of this repository, with the game's own recompiled program
-(`build/gen`, made from your ROM by this game's build). Nothing of the
-engine is needed to build or play the game, and nothing the engine does
-changes how the game plays by itself.
+[NicoEngine](https://github.com/snicolast/NicoEngine) is the engine the Nico
+recompilations share. This game meets it twice:
+
+- **The game draws with the engine's renderer.** The game's build compiles
+  NicoEngine's `render/` into `LostWorld.exe`, from that repository at one
+  fixed commit: see "The renderer is the engine's" below.
+- **The engine runs the game** inside its own program, with its editor and
+  options: it compiles the game's scene builder, its emulator and its sound
+  from a checkout of this repository, with the game's own recompiled program
+  (`build/gen`, made from your ROM by this game's build). Nothing the engine
+  does there changes how the game plays by itself.
 
 The engine asks every game for the same things, through its **game API**
 (the engine's `docs/GAME_API.md` and `api/nico_game_api.h`). This file says
@@ -35,10 +39,10 @@ EEPROM (kept apart from the game's own).
 | # | Piece | This game |
 | --- | --- | --- |
 | 1 | Identity | `game_scene.h` (`NAME`, `ID`, `REPO`, `EXE`), `nico_game.cmake` (`NICO_GAME_ID`, `NICO_GAME_BOARD`) |
-| 2 | Scene | `src/video/r3d_scene.*`: `R3DSceneBuilder` with `build`, `set_vrom`, `instances()`, and `R3DViewport::build_index` |
+| 2 | Scene | `src/video/r3d_scene.*`: `R3DSceneBuilder` with `build`, `set_vrom`, `instances()`, and `R3DViewport::build_index`, in the adapter's form of the scene (`src/engine/adapter_scene.h`, below) |
 | 3 | Frame state | `src/video/r3d_state.*`: `R3DFrameState`; `LWS1` snapshots (`src/runtime/debug_snapshot.cpp`) |
 | 4 | Material traits | The builder's `R3D_*` vertex flags, which the engine's adapter turns into its materials. The game's own rain streaks are given by `game_scene.h`'s `rain` (the engine's rain falls in their place); scenery fading into the distance is not given yet (`traits`) |
-| 5 | Culled faces | Not given: the builder keeps no back faces, the engine finds them with a second build |
+| 5 | Culled faces | The builder keeps the faces its back-face test leaves out (`set_keep_backs`, `R3DScene::backs`; `game_scene.h`, `KEEPS_BACKS`) |
 | 6 | Wide screen and HUD | The builder's `set_hud_edges` (`R3D_HUD_LEFT`, `R3D_HUD_RIGHT`) and `set_remove_letterbox`; the top rows' band (`game_scene.h`, `bands`, after `frame_prep.cpp`'s `hud_band`) |
 | 7 | Packs and skies | `src/video/texture_pack.*`, `text_hd.*`, `pack2d.*`, `sky_pack.*` with `set_procedural`, `sky_procedural.*`, read from the folder the engine gives |
 | 8 | Life | The table's `start`, `hold`, `shown`, `stop` (`live_game.cpp`) |
@@ -60,11 +64,20 @@ engine's build of this game (its checks build this repository), not the
 game's own.
 
 **Files it compiles:** `src/video/` `r3d_state.cpp`, `r3d_scene.cpp`,
-`r3d_screen.cpp`, `r3d_world.cpp`, `image_io.cpp`, `tilegen.cpp`,
-`sky_pack.cpp`, `sky_procedural.cpp`, `texture_pack.cpp`, `text_hd.cpp`,
-`pack2d.cpp`; and the files listed in `nico_game.cmake`
-(`NICO_GAME_LIVE_SOURCES`, the Musashi core). A file moved or split there
-is fixed in `nico_game.cmake`, in the same pull request.
+`r3d_screen.cpp`, `r3d_world.cpp`, `tilegen.cpp`, `sky_pack.cpp`,
+`sky_procedural.cpp`, `texture_pack.cpp`, `text_hd.cpp`, `pack2d.cpp`; and
+the files listed in `nico_game.cmake` (`NICO_GAME_LIVE_SOURCES`, the Musashi
+core). A file moved or split there is fixed in `nico_game.cmake`, in the
+same pull request.
+
+**The adapter's form of the scene** (`src/engine/adapter_scene.h`): the
+engine's Model 3 adapter reads a frame in the form this game's own renderer
+drew it in, which is not the form the renderer takes now. Where the engine
+compiles the builder it defines `NICO_IN_ENGINE`, and `r3d_scene.h`,
+`r3d_scene.cpp`, `r3d_screen.cpp` and `r3d_world.cpp` fill that form: the
+sides of the HUD as marks on the vertices, a viewport's `node` and
+`build_index`, 8 bits of fading in. The few `#ifdef NICO_IN_ENGINE` there go
+when the adapter reads the renderer's scene.
 
 **The scene builder** (`r3d_scene.h`): `R3DSceneBuilder::build`, `set_vrom`,
 `instances()`, `set_hud_edges`, `set_remove_letterbox`, `set_texture_pack`,
@@ -106,21 +119,20 @@ one of those modes needs a stand-in there too.
 How strong each of the engine's effects is for this game when a player turns
 it on (today SUN: `look::SUN = 0.40f`, where 1 is the strongest). It is set
 in NicoEngine's editor (Game > Calibrate the effects), which rewrites this
-header. The game's own program compiles it in (`app.cpp`, its renderer's
+header. The game's own program compiles it in (`app.cpp`, the renderer's
 `set_sun`) and so does the engine (its `model3/game_look.h`): its
 SUN option stays on or off in the game's menu. **Do not delete or rename**
 `look.h` or `look::SUN`.
 
 `look::SELF_LIT = 1.50f` is no effect: it is how bright this game draws a
 self-lit polygon that has no shade of its own (lamps, fire, the jungle's
-backdrops), always. The game's own renderer has the same figure in its
-`r3d.frag`; the engine's renderer, which is every game's, takes it from here.
+backdrops), always. The renderer, which is every game's, takes it from here.
 `look::CONTRAST = 0.00f` is the same kind: this game's picture is shown as
 drawn, where the engine's renderer otherwise gives a world a little more
 contrast (0.22 of a gentle S-curve, Sega Rally 2's), which drew this game
 about 4 of 255 darker in the shade.
-So it does three tunings of effects that this game's renderer has in its
-shaders and another game has otherwise: `look::HDR_KNEE = 0.80f` and
+So it does three tunings of effects that this game has its own way and
+another game otherwise: `look::HDR_KNEE = 0.80f` and
 `look::HDR_LEAST = 0.90f` (HDR lighting: where the whites start to roll off,
 and how far a bright scene is closed down) and `look::SKY_GLOW = 1.00f`
 (bloom: all of a bright sky glows, not only around the sun); and
@@ -132,7 +144,7 @@ where it is not told otherwise); and `look::AO_RADIUS = 12.0f`, `look::AO_LOW = 
 `look::AO_HIGH = 35.0f`, `look::AO_TRACED = 2.00f` and
 `look::AO_ACTORS = true` (ambient occlusion: its reach, the heights above
 the ground between which it fades out, how much it darkens with ray tracing,
-and that its rays meet the dinosaurs too, as this program's do: the engine
+and that its rays meet the dinosaurs too: the engine
 keeps the models that move in a level of their own, which its occlusion
 skipped, so tracing it took the shading off their bellies and legs); and
 `look::ACTORS_SOLID = false` (traced sun shadows: a model that moves casts
@@ -142,7 +154,7 @@ dinosaur. The engine otherwise takes such models for cars: solid whole,
 their cut-outs and their glass too, from any height, which shaded the
 booth's door and the ground by the barrier at the start of the jungle); and
 `look::ALPHA_DLAA = true` (DLAA and DLSS: the 3D image's alpha goes through
-DLAA too, a second run, as this program's does. The engine otherwise
+DLAA too, a second run. The engine otherwise
 smooths it with a plain filter of its own, whose edge is softer than DLAA's
 where DLSS enlarges the image: the trees the fog hides against the fogged
 backdrop of the T-Rex's forest showed their outlines, a dark pixel beside a
@@ -167,8 +179,9 @@ engine's light gun module.
 
 ## The same picture in both: `tools/compare_with_engine.py`
 
-The game's renderer is to give way to the engine's (the engine's
-`docs/SHARED_RENDERER.md`, part 3), and a player must see no change. This
+The game's program and `NicoEngine.exe` draw with the same renderer, the
+game fed by its own scene builder and the engine through its Model 3
+adapter, and the two pictures are meant to agree. This
 tool draws a snapshot (F9: `out/snap`) with `LostWorld.exe` and with
 `NicoEngine.exe` and says how far apart the two pictures are: with every
 effect off, with one on at a time, and with all of them as the game starts
@@ -189,47 +202,45 @@ show when effects are on together. The `_fronts` cases
 (`shadows_fronts`, `rt_shadows_fronts`, `rt_ao_fronts`, `full_fronts`) run
 the engine with the casters this program has, the polygons turned towards
 the camera alone: the engine's shadow map and rays also take those turned
-away (a hill's far side casts its shadow), which this renderer leaves out. The pictures hold
+away (a hill's far side casts its shadow). With `--other <another
+LostWorld.exe>` the second picture is another build of this game's, kept
+from before a change, in the engine's place. The pictures hold
 data of the ROM, as the snapshots do: they are for your own use. It needs an
-engine with `--shot` (its `docs/VIEWER.md`).
+engine with `--shot`.
 
-## The game drawn by the engine's renderer: `LW_SHARED_RENDERER`
+## The renderer is the engine's
 
-Part 3's fourth step: this program builds NicoEngine's `render/` in the place
-of its own renderer, behind a switch of the build, so that both can be run
-and compared before `src/video`'s renderer is deleted.
+The game has no renderer of its own: `LostWorld.exe` is built with
+NicoEngine's `render/` (the presenter, the menu's layer, the 3D renderer
+with its rain, shelter and ray tracer, the sky's motion, DLSS, the reading
+of pictures, and every shader). What stays here is what makes a frame of
+this game: the scene builder (`src/video/r3d_*`), the 2D layers
+(`tilegen`), the packs and the skies. The game hands the builder's scene
+straight to the renderer.
 
-    set LW_SHARED_RENDERER=1
-    set NICO_ENGINE_DIR=D:\NicoEngine
-    build.bat
-
-makes `LostWorldShared.exe` beside `LostWorld.exe`, which stays as it was
-(`build\cmake-shared` is its build folder). Without `NICO_ENGINE_DIR` CMake
-fetches NicoEngine at the commit `CMakeLists.txt` fixes (`NICO_ENGINE_COMMIT`);
-moving it on is a pull request that changes that line.
-
-What changes with the switch (`#ifdef LW_SHARED_RENDERER`):
-
-- `CMakeLists.txt` takes the renderer's sources and shaders from the
-  engine's `render/` (`RENDER_DIR`): the presenter, the menu's layer, the 3D
-  renderer, its rain, shelter and ray tracer, the sky's motion, DLSS and the
-  reading of pictures. The builder, the 2D layers and the packs stay here.
-- The headers of those files in `src/video` hand over to the engine's of the
-  same name; `r3d_scene.h` takes its vertex, viewport and scene.
-- The window opens dark with the engine's mark, and says "Compiling shaders"
-  with a bar while the pipelines are compiled (the first run after the
-  shaders change): the engine's doing, nothing is called for it here.
-- The builder speaks that renderer's way: a HUD's 3D at the sides of the
-  screen in viewports of their own (`r3d_anchor_hud`), scenery fading into
-  the haze as `R3D_APPEARS`, the game's own rain marked (`r3d_world.cpp`).
-- `app.cpp` says at the start what this program's renderer had built in: the
-  window's class, the pipelines' file, FXAA where DLSS does not start, the
-  score's halves, the sky's scale, the calibration of `look.h`, and it keeps
-  the faces turned away from the camera, which cast shadows there.
-
-Both programs can be compared on a snapshot, case by case:
-
-    python tools/compare_with_engine.py --shared LostWorldShared.exe out\snap\snap_1234.bin
-
-When the two are the same to a player, the switch goes: the `#else` sides
-and the renderer's files in `src/video` are deleted (step 5).
+- **Which NicoEngine**: one commit, written with its archive's URL and
+  SHA256 in `third_party/deps.txt` (for `build.bat` and `CMakeLists.txt`)
+  and in `hub.toml` (for NicoLauncher). It is downloaded like SDL3 and
+  miniz, with no git. Moving to another commit is a pull request:
+  `python tools/pin_engine.py <commit>` writes both places.
+- **Trying a change of the renderer**: with `NICO_ENGINE_DIR` set to a
+  NicoEngine checkout, `build.bat` builds from that folder instead.
+- **What the game asks of the renderer** is in `app.cpp` (`App::init`): the
+  window's class, the pipelines' file (`save/pipeline_cache.bin`), FXAA
+  where DLSS does not start, the score's halves, the sky's scale, the
+  calibration of `look.h`, and the faces turned away from the camera, which
+  cast shadows.
+- **How the builder speaks to it** (`r3d_scene.h`): a HUD's 3D at the sides
+  of the screen in viewports of their own (`r3d_anchor_hud`), scenery fading
+  into the haze as `R3D_APPEARS`, the game's own rain marked
+  (`r3d_world.cpp`).
+- **At start-up** the window opens dark with the engine's mark, and says
+  "Compiling shaders" with a bar while the pipelines are compiled (the first
+  run after the shaders change): the renderer's doing, nothing is called for
+  it here.
+- **DLSS in launcher builds** goes through `dlss_bridge.dll`, whose two
+  sides are the renderer's code; `tools/check_dlss_bridge.py` checks that
+  the one `hub.toml` names is of the ABI the renderer asks for.
+- **Tests**: the renderer's own are NicoEngine's. This repository's checks
+  build the shaders from the downloaded commit, so a commit that does not
+  build with this game is found before it is merged.

@@ -16,7 +16,7 @@
 
 #include "../common/game_hz.h"
 #include "../common/worker.h"
-#include "../video/image_io.h"
+#include <render/image_io.h>
 #include "../video/pack2d.h"
 #include "../video/r3d_scene.h"
 #include "../video/r3d_state.h"

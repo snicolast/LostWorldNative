@@ -4,7 +4,7 @@
 
 #include <cstdio>
 
-#include "image_io.h"
+#include <render/image_io.h>
 
 namespace {
 

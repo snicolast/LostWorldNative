@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-#include "image_io.h"
+#include <render/image_io.h>
 
 class Pack2D {
 public:

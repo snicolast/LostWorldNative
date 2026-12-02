@@ -3,7 +3,7 @@
 #include <commdlg.h>
 
 #include "../common/paths.h"
-#include "../video/image_io.h"
+#include <render/image_io.h>
 
 std::string crosshair_path(int player) { return exe_folder() + (player ? "crosshair_p2.png" : "crosshair.png"); }
 

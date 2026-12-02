@@ -32,7 +32,7 @@ constexpr bool KEEPS_BACKS = true;
 
 // How far its picture behind the 3D (the tile layers of the sky) scrolls as
 // the world's camera turns, in pixels per radian: 4096 a whole turn, its own
-// program's measure (src/video/sky_motion.h). Motion Smooth in the engine
+// program's measure (src/runtime/app.cpp, set_back_turn). Motion Smooth in the engine
 // moves the sky on between frames with the camera's turn where that agrees
 // with the game's own scroll (the engine's render/sky_motion.h); 0: not known
 constexpr float BEHIND_TURN = 4096.0f / 6.2831853f;
@@ -50,8 +50,8 @@ inline void kept_backs(const R3DScene& s, const std::vector<std::vector<R3DInsta
 }
 
 // What the builder marks that only this game has (scenery still dissolving
-// into the distance) is its own renderer's to draw: the engine's has no such
-// thing yet. Its rain is not the builder's at all. The board's decals (the
+// into the distance) reaches no frame yet: the game's own program hands it
+// to the renderer in the scene. The board's decals (the
 // polygons' "layered" bit: the shadows and marks on the ground) are the
 // engine's Material::Layered
 inline uint32_t traits(uint32_t flags) { return (flags & R3D_LAYERED) ? uint32_t(nico::Material::Layered) : 0u; }
@@ -84,7 +84,7 @@ inline bool drawn_shadow(const R3DVertex&) { return false; }
 // The game's own rain (nico::Material::Rain): untextured white see-through
 // world polygons with nothing else set (shininess 2 is part of how they are
 // stored), a few dozen streaks in the T-Rex's forest. The engine's rain
-// falls in their place, slanted as they are (as src/video/r3d_rain.cpp's)
+// falls in their place, slanted as they are (its render/r3d_rain.cpp)
 inline bool rain(const R3DVertex& v) {
     return (v.flags & 0xFFFFFF) == (R3D_WORLD | (2u << R3D_SHININESS_SHIFT)) && (v.color & 0xFFFFFF) == 0xFFFFFF &&
            (v.color >> 24) < 0xF0;
@@ -107,7 +107,7 @@ inline void set_wide(R3DSceneBuilder&, float) {}
 // plate is up between the scores. The rule of the game's own program
 // (src/runtime/frame_prep.cpp, hud_band), which looks at the picture before
 // a pack's letters and pictures leave it, as `over` is here
-constexpr int HUD_ROWS = 32, HUD_SPLIT = 248;   // (src/video/shaders/compose.frag: HUD_TOP_ROWS, and the screen's middle)
+constexpr int HUD_ROWS = 32, HUD_SPLIT = 248;   // (as src/runtime/app.cpp gives the renderer: set_hud_splits)
 inline void bands(const R3DScene&, const nico::Picture* over, std::vector<nico::Band>& out) {
     out.clear();
     constexpr int W = 496, H = 384;

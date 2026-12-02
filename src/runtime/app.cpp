@@ -60,17 +60,17 @@
 #include "../ui/frontend.h"
 #include "../ui/menu_music.h"
 #include "../ui/survival_ui.h"
-#include "../video/image_io.h"
+#include <render/image_io.h>
 #include "../video/pack2d.h"
-#include "../video/r3d_renderer.h"
+#include <render/r3d_renderer.h>
 #include "../video/r3d_scene.h"
 #include "../video/r3d_state.h"
 #include "../video/sky_pack.h"
 #include "../video/text_hd.h"
 #include "../video/texture_pack.h"
 #include "../video/tilegen.h"
-#include "../video/ui_overlay.h"
-#include "../video/vk_presenter.h"
+#include <render/ui_overlay.h>
+#include <render/vk_presenter.h>
 
 static Options g_opt;   // command line and menu settings (options.h)
 static Controls g_controls;   // keyboard, mice and guns, gamepads (app_input.h)
@@ -408,13 +408,10 @@ void App::stop_threads() {
 }
 
 bool App::init(bool aa_auto) {
-#ifdef LW_SHARED_RENDERER
-    // NicoEngine's renderer, as this program's own was (CMakeLists.txt,
-    // LW_SHARED_RENDERER): what that one had built in is said here
+    // The renderer is NicoEngine's (docs/NICOENGINE.md): what this game asks of it
     presenter.set_window_class("LostWorldNative");   // (the name other programs find the window by)
     presenter.set_pipeline_cache_file("save/pipeline_cache.bin");
     renderer.set_fxaa_without_dlss(true);
-#endif
     presenter.set_vsync(g_opt.vsync);
     // (the window no wider than 21:9 at first, whatever WIDESCREEN allows: a 32:9 one would not fit most desktops)
     if (!presenter.init("Lost World Native by snicolast", int(SCREEN_H * 2 * std::clamp(g_opt.max_aspect, 4.0f / 3.0f, 2.4f)), SCREEN_H * 2,
@@ -474,13 +471,12 @@ bool App::init(bool aa_auto) {
         return false;
     }
     renderer.set_hud_edges(!g_opt.hud_centre);
-#ifdef LW_SHARED_RENDERER
     // The players' scores: the top rows, each half to its side, as far as a
     // 21:9 picture's edges (in a wider one they would be out of sight)
     static const int hud_splits[3] = {248, 248, 0}, hud_rows[3] = {32, 32, SCREEN_H};
     renderer.set_hud_splits(hud_splits, hud_rows);
     renderer.set_sides_reach(2.4f);
-    renderer.set_back_turn(4096.0f / 6.2831853f);   // the sky's scroll per radian of the camera's turn (sky_motion.h)
+    renderer.set_back_turn(4096.0f / 6.2831853f);   // the sky's scroll per radian of the camera's turn (the renderer's sky_motion.h)
     // The game's calibration (look.h), which NicoEngine's editor writes
     renderer.set_self_lit(look::SELF_LIT);
     renderer.set_contrast(look::CONTRAST);
@@ -491,13 +487,12 @@ bool App::init(bool aa_auto) {
     renderer.set_actors_solid(look::ACTORS_SOLID);
     renderer.set_alpha_through_dlaa(look::ALPHA_DLAA);
     renderer.set_lamp_turns(look::LAMP_TURNS);
-    // What that renderer has for another game and this one never had
+    // What the renderer has for another game and this one never had
     renderer.set_global_illumination(0);
     renderer.set_reflections(false);
     renderer.set_car_light(false, false);
     // The faces turned away from the camera cast shadows too (R3DScene::backs)
     prep.builder.set_keep_backs(true);
-#endif
     if (g_opt.haze > 0) printf("[video] distance haze on (strength %.2f)\n", g_opt.haze);
     // DLAA or DLSS asked for on a card without them (not an RTX): FXAA instead
     // (the renderer already started without MSAA; the menu shows it)
@@ -822,12 +817,8 @@ void App::apply_video_options(const Options* was) {
     const Options& o = g_opt;
     if (was) {
         renderer.set_supersample(o.supersample);
-#ifdef LW_SHARED_RENDERER
-        // (NicoEngine's set_msaa leaves DLSS for MSAA; here the menu changes MSAA alone, and DLAA at the next start)
+        // (the renderer's set_msaa leaves DLSS for MSAA; here the menu changes MSAA alone, and DLAA at the next start)
         if (!renderer.dlaa_active()) renderer.set_msaa(o.msaa);
-#else
-        renderer.set_msaa(o.msaa);
-#endif
         renderer.set_aniso(o.aniso);
         presenter.set_vsync(o.vsync);
     }

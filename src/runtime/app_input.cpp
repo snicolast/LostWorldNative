@@ -16,7 +16,7 @@
 #include "runtime.h"
 #include "survival.h"
 #include "../common/clock.h"
-#include "../video/r3d_renderer.h"
+#include <render/r3d_renderer.h>
 
 void Controls::aim_at(int player, HWND hwnd, POINT pt, const Options& opt) {
     RECT rc;

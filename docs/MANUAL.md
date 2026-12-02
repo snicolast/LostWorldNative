@@ -329,7 +329,7 @@ saved games and are not versioned.
   background turns together with the scenery instead of jumping 57.5 times per
   second. The game scrolls them in whole pixels (4 pixels of a 1440p screen),
   so each row's scroll is first reconstructed at sub-pixel precision from the
-  last frames (src/video/sky_motion.h) and then goes on by the world camera's
+  last frames (the renderer's sky_motion.h) and then goes on by the world camera's
   turn in the frame, when that agrees with the scroll seen. It goes on ahead
   rather than back because the 2D layers of a vblank
   are what the game wrote in the frame before (their sky scroll is that of the
@@ -625,7 +625,7 @@ normal behaviour when unset):
 | LW_FOGDBG | Prints per frame the camera, the ground and the models matched by the world tracking |
 | LW_FOGSUN=x,y,z | Forces the sun direction (view space) for the sun disc and shadows |
 | LW_RTSPLIT | Ray traced shadows and occlusion on the left half of the picture, the shadow map and the depth based occlusion on the right, to compare them |
-| LW_GPUTIME | Every 300 images, the GPU time of the whole frame and of each pass (sky panorama, ray tracing build, shadow map, 3D opaque, ambient occlusion, rest of the 3D, DLAA, bloom, light shafts, diffusion, exposure, composition) |
+| LW_GPUTIME | Every 300 images, the GPU time of the whole frame and of each pass (uploads with the sky panorama, ray tracing build, shadow map, 3D opaque, ambient occlusion, rest of the 3D, DLAA, bloom, light shafts, diffusion, exposure, composition) |
 | LW_MIST=rise,banks | Sets the two distance haze parameters |
 | LW_FLASH=brightness | Fixes the grey-fog lightning brightness and shows its bolt |
 | LW_RAIN=amount | Fixes the rain amount (0 to 1) even if the game isn't raining |

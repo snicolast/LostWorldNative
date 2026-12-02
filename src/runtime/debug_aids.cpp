@@ -9,7 +9,7 @@
 
 #include "debug_aids.h"
 #include "debug_snapshot.h"
-#include "../video/image_io.h"
+#include <render/image_io.h>
 #include "../video/r3d_scene.h"
 #include "../video/r3d_state.h"
 

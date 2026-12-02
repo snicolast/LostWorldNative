@@ -4,7 +4,7 @@
 //
 // Drawn on the CPU into a full-window BGRA picture (premultiplied alpha) with
 // the same OFL fonts and letter colours as the menus (ui/frontend.cpp);
-// video/ui_overlay.h puts it on screen, under the pause menu.
+// NicoEngine's render/ui_overlay.h puts it on screen, under the pause menu.
 #pragma once
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
