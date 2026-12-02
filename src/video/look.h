@@ -12,6 +12,9 @@ constexpr float SUN = 0.40f;
 // SELF_LIT: how bright a self-lit polygon without a shade of its own is drawn: 1 as coloured
 constexpr float SELF_LIT = 1.50f;
 
+// CONTRAST: how much of a gentle S-curve about the mid-tones the world's picture takes (0: as drawn)
+constexpr float CONTRAST = 0.00f;
+
 // HDR_KNEE: HDR lighting: where the highlights start to roll off towards white
 constexpr float HDR_KNEE = 0.80f;
 
