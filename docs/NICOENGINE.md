@@ -163,6 +163,10 @@ outlines a pixel or two wide (the engine's finer drawing leaves those); two
 cases, `self_plain` and `self_full`, draw the game
 against itself: how far apart two runs of the same program are; and the
 `full_no_` cases are all the effects but one, for differences that only
-show when effects are on together. The pictures hold
+show when effects are on together. The `_fronts` cases
+(`shadows_fronts`, `rt_shadows_fronts`, `rt_ao_fronts`, `full_fronts`) run
+the engine with the casters this program has, the polygons turned towards
+the camera alone: the engine's shadow map and rays also take those turned
+away (a hill's far side casts its shadow), which this renderer leaves out. The pictures hold
 data of the ROM, as the snapshots do: they are for your own use. It needs an
 engine with `--shot` (its `docs/VIEWER.md`).
