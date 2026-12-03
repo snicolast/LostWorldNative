@@ -250,7 +250,7 @@ void Frontend::draw_options_page(bool over_game, const std::vector<Item>& list) 
         };
         if ((it.id == OPT_AA && aa_waits()) || (it.id == OPT_EXPERIENCE && settings.experience != (arcade ? 1 : 0)))
             tag(L"RESTART", 0x6A3414, 0xFFE0C8);   // changed, waiting for a new start
-        else if (it.id == OPT_RT && it.enabled) tag(L"RT", TAG, TAG_TEXT);   // a graphics card with ray tracing
+        else if ((it.id == OPT_RT || it.id == OPT_GI) && it.enabled) tag(L"RT", TAG, TAG_TEXT);   // a graphics card with ray tracing
         int right = rows_x1 - U(20), vx0;
         uint32_t vc = it.enabled ? VALUE : PAGE_FAINT;
         const Style value_style = sel && it.enabled ? gold : Style{vc, vc, 0, 0, 1, it.enabled ? U(2) : 0};

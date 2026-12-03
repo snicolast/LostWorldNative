@@ -39,6 +39,7 @@ struct FrontendSettings {
     bool sun = true;   // a sun in the procedural sky
     bool shadows = true;   // sun shadows
     int ray_tracing = 2;   // traced through the world (GPUs with ray tracing): 0 off, 1 sun shadows, 2 also ambient occlusion
+    bool gi = false;       // GLOBAL ILLUMINATION: the sunlight bounced once off the world (with ray tracing; off by default: it costs)
     bool shafts = true;    // light shafts from the sun
     bool soft = true;      // soft particles
     bool hdr = true;       // HDR lighting
@@ -118,6 +119,7 @@ struct FrontendSettings {
         haze = ao = sky = sun = shadows = shafts = soft = hdr = rim = sharpen = false;
         torch = lightning = false;  // the original spotlight, no lightning of ours
         bloom = 0, ray_tracing = 0, rain = 0;
+        gi = false;                 // no bounced light
         hd_text = false;            // the ROM's own letters
         smooth = true;              // MOTION SMOOTH (as PC EDITION)
         subtitles = 0;

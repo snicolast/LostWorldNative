@@ -122,6 +122,7 @@ const std::vector<Entry>& table() {
                    o.ray_tracing = strcmp(v, "off") == 0 ? 0 : strcmp(v, "shadows") == 0 ? 1 : 2;
                }),
         custom("--no-rt", nullptr, "no ray tracing (as --rt off)", false, [](Options& o, const char*) { o.ray_tracing = 0; }),
+        flag("--gi", &Options::gi, "global illumination: the sunlight bounced off the world (with ray tracing)"),
         off("--no-shafts", &Options::shafts, "no sun shafts"),
         off("--no-soft", &Options::soft, "hard edges where translucent effects meet the geometry"),
         off("--no-lightning", &Options::lightning, "no lightning in the storm fog"),

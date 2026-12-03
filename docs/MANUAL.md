@@ -377,6 +377,13 @@ saved games and are not versioned.
   depth buffer, so it also sees what is off screen or hidden behind
   something. With shadows only, the occlusion comes from the depth; without
   ray tracing the option shows N/A and both work as before.
+- --gi (GLOBAL ILLUMINATION in the settings, GRAPHICS tab, after RAY
+  TRACING; off by default): with ray tracing on, the game's sunlight is
+  bounced once off the world. Two short rays from each pixel of a half-size
+  picture look at what is around it, and what they meet in the sun lights
+  the shade beside it: a wall beside a sunlit path, the ground under the
+  trees. It costs the graphics card more than the occlusion. Without ray tracing
+  (or with RAY TRACING OFF) the option cannot be changed.
 - --saturation F (default 0.8) and --gamma F (default 1): colour saturation (0 = grey, 1 = original) and
   gamma (higher = lighter midtones) on the final image; also in
   the options menu (COLOR SATURATION, GAMMA).

@@ -487,8 +487,8 @@ bool App::init(bool aa_auto) {
     renderer.set_actors_solid(look::ACTORS_SOLID);
     renderer.set_alpha_through_dlaa(look::ALPHA_DLAA);
     renderer.set_lamp_turns(look::LAMP_TURNS);
-    // What the renderer has for another game and this one never had
-    renderer.set_global_illumination(0);
+    // What the renderer has for another game and this one never had (GLOBAL
+    // ILLUMINATION is a setting: apply_video_options)
     renderer.set_reflections(false);
     renderer.set_car_light(false, false);
     // The faces turned away from the camera cast shadows too (R3DScene::backs)
@@ -834,6 +834,7 @@ void App::apply_video_options(const Options* was) {
     renderer.set_sun(o.sun ? sun_strength : 0);
     renderer.set_shadows(o.shadows ? 1.0f : 0.0f);
     renderer.set_ray_tracing(o.ray_tracing);
+    renderer.set_global_illumination(o.gi ? 1 : 0);   // (traced: nothing without ray tracing)
     renderer.set_light_shafts(o.shafts ? 1.0f : 0.0f);
     renderer.set_soft_particles(o.soft);
     renderer.set_lightning(o.lightning);
