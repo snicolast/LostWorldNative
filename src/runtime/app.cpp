@@ -487,6 +487,7 @@ bool App::init(bool aa_auto) {
     renderer.set_actors_solid(look::ACTORS_SOLID);
     renderer.set_alpha_through_dlaa(look::ALPHA_DLAA);
     renderer.set_lamp_turns(look::LAMP_TURNS);
+    renderer.set_ray_counts(look::AO_RAYS, look::SHADOW_RAYS);
     // What the renderer has for another game and this one never had (GLOBAL
     // ILLUMINATION is a setting: apply_video_options)
     renderer.set_reflections(false);

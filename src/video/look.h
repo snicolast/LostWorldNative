@@ -55,4 +55,10 @@ constexpr bool ALPHA_DLAA = true;
 // LAMP_TURNS: two players' torches take turns with the spotlight, a game frame each: both drawn steady
 constexpr bool LAMP_TURNS = true;
 
+// AO_RAYS: ambient occlusion with ray tracing: the rays each pixel sends (fewer cost the graphics card less)
+constexpr int AO_RAYS = 6;
+
+// SHADOW_RAYS: traced sun shadows: the rays over the sun's disc at a soft edge (under 8: the four on its rim)
+constexpr int SHADOW_RAYS = 4;
+
 }   // namespace look
