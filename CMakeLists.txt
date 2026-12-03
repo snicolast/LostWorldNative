@@ -14,7 +14,14 @@ endif()
 # What is downloaded at build time (third_party/deps.txt: name, file, URL,
 # SHA256): SDL3, miniz and NicoEngine. build.bat downloads them first into
 # third_party/downloads (tools/get_deps.bat, with retries); a copy there is
-# used instead of the URL, so a file saved there by hand works too
+# used instead of the URL, so a file saved there by hand works too. Each is
+# unpacked with the time of unpacking on its files, not the archive's own
+# (DOWNLOAD_EXTRACT_TIMESTAMP FALSE): it lands in the same folder whatever
+# its version, and with the archive's times (a commit's date, for
+# NicoEngine) the files of a newer version could be older than what the
+# last build made of the previous one. Nothing was rebuilt from them then:
+# the game's own code saw the new renderer's headers and the renderer's
+# objects stayed the old ones, and the game crashed at start
 include(FetchContent)
 function(lw_dep name)
     file(STRINGS ${CMAKE_SOURCE_DIR}/third_party/deps.txt line REGEX "^${name} ")
@@ -43,7 +50,7 @@ if(NOT NICO_ENGINE_DIR)
     FetchContent_Declare(nicoengine
         URL ${NicoEngine_URL}
         URL_HASH ${NicoEngine_HASH}
-        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        DOWNLOAD_EXTRACT_TIMESTAMP FALSE
         SOURCE_SUBDIR render/shaders)
     FetchContent_MakeAvailable(nicoengine)
     set(NICO_ENGINE_DIR ${nicoengine_SOURCE_DIR})   # (not in the cache: the next configure takes the commit fixed then)
@@ -125,7 +132,7 @@ lw_dep(SDL3)
 FetchContent_Declare(SDL3
     URL ${SDL3_URL}
     URL_HASH ${SDL3_HASH}
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    DOWNLOAD_EXTRACT_TIMESTAMP FALSE
     EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(SDL3)
 
@@ -135,7 +142,7 @@ lw_dep(miniz)
 FetchContent_Declare(miniz
     URL ${miniz_URL}
     URL_HASH ${miniz_HASH}
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+    DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
 FetchContent_MakeAvailable(miniz)   # the release zip has no CMake project: just the two files
 set(MINIZ_DIR ${miniz_SOURCE_DIR})
 

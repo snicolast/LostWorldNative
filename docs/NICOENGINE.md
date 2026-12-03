@@ -164,7 +164,14 @@ the hardware's one spotlight light player 1's torch in a frame and player
 exact middle of the screen. The engine keeps the two apart and draws both
 in every picture, without the one left in the middle: each flickered on
 and off, and in the last fight the T-Rex's head, in the middle of the
-screen, stayed lit with no one aiming at it).
+screen, stayed lit with no one aiming at it); and `look::AO_RAYS = 6` and
+`look::SHADOW_RAYS = 4` (ray tracing: the rays a pixel of the occlusion
+sends and those over the sun's disc at a soft shadow edge, as this
+program's own renderer traced them. The engine otherwise sends 20 and 24,
+for games whose shade went grainy with fewer; in the jungle, where nearly
+every ray meets something and nearly all the shade is half-light, they made
+the game heavier than it was before it moved to the engine's renderer:
+issue 249).
 
 ## Shared with the game's own window
 
