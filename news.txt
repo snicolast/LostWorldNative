@@ -18,6 +18,7 @@
 - Shadows and marks lying on the ground no longer flicker
 - With SOFT PARTICLES on, leaves and patches of shade look a little denser. Walls seen from behind cast shadows too
 - GRAPHICS > GLOBAL ILLUMINATION, with RAY TRACING on: the sunlight bounces off the world and brightens the shade beside it. Off by default
+- This is the first big step for NicoEngine. If anything looks or plays wrong, please open an issue on GitHub
 
 [27] 2026-12-02
 - The middle mouse button reloads too, like the right one. Handy for guns like the RS3 Reaper, whose button swap sends the thumb as the middle button
