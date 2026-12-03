@@ -52,4 +52,7 @@ constexpr bool ACTORS_SOLID = false;
 // ALPHA_DLAA: DLAA and DLSS: the 3D image's alpha goes through DLAA too (exact outlines against the picture behind)
 constexpr bool ALPHA_DLAA = true;
 
+// LAMP_TURNS: two players' torches take turns with the spotlight, a game frame each: both drawn steady
+constexpr bool LAMP_TURNS = true;
+
 }   // namespace look

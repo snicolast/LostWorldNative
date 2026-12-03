@@ -490,6 +490,7 @@ bool App::init(bool aa_auto) {
     renderer.set_occlusion_look(look::AO_RADIUS, look::AO_LOW, look::AO_HIGH, look::AO_TRACED, look::AO_ACTORS);
     renderer.set_actors_solid(look::ACTORS_SOLID);
     renderer.set_alpha_through_dlaa(look::ALPHA_DLAA);
+    renderer.set_lamp_turns(look::LAMP_TURNS);
     // What that renderer has for another game and this one never had
     renderer.set_global_illumination(0);
     renderer.set_reflections(false);
