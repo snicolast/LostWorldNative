@@ -11,6 +11,13 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[28] 2026-12-03
+- The game now draws with NicoEngine's renderer, the one the other games will share. The picture is the same, with a few details drawn finer
+- Night stages: both players' torches stay steady instead of flickering, and the T-Rex's face no longer stays lit when no one aims at it
+- With SOFT PARTICLES on, leaves and patches of shade on the ground look a little denser
+- Walls seen from behind cast shadows too
+- The first start after an update shows a dark screen with a bar while the shaders are prepared, instead of a white window
+
 [27] 2026-12-02
 - The middle mouse button reloads too, like the right one. Handy for guns like the RS3 Reaper, whose button swap sends the thumb as the middle button
 - Groundwork for NicoEngine (no change in play)
