@@ -11,6 +11,11 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[30] 2026-12-04
+- With DLAA or DLSS, the ambient occlusion is lighter on the graphics card: each image traces part of its rays and gathers the rest over the next ones
+- Dense jungle is lighter on the graphics card too: each pixel is lit once, for what is in front, not for every leaf behind it
+- The game's window can no longer be stretched or maximised: set its size with RESOLUTION, or play in full screen
+
 [29] 2026-12-03
 - Smoother at high refresh rates: the ray tracing costs the graphics card about as much as it did before the update to NicoEngine
 - Updating no longer risks a game that closes at start: the build now always recompiles what changed in NicoEngine
