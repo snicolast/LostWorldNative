@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-// The same sky as shaders/sky_procedural.glsl (keep both in step):
+// The same sky as the renderer's shaders/sky_procedural.glsl (keep both in step):
 // tests/sky_procedural_test.cpp checks that the two give the same colours.
 
 namespace {

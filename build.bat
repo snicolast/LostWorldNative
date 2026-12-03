@@ -38,7 +38,7 @@ if not defined NGX_OK (
     echo [3/5] Downloading the NVIDIA DLSS SDK ^(optional: only for DLAA on NVIDIA RTX^)
     call tools\get_dlss.bat || echo The DLSS SDK could not be downloaded: building without DLAA ^(MSAA works the same^).
 )
-rem SDL3 and miniz: downloaded once into third_party\downloads, CMake builds from there
+rem SDL3, miniz and NicoEngine (the renderer): downloaded once into third_party\downloads, CMake builds from there
 call tools\get_deps.bat || goto fail
 
 rem Visual Studio 2022 or later (Build Tools or any edition) with the C++ tools and
@@ -72,11 +72,11 @@ for %%i in ("%CMAKE%") do set "CTEST=%%~dpictest.exe"
 echo The CMake of Visual Studio is too old, using "%CMAKE%"
 :cmake_ok
 echo [5/5] Building
-rem LW_SHARED_RENDERER=1: the game drawn by NicoEngine's renderer (docs\NICOENGINE.md), built
-rem apart as LostWorldShared.exe so that both can be run and compared. NICO_ENGINE_DIR: the
-rem NicoEngine checkout to take it from (none: fetched at the commit CMakeLists.txt fixes)
-if defined LW_SHARED_RENDERER goto shared
-"%CMAKE%" -S . -B build\cmake -G Ninja -DCMAKE_BUILD_TYPE=Release || goto fail
+rem The renderer is NicoEngine's (docs\NICOENGINE.md): get_deps.bat downloaded it above, at the
+rem commit third_party\deps.txt fixes. NICO_ENGINE_DIR: a NicoEngine checkout to take it from
+rem instead, to try a change of the renderer (not set: the downloaded one, also after it was set)
+if defined NICO_ENGINE_DIR echo The renderer from "%NICO_ENGINE_DIR%"
+"%CMAKE%" -S . -B build\cmake -G Ninja -DCMAKE_BUILD_TYPE=Release "-DNICO_ENGINE_DIR=%NICO_ENGINE_DIR%" || goto fail
 "%CMAKE%" --build build\cmake --target LostWorld || goto fail
 copy /y build\cmake\LostWorld.exe LostWorld.exe >nul
 rem NVIDIA DLSS runtime (official signed DLL) for --aa dlaa
@@ -89,21 +89,6 @@ if defined TESTS_OK "%CTEST%" --test-dir build\cmake --output-on-failure || set 
 echo.
 echo Done: LostWorld.exe
 if not defined TESTS_OK echo Warning: the tests did not build or did not pass ^(see above^). The game is built and can be played.
-if defined PAUSE_AT_END pause
-exit /b 0
-
-:shared
-if not defined NICO_ENGINE_DIR goto shared_fetched
-"%CMAKE%" -S . -B build\cmake-shared -G Ninja -DCMAKE_BUILD_TYPE=Release -DLW_SHARED_RENDERER=ON "-DNICO_ENGINE_DIR=%NICO_ENGINE_DIR%" || goto fail
-goto shared_build
-:shared_fetched
-"%CMAKE%" -S . -B build\cmake-shared -G Ninja -DCMAKE_BUILD_TYPE=Release -DLW_SHARED_RENDERER=ON -DNICO_ENGINE_DIR= || goto fail
-:shared_build
-"%CMAKE%" --build build\cmake-shared --target LostWorld || goto fail
-copy /y build\cmake-shared\LostWorld.exe LostWorldShared.exe >nul
-if exist third_party\ngx\bin\nvngx_dlss.dll copy /y third_party\ngx\bin\nvngx_dlss.dll nvngx_dlss.dll >nul
-echo.
-echo Done: LostWorldShared.exe ^(the game with NicoEngine's renderer; LostWorld.exe is as it was^)
 if defined PAUSE_AT_END pause
 exit /b 0
 

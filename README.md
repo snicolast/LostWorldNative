@@ -144,7 +144,7 @@ and stays the property of its owners: you need your own copy of `lostwsga.zip`.
 
 DLAA and DLSS use the [NVIDIA DLSS SDK](https://github.com/NVIDIA/DLSS), under NVIDIA's own license.
 NVIDIA's `nvngx_dlss.dll` is always downloaded from NVIDIA. The `dlss_bridge.dll` that NicoLauncher installs get
-is built from `tools/dlss_bridge` and kept, with NVIDIA's license and notice, in
+is built with MSVC and kept, with NVIDIA's license and notice, in
 [NicoLauncher-Hub](https://github.com/snicolast/NicoLauncher-Hub/tree/main/dlss). NVIDIA, DLSS and RTX are
 trademarks of NVIDIA Corporation.
 

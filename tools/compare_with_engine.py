@@ -1,9 +1,9 @@
 """Draws a snapshot with LostWorld.exe and with NicoEngine and says how far
 apart the two pictures are, effect by effect.
 
-The game's renderer is to give way to the engine's (the engine's
-docs/SHARED_RENDERER.md, part 3): a player must see no change. This tells
-where the two still differ. Each snapshot (F9 in the game: out/snap) is drawn
+The game draws with the engine's renderer (docs/NICOENGINE.md), fed by its own
+scene builder, where NicoEngine.exe draws the same snapshot through its
+Model 3 adapter: this tells where the two differ. Each snapshot (F9 in the game: out/snap) is drawn
 with every effect off (the case "plain"), then with one effect on at a time,
 then with all of them as the game starts with ("full"), then with all but
 one ("full_no_bloom", ...). A case that differs where "plain" does not names
@@ -15,15 +15,15 @@ The "_fronts" cases have the engine cast its shadows and trace its rays with
 the game's casters alone, the polygons turned towards the camera (the engine
 adds those turned away): nearer than the case without, that is the difference.
 
-With --shared LostWorldShared.exe the other picture is not the engine's but
-this game's own program built with the engine's renderer (build.bat with
-LW_SHARED_RENDERER=1, docs/NICOENGINE.md): the same command line for both,
-the same cases, no NicoEngine.exe needed.
+With --other <another LostWorld.exe> the other picture is not the engine's but
+another build of this game's: one kept under another name from before a
+change (of the renderer's commit, say), to tell whether the picture moved.
+The same command line for both, the same cases, no NicoEngine.exe needed.
 
 Usage, from the game's folder:
     python tools/compare_with_engine.py --engine D:\\NicoEngine\\NicoEngine.exe out\\snap\\snap_1234.bin [more.bin ...]
     python tools/compare_with_engine.py --engine ... --cases plain,bloom,full out\\snap\\snap_1234.bin
-    python tools/compare_with_engine.py --shared LostWorldShared.exe out\\snap\\snap_1234.bin
+    python tools/compare_with_engine.py --other LostWorldBefore.exe out\\snap\\snap_1234.bin
 
 --engine may be left out where NICO_ENGINE names NicoEngine.exe. The pictures
 (PNG: the game's, the engine's and their difference, eight times as bright)
@@ -220,16 +220,16 @@ def main():
     ap.add_argument("snapshots", nargs="+", help="snapshots saved with F9 (out/snap/snap_<frame>.bin)")
     ap.add_argument("--engine", default=os.environ.get("NICO_ENGINE"), help="NicoEngine.exe (or NICO_ENGINE)")
     ap.add_argument("--game", default=os.path.join(ROOT, "LostWorld.exe"), help="LostWorld.exe (default: this folder's)")
-    ap.add_argument("--shared", help="LostWorldShared.exe: the other picture is this program's, built with the engine's renderer")
+    ap.add_argument("--other", help="another build of LostWorld.exe: the other picture is that program's, not the engine's")
     ap.add_argument("--cases", help="only these, with commas between them (default: all): " + ", ".join(ALL_CASES))
     args = ap.parse_args()
-    if args.shared and not os.path.isfile(args.shared):
-        sys.exit("%s not found: build it first (set LW_SHARED_RENDERER=1, then build.bat)" % args.shared)
-    if not args.shared and (not args.engine or not os.path.isfile(args.engine)):
+    if args.other and not os.path.isfile(args.other):
+        sys.exit("%s not found" % args.other)
+    if not args.other and (not args.engine or not os.path.isfile(args.engine)):
         sys.exit("NicoEngine.exe not found: give it with --engine or in NICO_ENGINE")
     if not os.path.isfile(args.game):
         sys.exit("%s not found: build the game first (build.bat) or give it with --game" % args.game)
-    if not args.shared and not knows_shot(args.engine):
+    if not args.other and not knows_shot(args.engine):
         sys.exit("%s has no --shot: it was built before the engine had it. Build the engine again "
                  "(build_engine.bat in its folder) and run this once more" % args.engine)
     cases = args.cases.split(",") if args.cases else ALL_CASES
@@ -289,13 +289,13 @@ def main():
                     break
                 ew, eh, theirs = second
                 other = "again"
-            elif args.shared:  # the game's program with the engine's renderer
-                second = game_picture(args.shared, FRONTS_ENV if case in FRONTS else None)
+            elif args.other:   # another build of the game
+                second = game_picture(args.other, FRONTS_ENV if case in FRONTS else None)
                 if not second:
                     stopped = True
                     break
                 ew, eh, theirs = second
-                other = "shared"
+                other = "other"
             else:              # the engine, in a window the size of the game's picture
                 shot = os.path.join(folder, case + "_engine.bmp")
                 engine = [args.engine, snapshot, "--game", ROOT, "--shot", shot, "--size", "%dx%d" % (w, h)] + ENGINE_ALWAYS

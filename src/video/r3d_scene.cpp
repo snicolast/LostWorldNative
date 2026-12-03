@@ -288,7 +288,7 @@ void R3DSceneBuilder::viewport(uint32_t addr, int depth) {
     if (!(w0 & 0x20)) {
         R3DViewport v;
         v.priority = (w0 >> 3) & 3;
-#ifndef LW_SHARED_RENDERER
+#ifdef NICO_IN_ENGINE   // (the adapter's form of the scene: src/engine/adapter_scene.h)
         v.node = addr;
 #endif
         v.w = float(vp(0x14) & 0xFFFF) / 4.0f;
@@ -374,7 +374,7 @@ void R3DSceneBuilder::viewport(uint32_t addr, int depth) {
         viewport_key_ = addr;
         instances_.clear();
         node_ptr(vp(0x02), base, Attribs{}, 0);
-#ifndef LW_SHARED_RENDERER
+#ifdef NICO_IN_ENGINE
         v.build_index = uint32_t(viewport_instances_.size());
 #endif
         viewport_instances_.push_back(std::move(instances_));

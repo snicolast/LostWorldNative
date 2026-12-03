@@ -1,15 +1,18 @@
-# Builds dlss_bridge.dll (tools/dlss_bridge) with MSVC and checks that the
-# game's side loads it. Nothing of the game itself is built here: that needs
-# the ROM, which is never in this repository.
+# What NicoLauncher downloads for the game, as hub.toml says, checked against
+# what the game is built with: the renderer (NicoEngine at one commit, the
+# same as third_party/deps.txt's) and the DLSS bridge. Launcher builds
+# (llvm-mingw) reach DLSS only through dlss_bridge.dll, built with MSVC in
+# NicoLauncher-Hub: it must be there and be of the ABI the renderer asks for.
+# Nothing is built here.
 name: DLSS bridge
 
 on:
   pull_request:
     paths:
-      - src/video/dlss*
-      - tools/dlss_bridge/**
-      - tools/check_dlss_bridge.py
       - hub.toml
+      - third_party/deps.txt
+      - tools/check_dlss_bridge.py
+      - tools/pin_engine.py
       - .github/workflows/dlss-bridge.yml
   workflow_dispatch:
 
@@ -17,39 +20,11 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
-      - name: Build
-        run: |
-          cmake -S tools/dlss_bridge -B build/dlss_bridge -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/dlss_bridge
-      - name: Test
-        run: ctest --test-dir build/dlss_bridge --output-on-failure
-      - name: What the DLL depends on
-        shell: cmd
-        run: |
-          dumpbin /dependents build\dlss_bridge\dlss_bridge.dll
-          certutil -hashfile build\dlss_bridge\dlss_bridge.dll SHA256
-      - name: Keep the DLL
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: dlss_bridge
-          path: build/dlss_bridge/dlss_bridge.dll
-
-  # Launcher builds (llvm-mingw) download dlss_bridge.dll from NicoLauncher-Hub
-  # as hub.toml says: it must be there, be of this code's ABI, and come from
-  # this code (a warning when the bridge changed since it was built)
   hub-toml:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - name: NicoEngine in hub.toml and in deps.txt
+        run: python3 tools/pin_engine.py --check
       - name: The DLSS bridge in hub.toml
         run: python3 tools/check_dlss_bridge.py

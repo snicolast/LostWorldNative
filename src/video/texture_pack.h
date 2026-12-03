@@ -13,7 +13,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "image_io.h"
+#include <render/image_io.h>
 #include "r3d_state.h"
 
 class TexturePack {

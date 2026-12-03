@@ -7,7 +7,7 @@
 //
 // Drawn on the CPU into a full-window BGRA picture (premultiplied alpha) with
 // the OFL fonts in third_party/fonts and the game's yellow-to-orange letter
-// colours; video/ui_overlay.h puts it on screen. Driven by the keyboard
+// colours; NicoEngine's render/ui_overlay.h puts it on screen. Driven by the keyboard
 // (arrows, Enter, Esc), by the mouse/gun (point and click, wheel) and by the
 // gamepads (app.cpp turns what they send into keys).
 #pragma once

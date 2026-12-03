@@ -20,7 +20,7 @@
 
 #include "../common/clock.h"
 #include "../common/game_hz.h"
-#include "../video/image_io.h"
+#include <render/image_io.h>
 
 // ---- GUN TEST ----
 

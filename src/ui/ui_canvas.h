@@ -1,6 +1,6 @@
 // The full-window BGRA picture (premultiplied alpha) that the menus, the
 // survival screens and the achievement notices draw on the CPU, and the
-// drawing they share. video/ui_overlay.h puts each picture on screen.
+// drawing they share. NicoEngine's render/ui_overlay.h puts each picture on screen.
 #pragma once
 #include <algorithm>
 #include <cstdint>

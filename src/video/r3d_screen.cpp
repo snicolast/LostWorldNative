@@ -28,9 +28,9 @@ static bool screen_bbox(const R3DViewport& v, const R3DVertex* tri, float* b) {
 // vertex shader moves them out to the edges of a widescreen view. The gun
 // sight lives in the same viewport but much closer to the camera (z = 1), and
 // must stay where the gun points, so near geometry is left alone.
-#ifdef LW_SHARED_RENDERER
-// NicoEngine's renderer moves a viewport with the side of the screen it is
-// given (R3DViewport::side), not single vertices: the triangles at each side
+#ifndef NICO_IN_ENGINE
+// The renderer moves a viewport with the side of the screen it is given
+// (R3DViewport::side), not single vertices: the triangles at each side
 // go into a viewport of their own, a copy of this one, right after it. They
 // keep their order among themselves; within the viewport's lists the ones
 // that stay come first.
@@ -79,6 +79,8 @@ void r3d_anchor_hud(R3DScene& out) {
     out.viewports = std::move(result);
 }
 #else
+// For NicoEngine's Model 3 adapter (src/engine/adapter_scene.h): each
+// triangle's vertices marked with its side, the viewports as they were
 void r3d_anchor_hud(R3DScene& out) {
     if (out.viewports.empty()) return;
     int scene_priority = out.viewports.front().priority;
@@ -100,7 +102,7 @@ void r3d_anchor_hud(R3DScene& out) {
         }
     }
 }
-#endif   // LW_SHARED_RENDERER
+#endif   // NICO_IN_ENGINE
 
 void r3d_strip_letterbox(R3DScene& out) {
     if (out.viewports.empty()) return;

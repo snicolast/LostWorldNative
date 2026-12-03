@@ -10,7 +10,7 @@ contains ROM data (`data/` is in `.gitignore`).
 | Part | Original | In the port |
 |---|---|---|
 | CPU | PowerPC 603e, 100 MHz | Code translated to C++ (static recompilation) |
-| GPU | Real3D Pro-1000 (scene graph in memory, matrices, textures in VROM) | Own Vulkan renderer (`src/video`; 1.3, or 1.2 with `VK_KHR_dynamic_rendering`) that reads the same structures |
+| GPU | Real3D Pro-1000 (scene graph in memory, matrices, textures in VROM) | A scene builder that reads the same structures (`src/video`) and NicoEngine's Vulkan renderer, built into the game (Vulkan 1.2; `docs/NICOENGINE.md`) |
 | 2D layer | Tilegen (HUD, text) | Own 2D layer over the 3D scene |
 | Sound | 68000 + 2× SCSP | Musashi 68000 + own SCSP (`src/audio`), resampled to the output device |
 | Guns | Analog position read | Mice and light guns (raw input), gamepads (SDL3, with gyro) |
@@ -46,7 +46,8 @@ gen/*.cpp + src/ ──CMake/Ninja/MSVC──▶ LostWorld.exe   (build.bat does
 
 The recompiled code (`build/gen`, derived from the ROM) is never in the
 repository and never distributed: everyone builds their own executable from
-their own `lostwsga.zip`. Shaders (`src/video/shaders/*.vert|frag`) are
+their own `lostwsga.zip`. The renderer is NicoEngine's (`docs/NICOENGINE.md`),
+downloaded at one fixed commit and compiled into the game; its shaders are
 compiled to SPIR-V headers at build time by glslang (target Vulkan 1.2); the
 68000 of the sound board is Musashi, whose opcode tables are generated at build
 time too. SDL3 (gamepads only) and miniz (the zip) are fetched by CMake.
@@ -114,9 +115,8 @@ blocked by drawing.
 pattern), `Pack2D` recognises 8x8-cell pictures by hash and swaps in PNGs
 (`textures/2d`, `textures/2d_back`), `SkyPack` recognises the 512x512 backdrops
 by hash and either swaps in a PNG (`textures/sky`) or draws the procedural sky
-(`sky_procedural.glsl`, with a CPU twin for the tests: its clouds are kept in a
-panorama texture redrawn a strip per frame, `sky_fields.frag`, and shaded with
-the sky's colours in the composition), and `SkyMotion` moves
+(the renderer's `sky_procedural.glsl`, with a CPU twin here, `sky_procedural.cpp`,
+which a test keeps in step with it), and the renderer's `SkyMotion` moves
 the back layers between game frames with the camera. `TexturePack` does the same
 for 3D textures (`textures/`, by hash of the decoded texture).
 
@@ -150,7 +150,7 @@ call chain it was saved in (the main loop), so loads happen at `IDLE` points.
   marked state under a fade.
 - **Random spawns** (`random_spawns.cpp`): the arcade game with its encounter
   scripts shuffled per stage.
-- **Weather** (`weather.cpp`, `r3d_weather.h`, `weather_sound.cpp`): presets
+- **Weather** (`weather.cpp`, the renderer's `r3d_weather.h`, `weather_sound.cpp`): presets
   that drive the renderer's fog, rain, lightning and the sound.
 - **Achievements and stats** (`stats.cpp`): read from game RAM at every vblank
   on the game thread; the menu shows copies.

@@ -1,9 +1,10 @@
-// The procedural sky is written twice: shaders/sky_procedural.glsl draws it on
-// screen, sky_procedural.cpp makes the picture that stands in for the layer's
-// own pixels (haze, bloom, horizon colour). This test compiles the GLSL file
-// as C++ (with the few GLSL types and functions it uses) and checks that the
-// two give the same colours over both sky layers, with and without drift, for
-// a few band tables. It fails when one of them is changed and the other not.
+// The procedural sky is written twice: the renderer's
+// shaders/sky_procedural.glsl (NicoEngine's render/) draws it on screen,
+// sky_procedural.cpp makes the picture that stands in for the layer's own
+// pixels (haze, bloom, horizon colour). This test compiles the GLSL file as
+// C++ (with the few GLSL types and functions it uses) and checks that the two
+// give the same colours over both sky layers, with and without drift, for a
+// few band tables. It fails when one of them is changed and the other not.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -72,7 +73,7 @@ inline float dot(vec3 a, vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 #pragma warning(push)
 #pragma warning(disable : 4244 4305)   // GLSL's literals are float, C++'s double
 #endif
-#include "shaders/sky_procedural.glsl"
+#include <render/shaders/sky_procedural.glsl>
 #ifdef _MSC_VER
 #pragma warning(pop)
 #endif
@@ -158,7 +159,7 @@ int main() {
     CHECK(worst <= TOLERANCE);
     CHECK(clouds > points / 20);
     if (g_failed) {
-        printf("%d check(s) failed: sky_procedural.cpp and shaders/sky_procedural.glsl no longer agree\n", g_failed);
+        printf("%d check(s) failed: sky_procedural.cpp and the renderer's shaders/sky_procedural.glsl no longer agree\n", g_failed);
         return 1;
     }
     printf("sky_procedural: CPU and GLSL agree\n");

@@ -2,7 +2,9 @@
 # Windows, without Visual Studio: configures the project and builds and runs
 # what does not need the ROM (the shaders through glslang, the Musashi
 # generator, the unit tests). The game itself is never built here: its code
-# is generated from the ROM, which is never in this repository.
+# is generated from the ROM, which is never in this repository. The shaders
+# are the renderer's, NicoEngine's, which the configure step downloads at the
+# commit third_party/deps.txt fixes.
 name: clang on Windows
 
 on:
@@ -48,9 +50,9 @@ jobs:
             -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres
       - name: Build what does not need the ROM
         run: >
-          cmake --build build\cmake --target shaders m68kmake tilegen_test fnv_test options_test sky_motion_test
+          cmake --build build\cmake --target shaders m68kmake tilegen_test fnv_test options_test
           audio_stream_test rom_zip_test encounter_script_test scsp_state_test weather_sound_test sky_procedural_test
-          r3d_state_test worker_test settings_bridge_test pack2d_test r3d_shelter_test menu_music_test achievements_csv_test
+          r3d_state_test worker_test settings_bridge_test pack2d_test menu_music_test achievements_csv_test
           disk_writer_test settings_ini_test display_clock_test gun_outputs_test
       - name: Test
         run: ctest --test-dir build\cmake --output-on-failure

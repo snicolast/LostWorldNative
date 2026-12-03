@@ -13,8 +13,9 @@ set(NICO_GAME_BOARD model3)
 
 # The Model 3 adapter, which reads the game's frames: the engine always takes
 # the scene builder and the 2D of src/video (r3d_state, r3d_scene, r3d_screen,
-# r3d_world, image_io, tilegen, sky_pack, and texture_pack, text_hd, pack2d);
-# these are this game's own besides (the procedural skies)
+# r3d_world, tilegen, sky_pack, and texture_pack, text_hd, pack2d; image_io
+# is the engine's own, as it is the game's); these are this game's own
+# besides (the procedural skies)
 set(NICO_GAME_ADAPTER_SOURCES sky_procedural.cpp)
 
 # The game running inside the engine: the cabinet's game alone. The emulator

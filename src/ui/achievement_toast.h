@@ -2,7 +2,7 @@
 // right edge to the bottom right corner with a short chime, stays a few
 // seconds and slides out, over the game and the menus, one achievement after
 // another. Drawn on the CPU like the survival screens (ui/survival_ui.h) and
-// put on screen by video/ui_overlay.h.
+// put on screen by NicoEngine's render/ui_overlay.h.
 #pragma once
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
