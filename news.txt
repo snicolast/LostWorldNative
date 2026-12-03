@@ -11,6 +11,10 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[29] 2026-12-03
+- Smoother at high refresh rates: the ray tracing costs the graphics card about as much as it did before the update to NicoEngine
+- Updating no longer risks a game that closes at start: the build now always recompiles what changed in NicoEngine
+
 [28] 2026-12-03
 - The game now draws with NicoEngine, the engine that aims to bring all the Nico recomps together, and TLW is the first to use it. The picture stays the same. The first start after the update shows a dark screen with "Compiling shaders" for a moment
 - Night torches no longer flicker, and in the last fight the T-Rex's head no longer stays lit with no one aiming at it
