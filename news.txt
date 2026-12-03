@@ -11,6 +11,15 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[28] 2026-12-03
+- The game now draws with NicoEngine, the engine that aims to bring all the Nico recomps together, and TLW is the first to use it. The picture stays the same. The first start after the update shows a dark screen with "Compiling shaders" for a moment
+- Night torches no longer flicker, and in the last fight the T-Rex's head no longer stays lit with no one aiming at it
+- The halos over the jeep's lamps without the grey grain in their middle
+- Shadows and marks lying on the ground no longer flicker
+- With SOFT PARTICLES on, leaves and patches of shade look a little denser. Walls seen from behind cast shadows too
+- GRAPHICS > GLOBAL ILLUMINATION, with RAY TRACING on: the sunlight bounces off the world and brightens the shade beside it. Off by default
+- This is the first big step for NicoEngine. If anything looks or plays wrong, please open an issue on GitHub
+
 [27] 2026-12-02
 - The middle mouse button reloads too, like the right one. Handy for guns like the RS3 Reaper, whose button swap sends the thumb as the middle button
 - Groundwork for NicoEngine (no change in play)
