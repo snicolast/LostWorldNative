@@ -224,6 +224,16 @@ std::vector<Frontend::Item> Frontend::option_items(const FrontendSettings& s) co
                 it.enabled = false;
             }
             break;
+        case OPT_GI:   // traced: the renderer bounces the sunlight only with RAY TRACING on
+            if (!rt_available) {
+                it.value = L"N/A";
+                it.hint = L"Needs a graphics card with ray tracing (NVIDIA RTX, AMD RX 6000 or newer)";
+                it.enabled = false;
+            } else if (s.ray_tracing == 0) {
+                it.enabled = false;
+                it.hint = L"Only with RAY TRACING on";
+            }
+            break;
         case OPT_EXPERIENCE:
             if (s.experience != (arcade ? 1 : 0)) it.hint += L".  Applies after a restart (offered when you leave the settings)";
             break;

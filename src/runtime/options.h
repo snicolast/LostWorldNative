@@ -58,6 +58,7 @@ struct Options {
     int weather = -1;                // --weather NAME: this weather in any game (Weather; -1 = none)
     bool shadows = true;             // --no-shadows: no sun shadows
     int ray_tracing = 2;             // --rt off|shadows|ao (--no-rt): traced sun shadows (1) and ambient occlusion (2)
+    bool gi = false;                 // --gi: global illumination, the sunlight bounced off the world (with ray tracing)
     bool sun = true;                 // --no-sun: no sun in the procedural sky
     bool show_crosshair = true;      // menu option; the C key toggles it
     bool custom_crosshair = true;    // menu option: crosshair.png pictures (ui/crosshair_file.h) instead of the rings

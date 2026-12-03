@@ -99,6 +99,9 @@ const std::vector<Frontend::Setting>& Frontend::setting_table() {
          .hints = {L"Shadows from a shadow map and occlusion from the depth, as without ray tracing",
                    L"Sun shadows traced through the world: every tree and dinosaur, soft with distance",
                    L"Also the ambient occlusion: corners and the ground under things, even off screen"}},
+        {.id = OPT_GI, .tab = LIGHTING_TAB, .label = L"GLOBAL ILLUMINATION", .key = "global_illumination", .flag = &FS::gi,
+         .kind = TOGGLE,
+         .hint = L"Sunlight bounced off the ground, walls and trees, lighting the shade beside them.  Costs the graphics card more"},
         // GRAPHICS (after the lighting): the atmosphere
         {.id = OPT_SKY, .tab = LIGHTING_TAB, .label = L"SKY", .key = "sky", .flag = &FS::sky,
          .words = {"original", "procedural"}, .kind = CHOICE, .shown = {L"ORIGINAL", L"PROCEDURAL"},

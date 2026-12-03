@@ -20,6 +20,7 @@ void options_from_settings(const FrontendSettings& s, Options& o) {
     o.supersample = s.scale / 100.0f;
     o.max_fps = s.max_fps;
     o.ray_tracing = s.ray_tracing;
+    o.gi = s.gi;
     o.ao = s.ao ? 1.0f : 0.0f;
     o.shadows = s.shadows;
     o.shafts = s.shafts;
@@ -87,6 +88,7 @@ void settings_from_options(const Options& o, FrontendSettings& s) {
     s.sun = o.sun;
     s.shadows = o.shadows;
     s.ray_tracing = o.ray_tracing;
+    s.gi = o.gi;
     s.shafts = o.shafts;
     s.soft = o.soft;
     s.lightning = o.lightning;
