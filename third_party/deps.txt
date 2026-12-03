@@ -7,4 +7,4 @@
 # the same name and run build.bat again.
 SDL3  SDL3-3.4.18.tar.gz  https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz  9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3
 miniz miniz-3.0.2.zip     https://github.com/richgel999/miniz/releases/download/3.0.2/miniz-3.0.2.zip            ada38db0b703a56d3dd6d57bf84a9c5d664921d870d8fea4db153979fb5332c5
-NicoEngine NicoEngine-0f8a474649409da94316cdd7399e19187d78956c.zip https://github.com/snicolast/NicoEngine/archive/0f8a474649409da94316cdd7399e19187d78956c.zip ba223caafb8311b1448c1f5ccc5a2ad7391dd6813c9425e11b9079dba0dc1a98
+NicoEngine NicoEngine-fd4cb369d176757890e16d444c28e83552fb2fd3.zip https://github.com/snicolast/NicoEngine/archive/fd4cb369d176757890e16d444c28e83552fb2fd3.zip b9faaa4e163dc48258710e1d26f681c2c976a1b074f7fb3f496046aed8f2b7f5
