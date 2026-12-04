@@ -102,12 +102,15 @@ save/settings.ini (display_mode, resolution).
 With a gamepad (Xbox, DualSense, DualShock 4, Switch Pro and the others SDL3
 knows): both sticks move the crosshair (soft curve near the centre for fine aim and
 more speed after a moment at full tilt), R2 / R1 / bottom button fire and
-L2 / L1 / side buttons reload. START inserts a credit and starts (or pauses
+L2 / L1 / left button reload. START inserts a credit and starts (or pauses
 if already playing), BACK / Share / View pauses and L3 / R3 centre the crosshair. On
 gamepads with a gyroscope you can also aim by moving the gamepad; it calibrates itself
 when the gamepad is held still for a moment. It rumbles when firing and when taking a
 hit. Menus are driven with the D-pad or the left stick, A / B (as
-printed on a Nintendo gamepad) and L1 / R1 for tabs. OPTIONS and RECORDS
+printed on a Nintendo gamepad) and L1 / R1 for tabs. Their key help shows the
+buttons as the gamepad in your hands has them (cross, circle, L1 on a DualSense
+or DualShock 4; A, B, LB on the others); Settings > CONTROLS > BUTTON PROMPTS
+keeps Xbox or PlayStation instead. OPTIONS and RECORDS
 are laid out as pages: the sections on the left (L1 / R1, Q / E or a click), the
 rows in groups in the middle and the selected row's description on the right. Settings >
 CONTROLS has the stick speed, the gyroscope and its speed, and the

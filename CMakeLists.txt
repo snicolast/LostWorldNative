@@ -192,6 +192,23 @@ else()
     set(DLSS_LIB "")
 endif()
 
+# The pads' buttons as the menus' key help draws them: NicoEngine's pictures
+# (its res/pad: an Xbox pad's, and a PlayStation pad's in ps/; input/pad_icons.h),
+# kept inside the exe as the engine keeps them in its own
+set(PAD_ICON_SOURCES)
+foreach(icon a b x y lb rb lt rt ls rs menu view
+             ps/cross ps/circle ps/square ps/triangle ps/l1 ps/r1 ps/l2 ps/r2 ps/l3 ps/r3 ps/options ps/share)
+    string(REPLACE "/" "_" name ${icon})
+    set(out ${CMAKE_CURRENT_BINARY_DIR}/pad/pad_${name}.cpp)
+    add_custom_command(OUTPUT ${out}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/pad
+        COMMAND ${CMAKE_COMMAND} -DIN=${NICO_ENGINE_DIR}/res/pad/${icon}.png -DOUT=${out}
+                -DNAME=nico_pad_${name}_png -P ${NICO_ENGINE_DIR}/cmake/embed.cmake
+        DEPENDS ${NICO_ENGINE_DIR}/res/pad/${icon}.png ${NICO_ENGINE_DIR}/cmake/embed.cmake
+        COMMENT "Pad icon ${icon}")
+    list(APPEND PAD_ICON_SOURCES ${out})
+endforeach()
+
 # WIN32: a windowed program, so no console window opens with the game. main()
 # stays the entry point (/ENTRY below); app.cpp attaches to the console of a
 # terminal it was started from, so the log still shows there
@@ -213,8 +230,6 @@ add_executable(LostWorld WIN32
     src/runtime/eeprom.cpp
     src/runtime/disk_writer.cpp
     src/runtime/inputs.cpp
-    src/runtime/raw_mice.cpp
-    src/runtime/gamepad.cpp
     src/runtime/scsi53c810.cpp
     src/runtime/survival.cpp
     src/runtime/random_spawns.cpp
@@ -225,6 +240,13 @@ add_executable(LostWorld WIN32
     src/runtime/gun_outputs.cpp
     src/runtime/gun_players.cpp
     ${NICO_ENGINE_DIR}/modules/light_gun_outputs.cpp   # GUN OUTPUTS' server, the engine's (gun_outputs.cpp)
+    # The pads, the mice one by one and the guns made of them: the engine's (app_input.cpp)
+    ${NICO_ENGINE_DIR}/input/sdl_devices.cpp
+    ${NICO_ENGINE_DIR}/input/raw_mice.cpp
+    ${NICO_ENGINE_DIR}/modules/light_guns.cpp
+    ${NICO_ENGINE_DIR}/frame/settings.cpp   # (their settings' names: what the guns' code asks of it)
+    ${NICO_ENGINE_DIR}/input/pad_icons.cpp   # the pads' buttons' pictures (frontend.cpp)
+    ${PAD_ICON_SOURCES}
     src/ui/gdi_text.cpp
     src/ui/survival_ui.cpp
     src/ui/achievement_toast.cpp
@@ -284,11 +306,12 @@ if(GAME_IN_SOURCE_DIR)
     set_target_properties(LostWorld PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
 endif()
 # (the renderer's headers are asked for as <render/...>, and its own code asks NicoEngine's frame/ for a few;
-# the light guns' outputs are its modules/)
+# the pads and mice are its input/, the light guns and their outputs its modules/)
 target_include_directories(LostWorld PRIVATE
     ${SHADER_OUT}
     ${NICO_ENGINE_DIR}
     ${NICO_ENGINE_DIR}/frame
+    ${NICO_ENGINE_DIR}/input
     ${NICO_ENGINE_DIR}/modules
     src/runtime
     src/video

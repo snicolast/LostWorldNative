@@ -154,6 +154,11 @@ const std::vector<Frontend::Setting>& Frontend::setting_table() {
         {.id = OPT_ASSIST, .tab = CONTROLS_TAB, .label = L"AIM ASSIST", .key = "aim_assist", .number = &FS::aim_assist,
          .words = LEVEL_WORDS, .kind = CHOICE, .shown = LEVELS, .levels = true,
          .hint = L"With a gamepad the sight slows down over the dinosaurs and follows them a little"},
+        {.id = OPT_PROMPTS, .tab = CONTROLS_TAB, .label = L"BUTTON PROMPTS", .key = "button_prompts",
+         .number = &FS::button_prompts, .words = {"auto", "xbox", "playstation"}, .kind = CHOICE,
+         .shown = {L"AUTO", L"XBOX", L"PLAYSTATION"},
+         .hint = L"How the menus show the gamepad's buttons.  AUTO: as the pad in your hands has them "
+                 L"(cross, circle, square and triangle on a DualSense or DualShock; A, B, X and Y on the others)"},
         {.id = OPT_CROSS, .tab = CONTROLS_TAB, .label = L"CROSSHAIR", .key = "crosshair", .flag = &FS::crosshair,
          .kind = TOGGLE, .hint = L"Extra crosshair where the mouse points"},
         {.id = OPT_CROSS_STYLE, .tab = CONTROLS_TAB, .label = L"CROSSHAIR STYLE", .key = "crosshair_style",

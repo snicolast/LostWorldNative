@@ -64,6 +64,7 @@ struct FrontendSettings {
     int vibration = 2;      // gamepad vibration: 0 off, 1 low, 2 medium, 3 high
     int trigger_rumble = 100;   // the triggers' own motors (Xbox One / Series pads), % of VIBRATION's, steps of 10
     int aim_assist = 2;     // gamepad aim assist: 0 off, 1 low, 2 medium, 3 high
+    int button_prompts = 0; // the gamepad's buttons in the menus: 0 as the pad in hand, 1 Xbox, 2 PlayStation
     bool menu_music = true; // ui/menu_music.h, when there is a music file
     bool splash = true;     // the snicolast logo before the main menu (only in the file: splash_screens)
     int run_weather = 0;    // RANDOM SPAWNS and survival: the WEATHER last picked before a run (frontend.cpp)

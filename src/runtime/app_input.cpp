@@ -1,32 +1,92 @@
 // The window's controls (app_input.h)
 #include "app_input.h"
 
+#include <SDL3/SDL.h>
+
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <iterator>
-#include <vector>
+#include <functional>
 
 #include "game_ram.h"
 #include "inputs.h"
 #include "options.h"
 #include "ppc_rt.h"
-#include "raw_mice.h"
 #include "runtime.h"
 #include "survival.h"
 #include "../common/clock.h"
 #include <render/r3d_renderer.h>
 
-void Controls::aim_at(int player, HWND hwnd, POINT pt, const Options& opt) {
-    RECT rc;
-    GetClientRect(hwnd, &rc);
-    ScreenLayout lay = compute_layout(float(rc.right), float(rc.bottom), opt.max_aspect);
-    float x = (pt.x - lay.ox - lay.game_x0 * lay.scale) / (SCREEN_W * lay.scale);
-    float y = (pt.y - lay.oy) / (SCREEN_H * lay.scale);
-    set_player_aim(player, x, y);
+namespace {
+
+constexpr float VIBRATION[4] = {0.0f, 0.5f, 0.85f, 1.0f};   // OFF, LOW, MEDIUM, HIGH
+constexpr float TRIGGER_DOWN = 0.35f;                        // a pad's trigger counts as pulled past this
+
+std::wstring wide(const std::string& utf8) {
+    if (utf8.empty()) return {};
+    const int n = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), int(utf8.size()), nullptr, 0);
+    std::wstring out(size_t(std::max(n, 0)), L'\0');
+    if (n > 0) MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), int(utf8.size()), out.data(), n);
+    return out;
 }
 
+// The aim assist's targets: a box around each enemy the game placed on
+// screen, from the point it stands on up the body, sized with its distance.
+// In world units (LW_AIM_BOX=up,half_width,half_height to try others)
+std::vector<nico::gun::Target> aim_targets() {
+    static float up = 7, half_w = 6, half_h = 5;
+    static bool parsed = false;
+    if (!parsed) {
+        parsed = true;
+        if (const char* e = getenv("LW_AIM_BOX")) sscanf(e, "%f,%f,%f", &up, &half_w, &half_h);
+    }
+    std::vector<nico::gun::Target> out;
+    for (const EnemyMark& m : enemy_marks()) {
+        const ScreenBox b = enemy_box(m, up, half_w, half_h);
+        out.push_back({b.x0, b.y0, b.x1, b.y1});
+    }
+    return out;
+}
+
+}   // namespace
+
+void Controls::init(HWND hwnd, bool raw_input) {
+    hwnd_ = hwnd;
+    // (the engine asks for raw input; --no-trigger-rumble outranks it)
+    if (!raw_input) SDL_SetHintWithPriority(SDL_HINT_JOYSTICK_RAWINPUT, "0", SDL_HINT_OVERRIDE);
+    pads_.init();
+    mice_.init(hwnd);   // a second mouse can be player 2's gun
+    // BACK pauses the game here, as START does for a player who plays: it is no coin
+    guns_.controls.pad_coin = -1;
+}
+
+void Controls::shutdown() {
+    mice_.confine(false);
+    pads_.shutdown();
+}
+
+void Controls::set_pads(int stick_speed, bool gyro, int gyro_speed, int vibration, int trigger_rumble, int assist) {
+    nico::gun::Controls& c = guns_.controls;
+    c.stick_speed = stick_speed, c.gyro = gyro ? 1 : 0, c.gyro_speed = gyro_speed, c.assist = assist;
+    vibration_ = vibration, trigger_rumble_ = trigger_rumble;
+}
+
+void Controls::set_guns(bool several_mice, const std::string& gun_p1, const std::string& gun_p2) {
+    nico::gun::Controls& c = guns_.controls;
+    c.second_mouse = several_mice ? 1 : 0;
+    c.gun[0] = several_mice && !gun_p1.empty() ? nico::gun::mouse_key(gun_p1) : 0;
+    c.gun[1] = several_mice && !gun_p2.empty() ? nico::gun::mouse_key(gun_p2) : 0;
+}
+
+void Controls::to_screen(float px, float py, const Options& opt, float out[2]) const {
+    RECT rc;
+    GetClientRect(hwnd_, &rc);
+    ScreenLayout lay = compute_layout(float(rc.right), float(rc.bottom), opt.max_aspect);
+    out[0] = (px - lay.ox - lay.game_x0 * lay.scale) / (SCREEN_W * lay.scale);
+    out[1] = (py - lay.oy) / (SCREEN_H * lay.scale);
+}
 
 void Controls::update_aim_reach(HWND hwnd, const Options& opt) {
     RECT rc;
@@ -36,92 +96,201 @@ void Controls::update_aim_reach(HWND hwnd, const Options& opt) {
     g_aim_reach = lay.game_x0 / SCREEN_W;
 }
 
+std::vector<nico::Mouse> Controls::mice_now(const Options& opt) {
+    std::vector<nico::Mouse> out;
+    for (const nico::RawMice::Device& d : mice_.devices()) {
+        nico::Mouse m;
+        m.id = d.id, m.name = d.name, m.absolute = d.absolute, m.placed = d.placed;
+        if (d.placed) to_screen(float(d.at.x), float(d.at.y), opt, m.at);
+        m.left = d.left, m.right = d.right, m.middle = d.middle;
+        m.presses = d.presses, m.heard = d.heard;
+        out.push_back(std::move(m));
+    }
+    return out;
+}
 
-// A shot outside the 3D view (the black bars of a window wider than it) or on
-// its very edge (where a light gun puts a shot that misses the screen)
-// reloads, as on the cabinet, instead of firing at the edge
-static void shot_outside_reloads(int player) {
-    PlayerInputs& pl = g_inputs.p[player];
-    PlayerAim a = player_aim(player);   // the very edge too: where a gun can park an off-screen shot
-    float reach = gun_reach();
-    if (pl.trigger && (a.x <= -reach || a.y <= 0 || a.x >= 1 + reach || a.y >= 1)) {
-        pl.trigger = false;
-        pl.offscreen = true;
+void Controls::rumble(int pad, float low, float high, int ms, float left, float right, int trigger_ms) {
+    const float strength = VIBRATION[std::clamp(vibration_, 0, 3)];
+    if (strength <= 0) return;
+    pads_.rumble(pad, low * strength, high * strength, ms);
+    const float triggers = strength * float(std::clamp(trigger_rumble_, 0, 100)) / 100.0f;
+    if (triggers > 0 && (left > 0 || right > 0)) pads_.rumble_triggers(pad, left * triggers, right * triggers, trigger_ms);
+}
+
+// The menus: the d-pad or the left stick past half way (repeated while held),
+// A to accept and B to go back (on a Nintendo pad the A and B it prints),
+// BACK to go back too, START, the top face button to reset the tab, L1 / L2
+// and R1 / R2 to change it
+void Controls::menu_keys(bool focused) {
+    const double now = now_seconds();
+    for (int i = 0; i < nico::Devices::PADS; i++) {
+        const nico::Pad& pad = pads_.pad(i);
+        MenuPad& m = menu_pad_[i];
+        const bool pulled[2] = {pad.trigger[0] > TRIGGER_DOWN, pad.trigger[1] > TRIGGER_DOWN};
+        const bool lt = pulled[0] && !m.pulled[0], rt = pulled[1] && !m.pulled[1];
+        m.pulled[0] = pulled[0], m.pulled[1] = pulled[1];
+        if (!pad.connected || !focused || !menu_open) {
+            m.dir = -1;
+            continue;
+        }
+        const int accept = pad.nintendo ? nico::Pad::East : nico::Pad::South;
+        const int back = pad.nintendo ? nico::Pad::South : nico::Pad::East;
+        if (pad.pressed[accept]) keys_.push_back(PadKey::Accept);
+        if (pad.pressed[back] || pad.pressed[nico::Pad::Back]) keys_.push_back(PadKey::Back);
+        if (pad.pressed[nico::Pad::Start]) keys_.push_back(PadKey::Start);
+        if (pad.pressed[nico::Pad::North]) keys_.push_back(PadKey::Reset);
+        if (pad.pressed[nico::Pad::LeftShoulder] || lt) keys_.push_back(PadKey::TabPrev);
+        if (pad.pressed[nico::Pad::RightShoulder] || rt) keys_.push_back(PadKey::TabNext);
+        const float lx = pad.stick[0][0], ly = pad.stick[0][1];
+        int dir = pad.down[nico::Pad::Up] ? 0 : pad.down[nico::Pad::Down] ? 1 : pad.down[nico::Pad::Left] ? 2 : pad.down[nico::Pad::Right] ? 3 : -1;
+        if (dir < 0 && std::max(std::fabs(lx), std::fabs(ly)) > 0.35f) dir = std::fabs(ly) >= std::fabs(lx) ? (ly < 0 ? 0 : 1) : (lx < 0 ? 2 : 3);
+        if (dir != m.dir || (dir >= 0 && now >= m.next_repeat)) {
+            if (dir >= 0) {
+                static const PadKey DIRS[4] = {PadKey::Up, PadKey::Down, PadKey::Left, PadKey::Right};
+                keys_.push_back(DIRS[dir]);
+                m.next_repeat = now + (dir != m.dir ? 0.4 : 0.11);
+            }
+            m.dir = dir;
+        }
     }
 }
 
-void Controls::poll_keyboard_mouse(HWND hwnd, Options& opt) {
-    // Scripted input (--auto) takes over the controls
-    if (GetForegroundWindow() != hwnd || !g_auto.events.empty() || survival_owns_inputs() || g_arcade_entry) {
-        if (g_auto.events.empty() && !survival_owns_inputs() && !g_arcade_entry)   // in the background: no gun stays held
-            for (PlayerInputs& pl : g_inputs.p) pl.trigger = pl.offscreen = false;
-        raw_mice::update(hwnd, false, false);
-        return;
+std::vector<PadKey> Controls::take_keys() {
+    std::vector<PadKey> k;
+    k.swap(keys_);
+    return k;
+}
+
+bool Controls::pad_fires() const {
+    const nico::gun::Controls& c = guns_.controls;
+    for (int i = 0; i < nico::Devices::PADS; i++) {
+        const nico::Pad& pad = pads_.pad(i);
+        if (!pad.connected) continue;
+        for (int k = 0; k < nico::gun::Controls::ALSO; k++)
+            if (pad.amount(c.pad_fire[k]) > TRIGGER_DOWN) return true;
     }
-    // A second mouse becomes player 2's when it clicks during a game, also
-    // after player 2 joined with start (a light gun's button) before firing,
-    // unless a gamepad is player 2's
-    const PlayerInputs &in1 = g_inputs.p[0], &in2 = g_inputs.p[1];
-    bool join_allowed = opt.several_mice && !menu_open && (in1.playing || in2.playing) && !(in2.playing && p2_pad);
-    raw_mice::update(hwnd, join_allowed, !menu_open);
-    auto down = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
-    if (menu_open) {
-        g_inputs.test = g_inputs.service = false;
-        for (PlayerInputs& pl : g_inputs.p) pl.coin = pl.start = pl.trigger = pl.offscreen = false;
-        return;
+    return false;
+}
+
+bool Controls::pads_changed(std::wstring& names, bool& gyro) {
+    std::wstring now;
+    bool any_gyro = false;
+    for (int i = 0; i < nico::Devices::PADS; i++) {
+        const nico::Pad& pad = pads_.pad(i);
+        if (!pad.connected) continue;
+        now += (now.empty() ? L"" : L", ") + wide(pad.name);
+        any_gyro = any_gyro || pad.gyro;
     }
-    PlayerInputs& p1 = g_inputs.p[0];
-    p1.coin = down('5');
-    g_inputs.p[1].coin = down('6');
-    g_inputs.p[0].start = down('1');
-    g_inputs.p[1].start = down('2');
-    g_inputs.test = down(VK_F2);
-    g_inputs.service = down(VK_F3);
+    if (names_told_ && now == pad_names_ && any_gyro == pad_gyro_) return false;
+    names_told_ = true;
+    pad_names_ = now, pad_gyro_ = any_gyro;
+    names = now, gyro = any_gyro;
+    return true;
+}
+
+bool Controls::poll(HWND hwnd, Options& opt) {
+    hwnd_ = hwnd;
+    const bool focused = GetForegroundWindow() == hwnd;
+    pads_.poll(focused);
+    // (the buttons the menus show: as the pad last pressed has them, or as the players chose)
+    int first = -1, pressed = -1;
+    for (int i = 0; i < nico::Devices::PADS; i++) {
+        const nico::Pad& pad = pads_.pad(i);
+        if (!pad.connected) continue;
+        if (first < 0) first = i;
+        for (const bool b : pad.pressed)
+            if (b) pressed = i;
+    }
+    if (pressed >= 0) last_pad_ = pressed;
+    else if (last_pad_ < 0 || !pads_.pad(last_pad_).connected) last_pad_ = first;
+    nico::set_pad_style(nico::pad_style_of(prompts_, last_pad_ >= 0 && pads_.pad(last_pad_).playstation));
+    menu_keys(focused);
+    const std::vector<nico::Mouse> mice = mice_now(opt);
+    const bool scripted = !g_auto.events.empty() || survival_owns_inputs() || g_arcade_entry;
+    // (the pointer stays in the window while two mice play, or as the players chose)
+    mice_.confine(focused && !menu_open && !scripted && guns_.confines());
+    // Scripted input (--auto), the survival mode's screens and PLAY > CLASSIC's
+    // way to the route selection take over the controls: what the mice did
+    // meanwhile is not taken as a shot
+    if (scripted) {
+        guns_.seen(mice);
+        return false;
+    }
+    if (!focused || menu_open) {   // in the background, or behind a menu: no gun stays held
+        guns_.step(nullptr, nullptr, nullptr, &mice, nico::gun::Seen{}, now_seconds());
+        if (menu_open) g_inputs.test = g_inputs.service = false;
+        for (PlayerInputs& pl : g_inputs.p) {
+            pl.trigger = pl.offscreen = false;
+            if (menu_open) pl.coin = pl.start = false;
+        }
+        return false;
+    }
+
+    // (the mouse's middle button reloads too, as the right one: a light gun
+    // that moves its reload to another button sends the middle one)
+    const std::function<bool(int)> held = [](int vk) {
+        auto down = [](int k) { return (GetAsyncKeyState(k) & 0x8000) != 0; };
+        return down(vk) || (vk == VK_RBUTTON && down(VK_MBUTTON));
+    };
     POINT cursor;
     GetCursorPos(&cursor);
-    if (cursor.x != last_cursor.x || cursor.y != last_cursor.y) p1_pad = -1;   // the mouse moved: it aims again
-    last_cursor = cursor;
-    if (raw_mice::two_mice()) {   // each mouse its own gun; player 2's click joins while player 1 plays
-        for (int p = 0; p < 2; p++) {
-            raw_mice::Gun g = raw_mice::gun(p, hwnd);
-            PlayerInputs& pl = g_inputs.p[p];
-            if (p == 1 && g.clicked && !pl.playing && p1.playing) player_join(1);
-            pl.trigger = g.trigger;
-            pl.offscreen = g.reload;
-            if (p == 1) {
-                if (g.pos.x != p2_gun_last.x || g.pos.y != p2_gun_last.y) {   // the gun moved: it aims again
-                    p2_pad_aims = -1;
-                    p2_gun_moved = now_seconds();
-                }
-                p2_gun_last = g.pos;
-            }
-            if (p == 1 ? p2_pad_aims < 0 : p1_pad < 0) {
-                aim_at(p, hwnd, g.pos, opt);
-                shot_outside_reloads(p);
-            }
-        }
-    } else {
-        p1.trigger = down(VK_LBUTTON);
-        p1.offscreen = down(VK_RBUTTON) || down(VK_MBUTTON);
-        g_inputs.p[1].trigger = g_inputs.p[1].offscreen = false;   // player 2's pad adds its buttons after this
-        POINT pt;
-        GetCursorPos(&pt);
-        ScreenToClient(hwnd, &pt);
-        if (p1_pad < 0) {
-            aim_at(0, hwnd, pt, opt);
-            shot_outside_reloads(0);
-        }
+    ScreenToClient(hwnd, &cursor);
+    float pointer[2];
+    to_screen(float(cursor.x), float(cursor.y), opt, pointer);
+    const std::vector<nico::gun::Target> targets = aim_targets();
+    nico::gun::Seen seen;
+    seen.playing[0] = g_inputs.p[0].playing, seen.playing[1] = g_inputs.p[1].playing;
+    seen.reach = gun_reach();
+    seen.targets = &targets;
+    const nico::gun::Guns& d = guns_.step(&held, &pads_, pointer, &mice, seen, now_seconds());
+
+    g_inputs.test = d.test, g_inputs.service = d.service;
+    for (int p = 0; p < 2; p++) {
+        PlayerInputs& pl = g_inputs.p[p];
+        const nico::gun::Guns::Gun& g = d.gun[p];
+        pl.coin = d.coin[p], pl.start = d.start[p];
+        pl.trigger = g.trigger, pl.offscreen = g.reload;
+        if (g.aims) set_player_aim(p, g.x, g.y);
+        if (g.join) player_join(p);
     }
     if (block_buttons) {   // the click that closed the menu does not fire
-        bool held = false;
-        for (PlayerInputs& pl : g_inputs.p) held |= pl.trigger || pl.offscreen;
-        if (held) for (PlayerInputs& pl : g_inputs.p) pl.trigger = pl.offscreen = false;
+        bool any = false;
+        for (PlayerInputs& pl : g_inputs.p) any |= pl.trigger || pl.offscreen;
+        if (any) for (PlayerInputs& pl : g_inputs.p) pl.trigger = pl.offscreen = false;
         else block_buttons = false;
     }
+
+    // What a pad feels of its gun: a jolt for each shot and each reload, in
+    // the right trigger and the left one where it has motors there. BACK
+    // pauses, and so does START pressed by a player who plays, unless the
+    // mouse had player 1's sight: then START only hands it to the pad
+    bool pause = false;
+    for (int i = 0; i < nico::Devices::PADS; i++) {
+        const nico::gun::Guns::PadSays& says = d.pad[i];
+        if (says.player < 0) continue;
+        if (says.fired) rumble(i, 0.5f, 0.85f, 90, 0.0f, 1.0f, 90);
+        else if (says.reloaded) rumble(i, 0.6f, 0.2f, 70, 0.8f, 0.0f, 70);
+        const nico::Pad& pad = pads_.pad(i);
+        if (pad.pressed[nico::Pad::Back]) pause = true;
+        if (pad.pressed[nico::Pad::Start] && seen.playing[says.player] && (says.player == 1 || p1_pad_aims_)) pause = true;
+    }
+    // (the mouse aims where the pointer is; a sight elsewhere is a pad's)
+    p1_pad_aims_ = std::fabs(d.gun[0].x - pointer[0]) > 1e-4f || std::fabs(d.gun[0].y - pointer[1]) > 1e-4f;
+    // A hit takes a life (game_ram.md): the pads of that player that were
+    // used in the last minute shake
+    for (int p = 0; p < 2; p++) {
+        const uint32_t lives = rd32(p ? ram::P2_LIVES : ram::P1_LIVES);
+        if (g_inputs.p[p].playing && lives < lives_was[p])
+            for (int i = 0; i < nico::Devices::PADS; i++)
+                if (d.pad[i].player == p && d.pad[i].used) rumble(i, 1.0f, 0.9f, 380, 1.0f, 1.0f, 300);
+        lives_was[p] = lives;
+    }
+
     // C toggles the extra crosshair
-    bool c_down = down('C');
+    const bool c_down = held('C');
     if (c_down && !c_was_down) opt.show_crosshair = !opt.show_crosshair;
     c_was_down = c_down;
+    return pause;
 }
 
 bool Controls::crosshair_idle(int p, const PlayerAim& aim, const Options& opt) {
@@ -134,91 +303,21 @@ bool Controls::crosshair_idle(int p, const PlayerAim& aim, const Options& opt) {
     return opt.crosshair_hide > 0 && now - used_at[p] > double(opt.crosshair_hide);
 }
 
-
-// The aim assist's targets: a box around each enemy the game placed on
-// screen, from the point it stands on up the body, sized with its distance.
-// In world units (LW_AIM_BOX=up,half_width,half_height to try others)
-static std::vector<AimTarget> aim_targets() {
-    static float up = 7, half_w = 6, half_h = 5;
-    static bool parsed = false;
-    if (!parsed) {
-        parsed = true;
-        if (const char* e = getenv("LW_AIM_BOX")) sscanf(e, "%f,%f,%f", &up, &half_w, &half_h);
-    }
-    std::vector<AimTarget> out;
-    for (const EnemyMark& m : enemy_marks()) {
-        const ScreenBox b = enemy_box(m, up, half_w, half_h);
-        out.push_back({b.x0, b.y0, b.x1, b.y1});
+std::vector<Controls::Device> Controls::devices() {
+    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    std::vector<Device> out;
+    const nico::gun::Controls& c = guns_.controls;
+    for (const nico::RawMice::Device& d : mice_.devices()) {
+        Device v;
+        v.path = d.id, v.name = wide(d.name), v.absolute = d.absolute;
+        v.has_pos = d.placed, v.pos = d.at;
+        v.trigger = d.left, v.reload = d.right || d.middle;
+        v.presses = d.presses;
+        v.heard = d.heard >= 0, v.active = d.heard >= 0 && now - d.heard < 1.0;
+        // (a gun picked in GUN TEST is its player's before it fires)
+        const int key = nico::gun::mouse_key(d.id);
+        v.player = c.second_mouse && c.gun[0] && key == c.gun[0] ? 0 : c.second_mouse && c.gun[1] && key == c.gun[1] ? 1 : guns_.player_of(d.id);
+        out.push_back(std::move(v));
     }
     return out;
-}
-
-bool Controls::poll_gamepads(HWND hwnd) {
-    bool focused = GetForegroundWindow() == hwnd;
-    pads.set_targets(aim_targets());
-    pads.poll(pad_settings, focused, menu_open);
-    uint32_t connected = 0;
-    for (int i = 0; i < Gamepads::MAX; i++)
-        if (pads.pad(i).connected) connected |= 1u << i;
-    if (p1_pad >= 0 && !(connected >> p1_pad & 1)) p1_pad = -1;   // unplugged: the mouse aims again
-    if (p2_pad_aims >= 0 && !(connected >> p2_pad_aims & 1)) p2_pad_aims = -1;
-    bool p2_gun = raw_mice::two_mice();
-    if (!p2_gun) p2_pad_aims = -1;
-    p2_pad = false;
-    for (int i = 0; i < Gamepads::MAX; i++)
-        if (connected >> i & 1 && pad_player(i, connected) == 1) p2_pad = true;
-    if (menu_open) std::fill(std::begin(blocked), std::end(blocked), true);   // the button that closes it does not fire
-    if (!focused || menu_open || !g_auto.events.empty() || survival_owns_inputs() || g_arcade_entry) return false;
-    bool pause = false;
-    for (int i = 0; i < Gamepads::MAX; i++) {
-        const PadState& pad = pads.pad(i);
-        if (!pad.connected) continue;
-        int p = pad_player(i, connected);
-        PlayerInputs& pl = g_inputs.p[p];
-        if (pad.aimed && p == 0) p1_pad = i;
-        if (pad.aimed && p == 1 && p2_gun && now_seconds() - p2_gun_moved > 0.5) p2_pad_aims = i;
-        bool aims = p == 0 ? p1_pad == i : !p2_gun || p2_pad_aims == i;
-        if (aims) set_player_aim(p, pad.aim_x, pad.aim_y);
-        else {   // the mouse (or player 2's gun) aims: the pad's sight waits where it is
-            PlayerAim a = player_aim(p);
-            pads.set_aim(i, a.x, a.y);
-        }
-        bool fire = pad.fire, reload = pad.reload;
-        if (blocked[i]) {
-            if (fire || reload) fire = reload = false;
-            else blocked[i] = false;
-        }
-        if (fire) pl.trigger = true;
-        if (reload) pl.offscreen = true;
-        if (fire && !fire_was[i]) {
-            pads.rumble(i, 0.5f, 0.85f, 90);
-            pads.rumble_triggers(i, 0.0f, 1.0f, 90);
-        } else if (reload && !reload_was[i]) {
-            pads.rumble(i, 0.6f, 0.2f, 70);
-            pads.rumble_triggers(i, 0.8f, 0.0f, 70);
-        }
-        fire_was[i] = fire, reload_was[i] = reload;
-        if (pad.back) pause = true;
-        if (pad.start) {
-            if (pl.playing && (p == 1 || p1_pad == i)) pause = true;
-            else if (pl.playing) p1_pad = i;   // player 1 plays with the mouse (a pad plugged in mid-game)
-            else {
-                if (p == 0) p1_pad = i;   // this pad starts player 1's game
-                player_join(p);
-            }
-        }
-    }
-    // A hit takes a life (game_ram.md): the pads of that player that were used
-    // in the last minute rumble
-    for (int p = 0; p < 2; p++) {
-        uint32_t lives = rd32(p ? ram::P2_LIVES : ram::P1_LIVES);
-        if (g_inputs.p[p].playing && lives < lives_was[p])
-            for (int i = 0; i < Gamepads::MAX; i++)
-                if (pads.pad(i).connected && pad_player(i, connected) == p && pads.now() - pads.pad(i).last_used < 60) {
-                    pads.rumble(i, 1.0f, 0.9f, 380);
-                    pads.rumble_triggers(i, 1.0f, 1.0f, 300);
-                }
-        lives_was[p] = lives;
-    }
-    return pause;
 }

@@ -181,10 +181,11 @@ Some rules are the game's and both hosts use them, so they cannot drift
 apart: `enemy_box` (`runtime.h`, the aim assist's boxes),
 `select_dot_on_screen` (`inputs.h`, the stage select screen's gun) and the
 cabinet's start (`cabinet.h`: the ROM from a data folder, the game's memory
-and EEPROM, the clock, the sound and the game's thread). Others are still
-written twice and are worth watching when they change: `frame_prep.cpp`'s
-`hud_band` and `game_scene.h`'s `bands`; the game's `gamepad.cpp` and the
-engine's light gun module.
+and EEPROM, the clock, the sound and the game's thread). The game's window
+reads its controls with the engine's own code, the light gun module and the
+pads and mice under it (`app_input.cpp`), so the guns cannot drift apart
+either. Others are still written twice and are worth watching when they
+change: `frame_prep.cpp`'s `hud_band` and `game_scene.h`'s `bands`.
 
 ## The same picture in both: `tools/compare_with_engine.py`
 

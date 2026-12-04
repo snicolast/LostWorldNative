@@ -100,11 +100,6 @@ extern std::atomic<bool> g_fixed_aim;    // --aim: the ADC values stay fixed
 // menu sets it (runtime.cpp, each frame): START alone starts and continues
 extern std::atomic<bool> g_free_play;
 
-// Which player a pad controls (0 or 1), given the connected pads as a bit
-// mask: the first connected pad shares player 1 with the mouse, whenever it
-// was plugged in, and the others are player 2's
-int pad_player(int pad_index, uint32_t connected);
-
 // Joining a game in progress: a credit and then that player's start, as the
 // arcade asks for (with FREE PLAY the start alone). Driven by the clock, so
 // whoever polls the controls (the window at the monitor's rate) calls

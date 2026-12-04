@@ -65,12 +65,6 @@ PlayerAim player_aim(int player) {
     return {x, y, x >= -reach && y >= 0 && x <= 1 + reach && y <= 1};
 }
 
-int pad_player(int pad, uint32_t connected) {
-    if (pad < 0 || pad >= 32) return 1;
-    uint32_t below = connected & ((1u << pad) - 1);   // a pad before this one is player 1's
-    return below ? 1 : 0;
-}
-
 // player_join: coin held for 100 ms, then start for 100 ms after a pause, so
 // the game sees each press on its own (it reads the buttons at 57.5 Hz)
 static double g_join_at[2] = {-1, -1};

@@ -56,6 +56,7 @@ int main() {
     pc.crosshair = false, pc.crosshair_style = 0, pc.crosshair_hide = 5, pc.free_play = true;
     pc.smooth = false, pc.second_mouse = false, pc.subtitles = 2, pc.saturation = 95, pc.gamma = 125;
     pc.pad_speed = 8, pc.gyro = false, pc.gyro_speed = 3, pc.vibration = 1, pc.trigger_rumble = 40, pc.aim_assist = 0;
+    pc.button_prompts = 2;
     pc.menu_music = false, pc.splash = false, pc.run_weather = 4;
     pc.gun_p1 = "\\\\?\\HID#VID_1234&PID_5678#gun1", pc.gun_p2 = "";
     pc.gun_outputs = true;
@@ -68,6 +69,7 @@ int main() {
     CHECK(back.res_w == 2560 && back.res_h == 1440 && back.max_fps == 144);
     CHECK(back.gun_p1 == pc.gun_p1 && back.gun_p2.empty() && back.gun_outputs);
     CHECK(back.gamma == 125 && back.rear_boost == 6 && back.dlss_model == 2 && back.run_weather == 4);
+    CHECK(back.button_prompts == 2 && written.find("button_prompts = playstation") != std::string::npos);
     FrontendSettings::save_both(FILE_NAME, back, nullptr, back);
     CHECK(read_file() == written);   // the same file, byte for byte
     CHECK(written.find("[arcade]") == std::string::npos);

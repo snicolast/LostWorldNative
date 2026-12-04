@@ -486,8 +486,8 @@ void Frontend::background() {
 // ---- Screens ----
 
 
-// One entry of the key help: the gamepad's button (its picture from res/pad,
-// else a coloured disc, or a grey pill for the shoulders) or the key ("<>": the left / right arrows), then
+// One entry of the key help: the gamepad's button (its picture, as the pads in
+// hand have it, else a coloured disc, or a grey pill for the shoulders) or the key ("<>": the left / right arrows), then
 // what it does. x moves past it; the rectangle is for clicks
 RECT Frontend::prompt(int& x, int y, const wchar_t* pad_button, const wchar_t* key, const wchar_t* what) {
     auto U = [&](float v) { return int(v * u_ + 0.5f); };
@@ -498,8 +498,8 @@ RECT Frontend::prompt(int& x, int y, const wchar_t* pad_button, const wchar_t* k
         sprite(icon, x, y, iw, h);
         x += iw + U(10);
     } else if (pad_prompts && pad_button) {
-        std::wstring b = pad_button;
-        uint32_t c = b == L"A" ? PAD_A : b == L"B" ? PAD_B : b == L"Y" ? PAD_Y : b == L"X" ? PAD_X : KEYCAP;
+        const std::wstring at = pad_button, b = pad_name(at);
+        uint32_t c = at == L"A" ? PAD_A : at == L"B" ? PAD_B : at == L"Y" ? PAD_Y : at == L"X" ? PAD_X : KEYCAP;
         int bw = std::max(h, extent(ITEM, U(20), b) + U(20));
         pill(x, y, x + bw, y + h, c, 1);
         text(ITEM, U(20), b, x + bw / 2, y + h / 2 - U(11), 1, {0x111111, 0x111111});
@@ -534,7 +534,7 @@ int Frontend::prompt_width(const wchar_t* pad_button, const wchar_t* key, const 
     int h = U(38), wd = 0;
     const Picture* icon = pad_prompts && pad_button ? &pad_icon(pad_button) : nullptr;
     if (icon && icon->w > 0) wd = h * icon->w / icon->h + U(10);
-    else if (icon) wd = std::max(h, extent(ITEM, U(20), pad_button) + U(20)) + U(10);
+    else if (icon) wd = std::max(h, extent(ITEM, U(20), pad_name(pad_button)) + U(20)) + U(10);
     else if (key) wd = (std::wstring(key) == L"<>" || std::wstring(key) == L"UD" ? U(70) : std::max(h, extent(MONO, U(18), key) + U(22))) + U(10);
     if (what && *what) wd += measure(ITEM, U(22), what) + U(44);
     return wd;
