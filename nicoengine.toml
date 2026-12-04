@@ -1,0 +1,6 @@
+# The Lost World for NicoEngine (docs/NICOENGINE.md): the engine opens this
+# folder as a project and loads the game from the library its build makes
+# (CMakeLists.txt, nico_lw). The game never reads this file, nor does
+# NicoLauncher (its file is hub.toml).
+
+module = "build/nico_lw.dll"

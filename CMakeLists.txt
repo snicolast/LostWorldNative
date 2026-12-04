@@ -287,18 +287,26 @@ add_executable(LostWorld WIN32
     ${RENDER_DIR}/wait_picture.cpp   # (what the window shows at start-up and while the pipelines are compiled)
     ${RENDER_DIR}/logo_png.cpp
     third_party/volk/volk.c
-    ${MUSASHI_DIR}/m68kcpu.c
-    ${MUSASHI_DIR}/softfloat/softfloat.c
     src/audio/audio_out.cpp
     src/audio/audio_stream.cpp
     src/audio/scsp.cpp
     src/audio/sound_board.cpp
     src/audio/weather_sound.cpp
-    ${MUSASHI_GEN}/m68kops.c
-    ${GEN_SOURCES}
     res/lostworld.rc
 )
 add_dependencies(LostWorld shaders)
+# The recompiled program and the sound board's 68000, each compiled once for
+# the game and for its module for NicoEngine (the end of this file)
+add_library(lw_musashi OBJECT ${MUSASHI_DIR}/m68kcpu.c ${MUSASHI_DIR}/softfloat/softfloat.c ${MUSASHI_GEN}/m68kops.c)
+target_include_directories(lw_musashi PRIVATE ${MUSASHI_DIR} ${MUSASHI_GEN})
+target_link_libraries(LostWorld PRIVATE lw_musashi)
+set(lw_shared lw_musashi)
+if(GEN_SOURCES)   # (none where there is no ROM: the automatic builds, which never build the game)
+    add_library(lw_program OBJECT ${GEN_SOURCES})
+    target_include_directories(lw_program PRIVATE src/runtime ${GEN_DIR})
+    target_link_libraries(LostWorld PRIVATE lw_program)
+    list(APPEND lw_shared lw_program)
+endif()
 # hub.toml (NicoLauncher) asks for the game right where it is played from, so
 # there is no second copy of it in the build folder. build.bat copies it.
 option(GAME_IN_SOURCE_DIR "Link LostWorld.exe into the project's folder instead of the build folder" OFF)
@@ -344,24 +352,28 @@ target_link_libraries(LostWorld PRIVATE SDL3::SDL3-static winmm ole32 oleaut32 w
     ws2_32   # GUN OUTPUTS' server (NicoEngine's modules/light_gun_outputs.cpp)
     ${DLSS_LIB})
 
+foreach(target LostWorld ${lw_shared})
+    if(MSVC)
+        # /bigobj: the generated files contain many functions. /W4 on our C++ (the
+        # C of Musashi and volk keeps the default level)
+        target_compile_options(${target} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/bigobj /W4 /wd4146 /wd4102 /fp:strict /utf-8>)
+        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
+    elseif(WIN32)
+        # clang or GCC for Windows (llvm-mingw, MinGW-w64). As MSVC builds it:
+        # a*b+c stays two operations (the game's floating point must not change),
+        # memory of any type can be read as any other and integers wrap around
+        target_compile_options(${target} PRIVATE -ffp-contract=off -fno-strict-aliasing -fwrapv)
+        if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+            # The generated files contain many functions (clang needs no flag for it)
+            target_compile_options(${target} PRIVATE -Wa,-mbig-obj)
+        endif()
+    endif()
+endforeach()
 if(MSVC)
-    # /bigobj: the generated files contain many functions. /W4 on our C++ (the
-    # C of Musashi and volk keeps the default level)
-    target_compile_options(LostWorld PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/bigobj /W4 /wd4146 /wd4102 /fp:strict /utf-8>)
-    target_compile_definitions(LostWorld PRIVATE _CRT_SECURE_NO_WARNINGS)
     target_link_options(LostWorld PRIVATE /ENTRY:mainCRTStartup)
     # The generated code calls boot loops that never return, so what follows
     # them is unreachable (C4702) in a handful of functions: harmless
     set_source_files_properties(${GEN_SOURCES} PROPERTIES COMPILE_OPTIONS /wd4702)
-elseif(WIN32)
-    # clang or GCC for Windows (llvm-mingw, MinGW-w64). As MSVC builds it:
-    # a*b+c stays two operations (the game's floating point must not change),
-    # memory of any type can be read as any other and integers wrap around
-    target_compile_options(LostWorld PRIVATE -ffp-contract=off -fno-strict-aliasing -fwrapv)
-    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-        # The generated files contain many functions (clang needs no flag for it)
-        target_compile_options(LostWorld PRIVATE -Wa,-mbig-obj)
-    endif()
 endif()
 
 # Unit tests (ctest): the 2D composition against golden hashes, the FNV-1a
@@ -429,4 +441,15 @@ if(LW_TESTS)
         add_test(NAME fnv_python COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tests/fnv_test.py
                  ${CMAKE_SOURCE_DIR}/tests/fnv_expected.txt)
     endif()
+endif()
+
+# The game as a module of NicoEngine's (the engine's cmake/nico_game_module.cmake,
+# docs/NICOENGINE.md): nico_lw.dll in build/, where nicoengine.toml names it
+# for the engine. Its side (src/engine/), its scene builder and emulator as
+# the engine runs them, the engine's Model 3 adapter, and the program and
+# the 68000 above, the same objects as the game's. LostWorld.exe never
+# loads it; without the program (no ROM) there is none
+if(GEN_SOURCES)
+    include(${NICO_ENGINE_DIR}/cmake/nico_game_module.cmake)
+    nico_model3_module(lw PROGRAM lw_program MUSASHI lw_musashi)
 endif()

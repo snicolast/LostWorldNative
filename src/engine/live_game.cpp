@@ -32,6 +32,7 @@
 #include "game_ram.h"
 #include "game_scene.h"   // (its name, its id, its repository and program)
 #include "gun_outputs.h"  // (GUN_OUTPUTS_GAME)
+#include "model3_tables.h"   // (its frames: the engine's Model 3 adapter, compiled with the game)
 #include "nico_game_api.h"
 #include "ppc_rt.h"
 #include "r3d_scene.h"
@@ -258,6 +259,7 @@ const NicoGame TABLE = {
     nullptr,                      // (no weather of its own asked for: the cabinet's game has none)
     weather_heard,
     GUN_OUTPUTS_GAME, NICO_OUTPUTS_SHOTS,   // the light guns' force feedback (live_host.cpp): the shots the game counts
+    model3_new_source, model3_new_live_frames,   // its frames: its snapshots', and the game running's
 };
 
 }   // namespace

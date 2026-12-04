@@ -9,8 +9,10 @@
 # nico_game_entry) and the engine's host calls it; 3 adds the weather; 4 the
 # light guns' force feedback (live_host.cpp gives the players at each frame);
 # 5 the style a pad's buttons are named in (nothing for this side to give: it
-# has no menu of its own inside the engine)
-set(NICO_GAME_API 5)
+# has no menu of its own inside the engine); 6 the frames through the table
+# (live_game.cpp gives the engine's adapter's: model3_tables.h), which lets
+# the game be a module of its own (nico_lw.dll, the CMakeLists.txt's end)
+set(NICO_GAME_API 6)
 set(NICO_GAME_ID lw)
 set(NICO_GAME_BOARD model3)
 
