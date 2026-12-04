@@ -37,9 +37,9 @@ to = "third_party/downloads/miniz-3.0.2.zip"
 # writes both)
 [[fetch]]
 name = "NicoEngine"
-url = "https://github.com/snicolast/NicoEngine/archive/ddd55e45ba86231be9d0a02519392ce664051041.zip"
-sha256 = "53e7ba45380890563f6051d8ab973c2e325b4e68741db1887f1c1019d5f80369"
-to = "third_party/downloads/NicoEngine-ddd55e45ba86231be9d0a02519392ce664051041.zip"
+url = "https://github.com/snicolast/NicoEngine/archive/948dbe492f5b6bd886e4a5559fde93d39b68afa4.zip"
+sha256 = "89816c737e97d777256eda2e45fb58f5157bf22785a114df5956ff3c80f990ef"
+to = "third_party/downloads/NicoEngine-948dbe492f5b6bd886e4a5559fde93d39b68afa4.zip"
 
 # DLAA/DLSS: built with a compiler other than MSVC, the game reaches DLSS
 # through dlss_bridge.dll, which only MSVC can build. It is built in
