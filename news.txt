@@ -11,6 +11,10 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[32] 2026-12-05
+- Groundwork for NicoEngine (no change in play): the update also builds the game as a module that NicoEngine opens from the game's folder, so the engine no longer carries TLW inside it
+- If the update does not build, or the game plays wrong after it, please open an issue on GitHub
+
 [31] 2026-12-05
 - CONTROLS > WHITE BORDER: a white frame around the screen for Sinden light guns, 1% to 5% of its height. It is drawn over the game and the menus, also in full screen
 - CONTROLS > BUTTON PROMPTS: the menus show a PlayStation pad's buttons (cross, circle, L1...) when you play with one, or always Xbox's or PlayStation's
