@@ -1,9 +1,10 @@
 // GUN OUTPUTS in this game: the players' shots, hits, lives and start lamps
-// read from the game (gun_players.cpp) for game_outputs.h's server, the
-// recoil and rumble of the light guns' force-feedback programs. The server is
-// polled from the game's frames and, while the game stands still behind a
-// menu, from the window; a mutex keeps the two apart. Inside NicoEngine the
-// server is the engine's: src/engine/live_host.cpp gives it the players.
+// read from the game (gun_players.cpp) for NicoEngine's server (its
+// modules/light_gun_outputs.h), the recoil and rumble of the light guns'
+// force-feedback programs. The server is polled from the game's frames and,
+// while the game stands still behind a menu, from the window; a lock keeps
+// the two apart. Inside NicoEngine the engine opens it: src/engine/
+// live_host.cpp gives it the players.
 #pragma once
 #include <string>
 

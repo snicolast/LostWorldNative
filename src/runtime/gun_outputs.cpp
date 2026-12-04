@@ -1,71 +1,40 @@
-// GUN OUTPUTS in this game (gun_outputs.h): game_outputs.h's outputs from the game's RAM
-#define WIN32_LEAN_AND_MEAN   // runtime.h brings windows.h: no min/max macros
-#define NOMINMAX
+// GUN OUTPUTS in this game (gun_outputs.h): NicoEngine's light gun outputs
+// (its modules/light_gun_outputs.h, the same server the engine opens for the
+// game run inside it) fed with the players read from the game's RAM
+// (gun_players.cpp). The engine's Live keeps the game's thread and the
+// window's apart with a lock of its own
 #include "gun_outputs.h"
 
-#include <mutex>
+#include <cstdint>
 
 #include "game_flow.h"   // g_frame
-#include "game_outputs.h"
+#include "light_gun_outputs.h"
 
 namespace {
 
-std::mutex g_mutex;
-gun_outputs::Live g_live;
+// The game's: the recoil follows the shots it counts (no bullets to lose here)
+struct GameLive : nico::gun_outputs::Live {
+    GameLive() { game(GUN_OUTPUTS_GAME, nico::gun_outputs::SHOTS); }
+};
+GameLive g_live;
 
-// The game's players at this frame (gun_players.cpp), as the server takes them
-gun_outputs::Game read_game() {
+}  // namespace
+
+bool gun_outputs_open(int port, std::string& error) { return g_live.open(port, error); }
+void gun_outputs_close() { g_live.close(); }
+int gun_outputs_clients() { return g_live.clients(); }
+bool gun_outputs_log(const char* path) { return g_live.log(path); }
+void gun_outputs_held() { g_live.held(); }
+void gun_outputs_end() { g_live.end(); }
+
+void gun_outputs_frame() {
     const GunPlayers now = gun_players();
-    gun_outputs::Game g;
+    nico::gun_outputs::Players g;
     for (int p = 0; p < 2; p++) {
         g.status[p] = now.status[p], g.lives[p] = now.lives[p], g.shots[p] = now.shots[p];
         g.lamp[p] = now.lamp[p];
     }
-    return g;
+    g_live.frame(g, g_frame);
 }
 
-}  // namespace
-
-bool gun_outputs_open(int port, std::string& error) {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    return g_live.server.is_open() || g_live.server.open(port, GUN_OUTPUTS_GAME, error);
-}
-
-void gun_outputs_close() {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    g_live.server.close();
-}
-
-int gun_outputs_clients() {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    return g_live.server.is_open() ? g_live.server.clients() : -1;
-}
-
-bool gun_outputs_log(const char* path) {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    if (g_live.log) fclose(g_live.log);
-    g_live.log = fopen(path, "w");
-    return g_live.log != nullptr;
-}
-
-void gun_outputs_held() {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    if (g_live.server.is_open()) g_live.quiet();
-}
-
-void gun_outputs_end() {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    g_live.close();
-}
-
-void gun_outputs_frame() {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    if (!g_live.server.is_open() && !g_live.log) return;
-    g_live.frame(read_game(), g_frame);
-    if (g_live.log) fflush(g_live.log);
-}
-
-void gun_outputs_state_loaded() {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    g_live.outputs.rebase();
-}
+void gun_outputs_state_loaded() { g_live.rebase(); }

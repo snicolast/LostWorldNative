@@ -81,7 +81,7 @@ joined by mistake leaves no crosshair standing on the screen). A `crosshair.png`
 next to LostWorld.exe replaces the drawn crosshairs with that picture, centred on the gun and sized
 as pixels of a 1080-line screen; `crosshair_p2.png` gives player 2 their own (otherwise they use
 `crosshair.png` too). Settings > Controls > GUN OUTPUTS serves the light guns' force feedback
-(`src/runtime/game_outputs.h`, the same as Virtua Cop 2's): MAME's network outputs on TCP
+(NicoEngine's `modules/light_gun_outputs.h`, the server the engine opens for every light gun game): MAME's network outputs on TCP
 127.0.0.1:8000, game `lostwsga`, with DemulShooter's names (`P1_CtmRecoil` / `P2_CtmRecoil` a pulse
 per shot the game counts, `P1_Damaged` / `P2_Damaged` a pulse per life lost, `P1_Life` / `P2_Life`,
 `P1_LmpStart` / `P2_LmpStart`), for Hook Of The Reaper or QMamehook. `--outputs-port N` opens it on
