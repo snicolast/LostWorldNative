@@ -11,6 +11,13 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[31] 2026-12-05
+- CONTROLS > WHITE BORDER: a white frame around the screen for Sinden light guns, 1% to 5% of its height. It is drawn over the game and the menus, also in full screen
+- CONTROLS > BUTTON PROMPTS: the menus show a PlayStation pad's buttons (cross, circle, L1...) when you play with one, or always Xbox's or PlayStation's
+- Gamepads, mice and light guns are now read by NicoEngine, the same code the engine plays the game with
+- Gamepad: B (circle) no longer reloads. Reload with LT, LB or X (L2, L1 or square), as before
+- If your light gun or gamepad plays wrong after this update, please open an issue on GitHub
+
 [30] 2026-12-04
 - With DLAA or DLSS, the ambient occlusion is lighter on the graphics card: each image traces part of its rays and gathers the rest over the next ones
 - Dense jungle is lighter on the graphics card too: each pixel is lit once, for what is in front, not for every leaf behind it
