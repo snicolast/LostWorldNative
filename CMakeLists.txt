@@ -224,6 +224,7 @@ add_executable(LostWorld WIN32
     src/runtime/achievements_csv.cpp
     src/runtime/game_outputs.cpp
     src/runtime/gun_outputs.cpp
+    src/runtime/gun_players.cpp
     src/ui/gdi_text.cpp
     src/ui/survival_ui.cpp
     src/ui/achievement_toast.cpp

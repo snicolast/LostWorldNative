@@ -7,8 +7,12 @@
 // Apart from live_game.cpp, which starts the game and gives it its controls:
 // a test of the engine's runs the emulator's own code with a game of its own
 // in that file's place (its tests/live_test.cpp).
+#include <atomic>
+
 #include "game_flow.h"
 #include "gun_outputs.h"
+#include "live_game.h"
+#include "nico_game_api.h"
 #include "ppc_rt.h"
 #include "random_spawns.h"
 #include "runtime.h"
@@ -24,10 +28,36 @@ void stats_frame() {}
 void stats_enter(Ctx&, uint32_t) {}
 void stats_state_loaded() {}
 
-// The light guns' force feedback (GUN OUTPUTS) is the game's own program's
-// server: none here
-void gun_outputs_frame() {}
-void gun_outputs_state_loaded() {}
+// The light guns' force feedback (GUN OUTPUTS): the server is the engine's
+// (version 4 of its game API), given the players at each of the game's
+// frames, on the game's thread, as the game's own program reads them
+// (gun_players.cpp), while the game runs (live_game.cpp says where to:
+// game::gun_outputs_to)
+namespace {
+std::atomic<const NicoHost*> g_outputs_host{nullptr};
+std::atomic<bool> g_jumped{false};   // a state was put back since the last frame
+}   // namespace
+
+namespace game {
+void gun_outputs_to(const NicoHost* host) {
+    g_jumped = false;
+    g_outputs_host = host;
+}
+}   // namespace game
+
+void gun_outputs_frame() {
+    const NicoHost* host = g_outputs_host;
+    if (!host || !host->gun_outputs) return;
+    const GunPlayers g = gun_players();
+    NicoGunOutputs now{};
+    for (int p = 0; p < 2; p++) {
+        now.status[p] = g.status[p], now.lives[p] = g.lives[p], now.shots[p] = g.shots[p];
+        now.lamp[p] = g.lamp[p] ? 1 : 0;
+    }
+    now.jumped = g_jumped.exchange(false) ? 1 : 0;
+    host->gun_outputs(host->self, &now);
+}
+void gun_outputs_state_loaded() { g_jumped = true; }
 
 // The survival mode and the shuffled encounters are the PC edition's, picked
 // in its menu: here the game is the cabinet's. Neither is ever on, no arena

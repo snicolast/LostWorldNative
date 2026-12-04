@@ -6,8 +6,11 @@
 # The version of the engine's game API this side keeps (NICO_GAME_API_VERSION
 # in the engine's api/nico_game_api.h): the engine warns when it asks for a
 # newer one. From 2 on, the game gives its table (live_game.cpp,
-# nico_game_entry) and the engine's host calls it; 3 adds the weather
-set(NICO_GAME_API 3)
+# nico_game_entry) and the engine's host calls it; 3 adds the weather; 4 the
+# light guns' force feedback (live_host.cpp gives the players at each frame);
+# 5 the style a pad's buttons are named in (nothing for this side to give: it
+# has no menu of its own inside the engine)
+set(NICO_GAME_API 5)
 set(NICO_GAME_ID lw)
 set(NICO_GAME_BOARD model3)
 
@@ -31,6 +34,7 @@ set(NICO_GAME_LIVE_SOURCES
     runtime/scsi53c810.cpp
     runtime/game_flow.cpp
     runtime/game_modes.cpp
+    runtime/gun_players.cpp
     audio/audio_out.cpp
     audio/audio_stream.cpp
     audio/scsp.cpp
