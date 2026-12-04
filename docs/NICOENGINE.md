@@ -7,27 +7,31 @@ recompilations share. This game meets it twice:
   NicoEngine's `render/` into `LostWorld.exe`, from that repository at one
   fixed commit: see "The renderer is the engine's" below.
 - **The engine runs the game** inside its own program, with its editor and
-  options: it compiles the game's scene builder, its emulator and its sound
-  from a checkout of this repository, with the game's own recompiled program
-  (`build/gen`, made from your ROM by this game's build). Nothing the engine
-  does there changes how the game plays by itself.
+  options, from a module this game's build makes: `build/nico_lw.dll`, with
+  the game's scene builder, its emulator and its sound, the engine's Model 3
+  adapter and the game's own recompiled program (`build/gen`, made from your
+  ROM by this game's build). The engine opens this folder as a project and
+  loads that library: see "The game as the engine's module" below. Nothing
+  the engine does there changes how the game plays by itself.
 
 The engine asks every game for the same things, through its **game API**
 (the engine's `docs/GAME_API.md` and `api/nico_game_api.h`). This file says
 what this game gives, where it is, and what in the game must not be deleted
 or renamed although the game itself may not use it.
 
-**API version kept: 5** (`src/engine/nico_game.cmake`, `NICO_GAME_API`).
+**API version kept: 6** (`src/engine/nico_game.cmake`, `NICO_GAME_API`).
 
 ## The game's side: `src/engine/`
 
-Compiled by the engine only; the game's `CMakeLists.txt` never lists it.
+Compiled into the game's module for the engine (`nico_lw`, below) and by
+an engine that still compiles the game into itself; `LostWorld.exe` never
+has it.
 
 | File | What it is |
 | --- | --- |
-| `nico_game.cmake` | What the engine compiles of the game: the API version, the game's id, the adapter's own files, the emulator's files, the 68000 core, the control modules. The engine's `CMakeLists.txt` reads it. |
+| `nico_game.cmake` | What goes into the engine's side of the game: the API version, the game's id, the adapter's own files, the emulator's files, the 68000 core, the control modules. The engine's `cmake/nico_game_module.cmake` reads it for the module (and the engine's `CMakeLists.txt`, where it compiles the game in). |
 | `game_scene.h` | The game as the engine's Model 3 adapter sees it: identity, the builder's setup (HUD marks, no cinematic bars), the HUD's sides and bands in a wide picture, the procedural skies, the texture pack. |
-| `live_game.h`, `live_game.cpp` | The game running in the engine. `live_game.cpp` gives the game's table (`nico_game_entry`, plain C): starting the boards with the same steps as `app.cpp` (`src/runtime/cabinet.h`) for the cabinet's game, holding it, its controls, its settings, stopping it. `live_game.h` has what is still C++: the board's moments around each frame's build, the skies, the objects, the report. |
+| `live_game.h`, `live_game.cpp` | The game running in the engine. `live_game.cpp` gives the game's table (`nico_game_entry`, plain C, the module's one export): starting the boards with the same steps as `app.cpp` (`src/runtime/cabinet.h`) for the cabinet's game, holding it, its controls, its settings, stopping it, and its frames, made by the engine's adapter (`new_source`, `new_live_frames`: the engine's `model3/model3_tables.h`). `live_game.h` has what is still C++: the board's moments around each frame's build, the skies, the objects, the report. |
 | `live_host.cpp` | What the emulator asks of whoever hosts it, stood in for: the PC edition's modes (survival, shuffled encounters, records, boss maker) are never on inside the engine. |
 
 Inside the engine the game is the cabinet's: a coin and START, attract mode,
@@ -54,10 +58,32 @@ EEPROM (kept apart from the game's own).
 | 14 | Gun outputs | The table's `gun_outputs_game` (`lostwsga`, the ROM set's name the programs know) and `gun_outputs_have` (`NICO_OUTPUTS_SHOTS`: the recoil follows the shots the game counts); at each of the game's frames `live_host.cpp` gives the engine's server the players, read from the RAM as the game's own program reads them (`src/runtime/gun_players.cpp`), and a state put back as `jumped` |
 | 15 | Pad style | Nothing to give: the game has no menu of its own inside the engine |
 
-From version 2 the engine's host calls the game's table. What the Model 3
-adapter reads around each frame (`live_before_build`, `live_builder`,
-`live_after_build`, `live_skies`, `live_objects`, `live_report`) is still
-C++, until the API has a part for the board.
+From version 2 the engine's host calls the game's table; from version 6
+the frames of pieces 2, 3, 5 and 6 go through it too (`new_source`,
+`new_live_frames`, made by the engine's Model 3 adapter in the module).
+What the Model 3 adapter reads around each frame (`live_before_build`,
+`live_builder`, `live_after_build`, `live_skies`, `live_objects`,
+`live_report`) is still C++, compiled with it into the module, until the
+API has a part for the board.
+
+## The game as the engine's module: `nico_lw`
+
+The end of `CMakeLists.txt` makes `build/nico_lw.dll` with the engine's
+`cmake/nico_game_module.cmake`, taken from the NicoEngine commit this game
+pins, as the renderer is: this folder's `src/engine/`, the scene builder and
+2D compiled as the adapter reads them (`NICO_IN_ENGINE`), the emulator and
+the sound as `nico_game.cmake` lists them, the engine's Model 3 adapter and
+the game API's frames. The recompiled program and the 68000
+(`lw_program`, `lw_musashi`) are the same objects `LostWorld.exe` links, so
+they are compiled once. Without the program (no ROM: the automatic builds)
+there is no module.
+
+The library exports `nico_game_entry` alone and speaks to the engine
+through the API's plain C tables, so the engine and the game may be built
+with different compilers. It opens no device: the engine gives it the
+controls. `nicoengine.toml` at the top of this folder says where it is, for
+the engine (not `hub.toml`, whose keys NicoLauncher checks). The engine
+refuses a module of an API version it does not read, with the reason.
 
 ## Do not delete or rename
 
