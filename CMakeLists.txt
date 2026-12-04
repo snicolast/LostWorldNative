@@ -222,9 +222,9 @@ add_executable(LostWorld WIN32
     src/runtime/weather.cpp
     src/runtime/stats.cpp
     src/runtime/achievements_csv.cpp
-    src/runtime/game_outputs.cpp
     src/runtime/gun_outputs.cpp
     src/runtime/gun_players.cpp
+    ${NICO_ENGINE_DIR}/modules/light_gun_outputs.cpp   # GUN OUTPUTS' server, the engine's (gun_outputs.cpp)
     src/ui/gdi_text.cpp
     src/ui/survival_ui.cpp
     src/ui/achievement_toast.cpp
@@ -283,11 +283,13 @@ option(GAME_IN_SOURCE_DIR "Link LostWorld.exe into the project's folder instead 
 if(GAME_IN_SOURCE_DIR)
     set_target_properties(LostWorld PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})
 endif()
-# (the renderer's headers are asked for as <render/...>, and its own code asks NicoEngine's frame/ for a few)
+# (the renderer's headers are asked for as <render/...>, and its own code asks NicoEngine's frame/ for a few;
+# the light guns' outputs are its modules/)
 target_include_directories(LostWorld PRIVATE
     ${SHADER_OUT}
     ${NICO_ENGINE_DIR}
     ${NICO_ENGINE_DIR}/frame
+    ${NICO_ENGINE_DIR}/modules
     src/runtime
     src/video
     ${GEN_DIR}
@@ -316,7 +318,7 @@ target_include_directories(LostWorld PRIVATE ${ICONS_DIR})
 # volk loads vulkan-1.dll at runtime: the SDK is not needed
 target_compile_definitions(LostWorld PRIVATE VK_NO_PROTOTYPES VK_USE_PLATFORM_WIN32_KHR)
 target_link_libraries(LostWorld PRIVATE SDL3::SDL3-static winmm ole32 oleaut32 windowscodecs mfplat mfuuid gdi32 dwmapi comdlg32 shell32 hid
-    ws2_32   # GUN OUTPUTS' server (src/runtime/game_outputs.cpp)
+    ws2_32   # GUN OUTPUTS' server (NicoEngine's modules/light_gun_outputs.cpp)
     ${DLSS_LIB})
 
 if(MSVC)
@@ -369,15 +371,10 @@ if(LW_TESTS)
     add_executable(disk_writer_test tests/disk_writer_test.cpp src/runtime/disk_writer.cpp)
     add_executable(settings_ini_test tests/settings_ini_test.cpp src/ui/frontend_settings.cpp src/ui/frontend_table.cpp)
     add_executable(display_clock_test tests/display_clock_test.cpp src/runtime/display_clock.cpp)
-    # GUN OUTPUTS: recoil and hits from the game's values, and the MAME network outputs' server (no ROM)
-    add_executable(gun_outputs_test tests/gun_outputs_test.cpp src/runtime/game_outputs.cpp)
-    if(WIN32)
-        target_link_libraries(gun_outputs_test PRIVATE ws2_32)
-    endif()
     foreach(t tilegen_test fnv_test options_test audio_stream_test rom_zip_test encounter_script_test
               scsp_state_test weather_sound_test sky_procedural_test r3d_state_test worker_test settings_bridge_test
               pack2d_test menu_music_test achievements_csv_test disk_writer_test settings_ini_test
-              display_clock_test gun_outputs_test)
+              display_clock_test)
         # (NicoEngine: the renderer's headers, <render/...>, which ask its frame/ for a few)
         target_include_directories(${t} PRIVATE src/video src/common src/runtime src/audio src/ui ${MINIZ_DIR} ${NICO_ENGINE_DIR} ${NICO_ENGINE_DIR}/frame)
         if(MSVC)
@@ -403,7 +400,6 @@ if(LW_TESTS)
     add_test(NAME disk_writer COMMAND disk_writer_test)
     add_test(NAME settings_ini COMMAND settings_ini_test)
     add_test(NAME display_clock COMMAND display_clock_test)
-    add_test(NAME gun_outputs COMMAND gun_outputs_test)
     # 3.10: the version the tools need, so an older Python in PATH is skipped (Star Wars Trilogy issue #51)
     find_package(Python3 3.10 COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)

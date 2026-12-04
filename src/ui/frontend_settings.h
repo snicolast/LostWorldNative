@@ -69,7 +69,7 @@ struct FrontendSettings {
     int run_weather = 0;    // RANDOM SPAWNS and survival: the WEATHER last picked before a run (frontend.cpp)
     std::string gun_p1, gun_p2; // the guns picked in GUN TEST: device paths ("" = the first and second to fire)
     // GUN OUTPUTS: the recoil and the rest for the light guns' force-feedback programs
-    // (TCP 8000, runtime/game_outputs.h)
+    // (TCP 8000, runtime/gun_outputs.h)
     bool gun_outputs = false;
     // EXPERIENCE (the file's first section only): 0 PC EDITION, 1 ARCADE ORIGINAL (no main
     // menu: the attract, coins and START, the original look; Esc pauses). Each experience
