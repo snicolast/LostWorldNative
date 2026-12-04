@@ -31,6 +31,7 @@
 #include "inputs.h"
 #include "game_ram.h"
 #include "game_scene.h"   // (its name, its id, its repository and program)
+#include "gun_outputs.h"  // (GUN_OUTPUTS_GAME)
 #include "nico_game_api.h"
 #include "ppc_rt.h"
 #include "r3d_scene.h"
@@ -174,7 +175,9 @@ bool start_game(const std::string& data_dir, const std::string& save_dir, std::s
 
 int start(const NicoHost* host, char* error, size_t error_size) {
     std::string why;
+    gun_outputs_to(host);   // (before the game's thread gives its first frame)
     if (!host || !start_game(host->data_dir ? host->data_dir : "", host->save_dir ? host->save_dir : "", why)) {
+        gun_outputs_to(nullptr);
         if (error && error_size) snprintf(error, error_size, "%s", host ? why.c_str() : "no host");
         return 0;
     }
@@ -193,6 +196,7 @@ void stop() {
     // (the game's thread cannot be unwound: it parks itself at its next frame)
     g_quit = true;
     for (int i = 0; i < 100 && !g_parked; i++) Sleep(10);
+    gun_outputs_to(nullptr);
     g_host = nullptr;
     g_audio.stop();
     disk_flush();   // the cabinet's memory, if the game wrote to it
@@ -202,8 +206,8 @@ void stop() {
 // ---- Controls ----
 // The cabinet's controls, as the engine's light gun module gives them (the
 // engine's modules/light_guns.h has what does what), and a long jolt for the
-// pads of a player who loses a life, as in the game's own window (each shot
-// and each reload are the module's own)
+// pads of a player who loses a life, as strong and as long as in the game's
+// own window (its app_input.cpp; each shot and each reload are the module's own)
 void controls(const NicoControls* now) {
     Inputs& in = g_inputs;
     for (int p = 0; p < 2; p++) {
@@ -218,7 +222,7 @@ void controls(const NicoControls* now) {
     join_update();                 // (a credit and then START, each held for a moment)
     for (int p = 0; p < 2; p++) {
         const uint32_t lives = rd32(LIVES[p]);
-        if (in.p[p].playing && lives < g_lives_was[p] && g_host && g_host->rumble) g_host->rumble(g_host->self, p, 0.9f, 0.7f, 0.32f);
+        if (in.p[p].playing && lives < g_lives_was[p] && g_host && g_host->rumble) g_host->rumble(g_host->self, p, 1.0f, 0.9f, 0.38f);
         g_lives_was[p] = lives;
     }
 }
@@ -253,6 +257,7 @@ const NicoGame TABLE = {
     nullptr,                      // (its art packs are read by the engine's adapter, as the board's)
     nullptr,                      // (no weather of its own asked for: the cabinet's game has none)
     weather_heard,
+    GUN_OUTPUTS_GAME, NICO_OUTPUTS_SHOTS,   // the light guns' force feedback (live_host.cpp): the shots the game counts
 };
 
 }   // namespace

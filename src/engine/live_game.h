@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "nico_game_api.h"
 #include "source.h"
 
 class R3DSceneBuilder;   // src/video/r3d_scene.h
@@ -40,5 +41,10 @@ bool live_skies();
 // knows). `find`: words to look for in the game's RAM (Sega Rally 2's)
 std::vector<nico::WorldObject> live_objects();
 std::string live_report(const std::vector<uint32_t>& find);
+
+// Where the light guns' force feedback goes at each of the game's frames
+// (live_host.cpp): the engine's host while the game runs, nullptr when it
+// stops (none: nowhere)
+void gun_outputs_to(const NicoHost* host);
 
 }   // namespace game

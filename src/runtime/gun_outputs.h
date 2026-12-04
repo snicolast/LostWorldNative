@@ -1,9 +1,9 @@
 // GUN OUTPUTS in this game: the players' shots, hits, lives and start lamps
-// read from the game (gun_outputs.cpp) for game_outputs.h's server, the
+// read from the game (gun_players.cpp) for game_outputs.h's server, the
 // recoil and rumble of the light guns' force-feedback programs. The server is
 // polled from the game's frames and, while the game stands still behind a
-// menu, from the window; a mutex keeps the two apart. NicoEngine has none
-// (src/engine/live_host.cpp stands in for the game thread's part).
+// menu, from the window; a mutex keeps the two apart. Inside NicoEngine the
+// server is the engine's: src/engine/live_host.cpp gives it the players.
 #pragma once
 #include <string>
 
@@ -32,3 +32,12 @@ void gun_outputs_end();
 // The game thread: every vblank, and a game state put back (no shot or hit from the jump)
 void gun_outputs_frame();
 void gun_outputs_state_loaded();
+
+// The players at this frame, from the game's RAM (game_ram.md), on the game
+// thread: `status` 1 playing, 2 on the CONTINUE screen, 0 out (the attract
+// too); `shots` the game's count of each player's shots; `lamp` START's
+struct GunPlayers {
+    int status[2] = {0, 0}, lives[2] = {0, 0}, shots[2] = {0, 0};
+    bool lamp[2] = {false, false};
+};
+GunPlayers gun_players();
