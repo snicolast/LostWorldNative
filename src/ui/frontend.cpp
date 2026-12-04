@@ -21,6 +21,8 @@
 #include "../common/clock.h"
 #include "../common/game_hz.h"
 #include <render/image_io.h>
+#include "controls.h"    // NicoEngine's pads (its frame/)
+#include "pad_icons.h"   // and their buttons' pictures (its input/)
 
 // ---- The settings: the table is in frontend_table.cpp, the file in frontend_settings.cpp ----
 
@@ -115,14 +117,36 @@ void Frontend::shutdown() {
     gdi_ = nullptr;
 }
 
+namespace {
+// A button of the key help, named as on an Xbox pad: the pad's input in that place (-1: none)
+int pad_input(const std::wstring& button) {
+    static const struct { const wchar_t* name; int input; } BUTTONS[] = {
+        {L"A", nico::Pad::South}, {L"B", nico::Pad::East}, {L"X", nico::Pad::West}, {L"Y", nico::Pad::North},
+        {L"LB", nico::Pad::LeftShoulder}, {L"RB", nico::Pad::RightShoulder}, {L"LT", nico::Pad::LeftTrigger},
+        {L"RT", nico::Pad::RightTrigger}, {L"LS", nico::Pad::LeftStick}, {L"RS", nico::Pad::RightStick},
+        {L"VIEW", nico::Pad::Back}, {L"MENU", nico::Pad::Start}};
+    for (const auto& b : BUTTONS)
+        if (button == b.name) return b.input;
+    return -1;
+}
+}  // namespace
+
 const Frontend::Picture& Frontend::pad_icon(const std::wstring& button) {
-    auto it = pad_icons_.find(button);
+    const nico::PadStyle style = nico::pad_style();
+    const std::wstring key = button + (style == nico::PadStyle::PlayStation ? L" ps" : L"");
+    auto it = pad_icons_.find(key);
     if (it != pad_icons_.end()) return it->second;
-    std::wstring name = button;
-    for (wchar_t& c : name) c = towlower(c);
-    Picture& p = pad_icons_[button];
-    load_image(L"res/pad/" + name + L".png", p.px, p.w, p.h);
+    Picture& p = pad_icons_[key];
+    const nico::PadIcon icon = nico::pad_icon(pad_input(button), style);
+    if (!icon.png || !image_decode_bgra(icon.png, icon.size, p.w, p.h, p.px)) p = Picture{};
     return p;
+}
+
+std::wstring Frontend::pad_name(const std::wstring& button) {
+    const int input = pad_input(button);
+    if (input < 0) return button;
+    const std::string name = nico::pad_input_name(input);
+    return std::wstring(name.begin(), name.end());
 }
 
 // ---- Menu contents and navigation ----
@@ -359,7 +383,9 @@ std::vector<Frontend::Item> Frontend::items() const {
         return list;
     }
     case Screen::Options: {
-        std::vector<Item> list = {{TABS, L"", L"", pad_prompts ? L"LB / RB change the section" : L"Q / E or Tab change the section, or click one"}};
+        std::vector<Item> list = {{TABS, L"", L"",
+                                   pad_prompts ? pad_name(L"LB") + L" / " + pad_name(L"RB") + L" change the section"
+                                               : L"Q / E or Tab change the section, or click one"}};
         for (const Item& it : option_items(settings))   // the tab's options, in the table's order
             if (setting_of(it.id)->tab == tab_) list.push_back(it);
         list.push_back(

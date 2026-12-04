@@ -10,7 +10,7 @@
 namespace {
 // Only in the file's first section: they belong to the whole game, not to an experience
 bool whole_game_key(const char* key) {
-    static const char* const KEYS[] = {"experience", "gun_p1", "gun_p2", "gun_outputs", "splash_screens", "run_weather"};
+    static const char* const KEYS[] = {"experience", "gun_p1", "gun_p2", "gun_outputs", "gun_border", "splash_screens", "run_weather"};
     for (const char* k : KEYS)
         if (strcmp(k, key) == 0) return true;
     return false;

@@ -47,7 +47,7 @@ EEPROM (kept apart from the game's own).
 | 7 | Packs and skies | `src/video/texture_pack.*`, `text_hd.*`, `pack2d.*`, `sky_pack.*` with `set_procedural`, `sky_procedural.*`, read from the folder the engine gives |
 | 8 | Life | The table's `start`, `hold`, `shown`, `stop` (`live_game.cpp`) |
 | 9 | Runtime hooks | `live_host.cpp`: 12 stand-ins, and the gun outputs' two (piece 14) |
-| 10 | Controls | The engine's light gun module (`NICO_MODULE_GUN`, its `modules/light_guns.h`), run by the engine: the table's `controls` gives each gun's aim, trigger and reload and the cabinet's buttons to the game's `Inputs`, and asks the engine for a long rumble when a player loses a life (as strong and as long as the game's own window's); `gun_needs` tells the module who plays, how far the guns reach and the enemies' boxes for the aim assist. The engine draws the guns' sights (the game's own crosshair is its window's) |
+| 10 | Controls | The engine's light gun module (`NICO_MODULE_GUN`, its `modules/light_guns.h`), run by the engine: the table's `controls` gives each gun's aim, trigger and reload and the cabinet's buttons to the game's `Inputs`, and asks the engine for a long rumble when a player loses a life (as strong and as long as the game's own window's); `gun_needs` tells the module who plays, how far the guns reach and the enemies' boxes for the aim assist. The engine draws the guns' sights (the game's own crosshair is its window's), and the module's White border the frame Sinden guns look for (the window's WHITE BORDER: the same presenter call) |
 | 11 | Settings | The table's `setting_count`, `setting`, `set`: sound, sky and weather sound. The gun module's pages and a pad's vibration are the engine's |
 | 12 | Recompiled program | `build/gen` with `files.cmake` and `fns.h`, `src/runtime/ppc_rt.h` |
 | 13 | Weather | The table's `weather_heard`: the engine's rain and lightning play the PC edition's rain loop and thunder (`src/audio/weather_sound.*`, `res/sound/`), as loud as the setting Weather sound. No `weather` of its own: the cabinet's game has none |
@@ -181,10 +181,11 @@ Some rules are the game's and both hosts use them, so they cannot drift
 apart: `enemy_box` (`runtime.h`, the aim assist's boxes),
 `select_dot_on_screen` (`inputs.h`, the stage select screen's gun) and the
 cabinet's start (`cabinet.h`: the ROM from a data folder, the game's memory
-and EEPROM, the clock, the sound and the game's thread). Others are still
-written twice and are worth watching when they change: `frame_prep.cpp`'s
-`hud_band` and `game_scene.h`'s `bands`; the game's `gamepad.cpp` and the
-engine's light gun module.
+and EEPROM, the clock, the sound and the game's thread). The game's window
+reads its controls with the engine's own code, the light gun module and the
+pads and mice under it (`app_input.cpp`), so the guns cannot drift apart
+either. Others are still written twice and are worth watching when they
+change: `frame_prep.cpp`'s `hud_band` and `game_scene.h`'s `bands`.
 
 ## The same picture in both: `tools/compare_with_engine.py`
 

@@ -250,6 +250,7 @@ void Frontend::draw_drop() {
     }
     if (drop_top_ > 0) triangle(cx, top + head - U(18), U(18), -2, GOLD_BOTTOM, 1);
     if (drop_top_ + shown < n) triangle(cx, top + head + shown * row + U(12), U(18), 2, GOLD_BOTTOM, 1);
-    const wchar_t* about = pad_prompts ? L"A: use it at once.  B: close" : L"Enter: use it at once.  Esc: close";
+    const std::wstring about = pad_prompts ? pad_name(L"A") + L": use it at once.  " + pad_name(L"B") + L": close"
+                                           : L"Enter: use it at once.  Esc: close";
     text(ITEM, U(22), about, cx, bottom - U(46), 1, {HINT, HINT});
 }

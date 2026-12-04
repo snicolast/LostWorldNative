@@ -98,7 +98,7 @@ public:
     void open_boss_list(bool over_game);
 
     // GUN TEST (Controls): every mouse and light gun Windows lists, kept up to
-    // date by the window while the screen is open (runtime/raw_mice.h)
+    // date by the window while the screen is open (runtime/app_input.h, Controls::devices)
     struct GunView {
         std::string path;      // what settings.ini keeps
         std::wstring name;
@@ -139,7 +139,7 @@ private:
         OPT_SAT, OPT_GAMMA, OPT_MOTION, OPT_PAD_SPEED, OPT_GYRO, OPT_GYRO_SPEED, OPT_VIBRATION, OPT_ASSIST, OPT_TORCH, OPT_RT, OPT_CROSS_HIDE, OPT_FREE_PLAY,
         OPT_SCALE, OPT_MAX_FPS, OPT_BGFPS, OPT_VSYNC,
         OPT_CROSS_STYLE, OPT_CROSS_P1, OPT_CROSS_P2, OPT_MUSIC, OPT_ASPECT, OPT_GUN_TEST, OPT_WEATHER_SOUND,
-        OPT_MSAA, OPT_ANISO, OPT_FILTER_2D, OPT_RESOLUTION, OPT_TRIGGERS, OPT_EXPERIENCE, OPT_GUN_OUTPUTS, OPT_GI,
+        OPT_MSAA, OPT_ANISO, OPT_FILTER_2D, OPT_RESOLUTION, OPT_TRIGGERS, OPT_EXPERIENCE, OPT_GUN_OUTPUTS, OPT_GI, OPT_PROMPTS, OPT_GUN_BORDER,
         PAUSE_CREDIT, PAUSE_RESTORE, PC_EDITION,   // ARCADE ORIGINAL's pause
         NO_ROW,   // a setting only kept in the file
     };
@@ -335,10 +335,15 @@ private:
     struct Picture { std::vector<uint32_t> px; int w = 0, h = 0; };
     void picture(const Picture& p, int x0, int y0, int x1, int y1);   // scaled to fill the box, cropped
     void sprite(const Picture& p, int x0, int y0, int w, int h);      // scaled to w x h, its own transparency kept
-    // The gamepad's buttons in the key help (res/pad/<button>.png, CC0); w = 0:
-    // none, the drawn disc or pill instead
+    // The gamepad's buttons in the key help, named as an Xbox pad has the
+    // button in that place ("A", "LB", "LS"), drawn as the pads in hand have
+    // them (NicoEngine's pictures, its input/pad_icons.h, in its pad_style():
+    // cross, L1, L3 on a PlayStation pad); w = 0: none, the drawn disc or pill
+    // instead
     std::map<std::wstring, Picture> pad_icons_;
     const Picture& pad_icon(const std::wstring& button);
+    // Such a button's name as the pads in hand have it ("A" / "Cross", "LB" / "L1")
+    static std::wstring pad_name(const std::wstring& button);
     // The achievements' badges on the records page (res/achievements): lit, locked
     Picture badges_[2];
     bool badges_loaded_[2] = {};

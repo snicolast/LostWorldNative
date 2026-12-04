@@ -1,6 +1,9 @@
-// The window's controls (app.cpp): keyboard, mice and light guns
-// (raw_mice.h), gamepads (gamepad.h), all turned into the cabinet's inputs
-// (inputs.h). Polled on the window thread, once per picture.
+// The window's controls (app.cpp): the keyboard, the mice and light guns,
+// the gamepads, all turned into the cabinet's inputs (inputs.h) by
+// NicoEngine's light gun module (its modules/light_guns.h, the same one the
+// engine plays the game with), which reads the mice through the engine's raw
+// input (its input/raw_mice.h) and the pads through its SDL3 devices (its
+// input/sdl_devices.h). Polled on the window thread, once per picture.
 #pragma once
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -11,58 +14,112 @@
 #include <windows.h>
 
 #include <cstdint>
+#include <string>
+#include <vector>
 
-#include "gamepad.h"
+#include "light_guns.h"
+#include "raw_mice.h"
+#include "sdl_devices.h"
 
 struct Options;
 struct PlayerAim;
 
+// What the pads send to the menus (any pad)
+enum class PadKey { Up, Down, Left, Right, Accept, Back, TabPrev, TabNext, Reset, Start };
+
 struct Controls {
     bool menu_open = false;       // a menu has the controls
     bool block_buttons = false;   // after a menu closes: buttons ignored until released
-    Gamepads pads;
-    GamepadSettings pad_settings;
+
+    // Started once the window is there (the mice are read through it). `raw_input`:
+    // Xbox pads through SDL's raw input, which drives the motors in their triggers
+    // (--no-trigger-rumble: XInput, which cannot)
+    void init(HWND hwnd, bool raw_input);
+    void shutdown();
+    // WM_INPUT, for the mice read one by one
+    void raw_input(HRAWINPUT input) { mice_.on_input(input); }
+
+    // Settings > Controls: the pads' sight speed, gyroscope, vibration (0..3, the
+    // triggers' own motors as a percentage of it) and aim assist (0..3)
+    void set_pads(int stick_speed, bool gyro, int gyro_speed, int vibration, int trigger_rumble, int assist);
+    // Settings > Controls > Button prompts (0 Auto, 1 Xbox, 2 PlayStation): how
+    // the menus show a pad's buttons, NicoEngine's pad_style() (its
+    // frame/settings.h). Auto: as the pad last pressed has them
+    void set_prompts(int choice) { prompts_ = choice; }
+    // A second mouse as player 2's gun (--one-mouse: not), and the guns picked
+    // in GUN TEST (device paths, "" none): such a gun is its player's from the
+    // moment Windows lists it, without a shot
+    void set_guns(bool several_mice, const std::string& gun_p1, const std::string& gun_p2);
 
     // The gun covers the whole 3D view, also the side bands of a wide one: how
     // far it reaches beyond the 4:3 screen (each new picture, as the window may
     // change)
     void update_aim_reach(HWND hwnd, const Options& opt);
-    // Keyboard and mouse (only while the window is active):
-    //   5 = coin, 1 = start, mouse = gun (left button fires, right or middle reloads),
-    //   6 / 2 = player 2's coin and start, F2 = test, F3 = service.
-    // With FREE PLAY the game itself needs no credit (g_free_play)
-    // (C toggles opt.show_crosshair)
-    void poll_keyboard_mouse(HWND hwnd, Options& opt);
-    // Gamepads (gamepad.h), after the keyboard and mouse: their buttons are added
-    // to those of the player pad_player() gives them. The first pad shares player
-    // 1 with the mouse, and whichever moved last aims. START joins the game, takes
-    // player 1's sight from the mouse or, pressed by the pad that plays, pauses
-    // it; BACK pauses. Returns true when a pad asks for the pause menu.
-    bool poll_gamepads(HWND hwnd);
+    // Everything, once per picture:
+    //   5 = coin, 1 = start, mouse = gun (left button fires, right or middle
+    //   reloads), 6 / 2 = player 2's coin and start, F2 = test, F3 = service.
+    //   A second mouse (or a light gun seen as one) is player 2's gun once it
+    //   fires during a game. The first pad shares player 1's gun with the
+    //   mouse (whichever moved last aims), the others are player 2's; START
+    //   joins the game, hands player 1's sight from the mouse to the pad or,
+    //   pressed with the sight in hand by a player who plays, pauses; BACK
+    //   pauses. C toggles opt.show_crosshair.
+    // Returns true when a pad asks for the pause menu
+    bool poll(HWND hwnd, Options& opt);
+    // The menus' keys from the pads since the last call (while a menu has the controls)
+    std::vector<PadKey> take_keys();
+    // A pad's fire held (the survival mode's start and results screens)
+    bool pad_fires() const;
+    // The pads plugged in, by name, and whether one has a gyroscope; true once
+    // after a pad came or went
+    bool pads_changed(std::wstring& names, bool& gyro);
     // Settings > Controls > Hide idle crosshair: a gun that has not moved (more
     // than a hand's tremble, 1% of the screen) nor fired for that many seconds
     // loses its crosshair until it does. A player who joined by mistake (a light
     // gun's start button) leaves no crosshair standing still on the screen
     bool crosshair_idle(int p, const PlayerAim& aim, const Options& opt);
 
+    // GUN TEST: every mouse Windows lists and what it is doing
+    struct Device {
+        std::string path;        // the device's path (lower case): what settings.ini keeps
+        std::wstring name;       // its product name, or its vendor and product ids
+        bool absolute = false;   // reports positions over the screen (light guns, tablets)
+        bool has_pos = false;
+        POINT pos{};             // client pixels
+        bool trigger = false, reload = false;
+        unsigned presses = 0;    // left button presses so far
+        bool heard = false;      // it has reported something
+        bool active = false;     // in the last second
+        int player = -1;         // whose gun it is now (0, 1; -1 none)
+    };
+    std::vector<Device> devices();
+
 private:
-    int p1_pad = -1;            // the gamepad aiming for player 1; -1: the mouse (whichever moved last)
-    bool p2_pad = false;        // a gamepad is player 2's (poll_gamepads)
-    // While player 2 has a gun of its own (a second mouse, raw_mice.h): the
-    // gamepad aiming for player 2 instead, -1: the gun. A pad of player 2's takes
-    // the sight only when it aims and the gun has been still for a moment, so a
-    // pad that is never touched (a Wii remote that SDL also opens as a gamepad)
-    // does not hold player 2's sight where it is
-    int p2_pad_aims = -1;
-    double p2_gun_moved = -100; // now_seconds() when player 2's gun last moved
-    POINT last_cursor{-100000, -100000}, p2_gun_last{-100000, -100000};
+    nico::SdlDevices pads_;
+    nico::RawMice mice_;
+    nico::gun::Shooters guns_;
+    HWND hwnd_ = nullptr;
+    int vibration_ = 2, trigger_rumble_ = 100;
+    std::wstring pad_names_;
+    bool pad_gyro_ = false, names_told_ = false;
+    std::vector<PadKey> keys_;
+    struct MenuPad {
+        int dir = -1;
+        double next_repeat = 0;
+        bool pulled[2] = {false, false};   // its triggers, at the last poll
+    } menu_pad_[nico::Devices::PADS];
+    bool p1_pad_aims_ = false;   // at the last poll, a pad had player 1's sight (not the mouse)
+    int prompts_ = 0, last_pad_ = -1;   // set_prompts, and the pad last pressed
     bool c_was_down = false;
     float at_x[2] = {-9, -9}, at_y[2] = {-9, -9};   // crosshair_idle
     double used_at[2] = {};
-    bool blocked[Gamepads::MAX] = {}, fire_was[Gamepads::MAX] = {}, reload_was[Gamepads::MAX] = {};   // poll_gamepads
     uint32_t lives_was[2] = {};
 
-    // Window pixels -> fraction of the 4:3 game screen (accounting for the black
-    // bars; beyond 0..1 in the side bands of a wider 3D view)
-    void aim_at(int player, HWND hwnd, POINT pt, const Options& opt);
+    // Window pixels as the gun points: a fraction of the 4:3 game screen
+    // (accounting for the black bars; beyond 0..1 in the side bands of a
+    // wider 3D view)
+    void to_screen(float px, float py, const Options& opt, float out[2]) const;
+    std::vector<nico::Mouse> mice_now(const Options& opt);
+    void menu_keys(bool focused);
+    void rumble(int pad, float low, float high, int ms, float left, float right, int trigger_ms);
 };

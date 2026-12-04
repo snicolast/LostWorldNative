@@ -33,14 +33,12 @@
 #include "debug_snapshot.h"
 #include "display_clock.h"
 #include "game_ram.h"
-#include "gamepad.h"
 #include "gun_outputs.h"
 #include "inputs.h"
 #include "options.h"
 #include "look.h"
 #include "pacing_log.h"
 #include "ppc_rt.h"
-#include "raw_mice.h"
 #include "rom_zip.h"
 #include "settings_bridge.h"
 #include "runtime.h"
@@ -423,8 +421,10 @@ bool App::init(bool aa_auto) {
     }
     printf("GPU: %s\n", presenter.device_name().c_str());
     if (aa_auto) g_opt.dlss = screen_height(presenter.hwnd()) > 1440 ? 1 : 0;   // DLSS QUALITY above 1440p
-    g_controls.pads.trigger_rumble = g_opt.trigger_rumble;
-    g_controls.pads.init();
+    // the pads, and the mice read one by one (a second mouse can be player 2's gun)
+    g_controls.init(presenter.hwnd(), g_opt.trigger_rumble);
+    g_controls.set_guns(g_opt.several_mice, ini.gun_p1, ini.gun_p2);   // the guns picked in GUN TEST
+    presenter.raw_input = [](HRAWINPUT input) { g_controls.raw_input(input); };
     cabinet_clock(!getenv("LW_FAST"));   // (LW_FAST, a debugging aid: a window at full speed)
     DWORD replay_attr = g_opt.replay.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesA(g_opt.replay.c_str());
     if (replay_attr != INVALID_FILE_ATTRIBUTES && (replay_attr & FILE_ATTRIBUTE_DIRECTORY)) {
@@ -536,9 +536,6 @@ bool App::init(bool aa_auto) {
     load_crosshairs(renderer);
     prep.builder.set_vrom(g_vrom.data(), g_vrom.size());
     last_title = now_seconds();
-    raw_mice::init(presenter.hwnd());   // a second mouse can be player 2's gun
-    if (g_opt.several_mice) raw_mice::set_saved(ini.gun_p1, ini.gun_p2);   // the guns picked in GUN TEST
-    presenter.raw_input = raw_mice::on_input;
     if (g_opt.menu) {
         if (!frontend.init("third_party/fonts")) printf("[menu] fonts missing: using the Windows ones\n");
         if (!ui.init(presenter)) g_opt.menu = false;
@@ -754,7 +751,7 @@ void App::update_survival() {
         bool fg = GetForegroundWindow() == hw;
         bool down = fg && ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) || (GetAsyncKeyState(VK_RETURN) & 0x8000) ||
                            (GetAsyncKeyState(VK_SPACE) & 0x8000));
-        for (int i = 0; i < Gamepads::MAX; i++) down |= fg && g_controls.pads.pad(i).fire;
+        down |= fg && g_controls.pad_fires();
         // (the results only after a moment: the player is still shooting when the hunt ends)
         bool waiting = sv.mode == SurvivalMode::Ready ||
                        (sv.mode == SurvivalMode::Results && now_seconds() - sv.results_at > SURVIVAL_RESULTS_DELAY);
@@ -823,6 +820,7 @@ void App::apply_video_options(const Options* was) {
         renderer.set_aniso(o.aniso);
         presenter.set_vsync(o.vsync);
     }
+    presenter.set_gun_border(std::clamp(o.gun_border, 0, 5) / 100.0f);   // WHITE BORDER, over everything the window shows
     renderer.set_fxaa(o.fxaa);   // at once, like MSAA (not while DLAA runs: R3DRenderer::fxaa)
     if (was && o.fxaa != was->fxaa && o.msaa == was->msaa && !renderer.dlaa_active())   // (with MSAA: apply_pending)
         printf("[video] antialiasing %s\n", o.fxaa ? "FXAA" : "off");
@@ -1041,11 +1039,11 @@ void App::handle_menu_actions() {
                 renderer.set_interpolation(1.0f);   // the latest game frame as it is
                 renderer.set_back_shift(0.0f, false);
             }
-            if (!g_opt.several_mice) raw_mice::reset();
-            else raw_mice::set_saved(s.gun_p1, s.gun_p2);
+            g_controls.set_guns(g_opt.several_mice, s.gun_p1, s.gun_p2);
             g_subtitles = g_opt.subtitles;
             g_free_play = g_opt.free_play;
-            g_controls.pad_settings = {s.pad_speed, s.gyro, s.gyro_speed, s.vibration, s.trigger_rumble, s.aim_assist};
+            g_controls.set_pads(s.pad_speed, s.gyro, s.gyro_speed, s.vibration, s.trigger_rumble, s.aim_assist);
+            g_controls.set_prompts(s.button_prompts);
             if (g_opt.gun_outputs != was.gun_outputs) apply_gun_outputs();
             save_settings();
             break;
@@ -1103,12 +1101,11 @@ void App::update_menus() {
     // them while the players' guns are being picked
     static std::map<std::string, unsigned> gun_presses;
     if (frontend.gun_test_open()) {
-        double now = now_seconds();
-        std::vector<raw_mice::Device> devs = raw_mice::devices(presenter.hwnd());
+        std::vector<Controls::Device> devs = g_controls.devices();
         std::vector<Frontend::GunView> view;
         int hidden = 0;
         for (size_t i = 0; i < devs.size(); i++) {
-            const raw_mice::Device& d = devs[i];
+            const Controls::Device& d = devs[i];
             auto known = gun_presses.find(d.path);
             bool fired = menu_was == Frontend::Screen::GunTest && known != gun_presses.end() && d.presses > known->second;
             gun_presses[d.path] = d.presses;
@@ -1116,11 +1113,11 @@ void App::update_menus() {
                 frontend.guns = {{d.path, d.name}};
                 frontend.gun_fired(0);
             }
-            if (!d.last_input) {   // nothing from it yet: the pointer side of a keyboard, say, unless it moves
+            if (!d.heard) {   // nothing from it yet: the pointer side of a keyboard, say, unless it moves
                 hidden++;
                 continue;
             }
-            Frontend::GunView g{d.path, d.name, d.absolute, d.last_input > 0 && now - d.last_input < 1.0, d.has_pos,
+            Frontend::GunView g{d.path, d.name, d.absolute, d.active, d.has_pos,
                                 int(d.pos.x), int(d.pos.y), d.trigger, d.reload, d.player};
             view.push_back(g);
         }
@@ -1187,22 +1184,20 @@ void App::update_intro() {
 // The guns, the keyboard, the gamepads, F12 / F9 and the crosshairs
 void App::read_inputs() {
     g_controls.update_aim_reach(presenter.hwnd(), g_opt);
-    g_controls.poll_keyboard_mouse(presenter.hwnd(), g_opt);
-    bool pad_pause = g_controls.poll_gamepads(presenter.hwnd());
-    if (g_controls.pads.changed()) {   // the CONTROLS tab names the pads
-        std::wstring names;
-        bool gyro = false;
-        for (int i = 0; i < Gamepads::MAX; i++) {
-            const PadState& pad = g_controls.pads.pad(i);
-            if (!pad.connected) continue;
-            names += (names.empty() ? L"" : L", ") + std::wstring(pad.name.begin(), pad.name.end());
-            gyro |= pad.has_gyro;
-        }
+    bool pad_pause = g_controls.poll(presenter.hwnd(), g_opt);
+    std::wstring names;
+    bool gyro = false;
+    static nico::PadStyle style_was = nico::pad_style();
+    if (nico::pad_style() != style_was) {   // the key help: another pad's buttons
+        style_was = nico::pad_style();
+        frontend.invalidate();
+    }
+    if (g_controls.pads_changed(names, gyro)) {   // the CONTROLS tab names the pads
         frontend.gamepads = names;
         frontend.gyro_pad = gyro;
         frontend.invalidate();
     }
-    for (PadKey k : g_controls.pads.take_keys()) {   // the menus, as keys (START resumes from the pause menu)
+    for (PadKey k : g_controls.take_keys()) {   // the menus, as keys (START resumes from the pause menu)
         static const int VK[] = {VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_RETURN, VK_ESCAPE, 'Q', 'E', 'R'};
         bool resume = frontend.screen() == Frontend::Screen::Pause;
         if (frontend.active()) {
@@ -1558,7 +1553,7 @@ void App::shutdown() {
     survival_ui.shutdown();
     renderer.shutdown();
     presenter.shutdown();
-    g_controls.pads.shutdown();
+    g_controls.shutdown();
     if (g_restart) restart_game();
     console_prompt();
     ExitProcess(0);
@@ -1669,7 +1664,8 @@ int main(int argc, char** argv) {
         if (g_arcade && !other_ini.aa_saved)   // PC EDITION's first start comes in ARCADE ORIGINAL: its pick all the same
             other_ini.aa = nvidia_card() ? 1 : 7;
         options_from_settings(ini, g_opt);
-        g_controls.pad_settings = {ini.pad_speed, ini.gyro, ini.gyro_speed, ini.vibration, ini.trigger_rumble, ini.aim_assist};
+        g_controls.set_pads(ini.pad_speed, ini.gyro, ini.gyro_speed, ini.vibration, ini.trigger_rumble, ini.aim_assist);
+        g_controls.set_prompts(ini.button_prompts);
     }
     // The survival mode's options live in survival.cpp: the table hands them over
     auto extra = [](Options&, const std::string& a, const char* next) -> int {

@@ -74,6 +74,7 @@ struct Options {
     bool several_mice = true;        // a second mouse is player 2's gun (--one-mouse: all move player 1's)
     bool free_play = false;          // --free-play: the game's own free play (start and continue with no credit)
     bool gun_outputs = false;        // menu option GUN OUTPUTS: the light guns' recoil and the rest on TCP 8000 (gun_outputs.h)
+    int gun_border = 0;              // --gun-border N: menu option WHITE BORDER, a white frame N% of the height (0..5) for Sinden guns
     int outputs_port = 0;            // --outputs-port N: that server on port N whatever the menu says (0: as the menu says)
     std::string outputs_log;         // --outputs-log FILE: its changes written there (tests)
     // Debugging and tests

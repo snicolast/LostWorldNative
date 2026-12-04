@@ -64,6 +64,7 @@ struct FrontendSettings {
     int vibration = 2;      // gamepad vibration: 0 off, 1 low, 2 medium, 3 high
     int trigger_rumble = 100;   // the triggers' own motors (Xbox One / Series pads), % of VIBRATION's, steps of 10
     int aim_assist = 2;     // gamepad aim assist: 0 off, 1 low, 2 medium, 3 high
+    int button_prompts = 0; // the gamepad's buttons in the menus: 0 as the pad in hand, 1 Xbox, 2 PlayStation
     bool menu_music = true; // ui/menu_music.h, when there is a music file
     bool splash = true;     // the snicolast logo before the main menu (only in the file: splash_screens)
     int run_weather = 0;    // RANDOM SPAWNS and survival: the WEATHER last picked before a run (frontend.cpp)
@@ -71,6 +72,9 @@ struct FrontendSettings {
     // GUN OUTPUTS: the recoil and the rest for the light guns' force-feedback programs
     // (TCP 8000, runtime/gun_outputs.h)
     bool gun_outputs = false;
+    // WHITE BORDER: a white frame around the window for Sinden light guns, which find
+    // the screen by it: 0 off, else that % of the window's height (1..5)
+    int gun_border = 0;
     // EXPERIENCE (the file's first section only): 0 PC EDITION, 1 ARCADE ORIGINAL (no main
     // menu: the attract, coins and START, the original look; Esc pauses). Each experience
     // keeps its own settings: PC EDITION's at the top of the file, ARCADE ORIGINAL's in [arcade]
@@ -88,10 +92,10 @@ struct FrontendSettings {
     static void save_both(const char* path, const FrontendSettings& pc, const FrontendSettings* arcade,
                           const FrontendSettings& whole);
     // The keys of the whole game (whatever the experience): EXPERIENCE, the guns
-    // picked in GUN TEST and GUN OUTPUTS, the logos, the WEATHER last picked
+    // picked in GUN TEST, GUN OUTPUTS and WHITE BORDER, the logos, the WEATHER last picked
     void copy_whole_game(const FrontendSettings& from) {
         experience = from.experience;
-        gun_p1 = from.gun_p1, gun_p2 = from.gun_p2, gun_outputs = from.gun_outputs;
+        gun_p1 = from.gun_p1, gun_p2 = from.gun_p2, gun_outputs = from.gun_outputs, gun_border = from.gun_border;
         splash = from.splash, run_weather = from.run_weather;
     }
 

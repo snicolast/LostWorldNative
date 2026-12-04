@@ -6,6 +6,7 @@
 #include "../runtime/survival.h"
 #include "../runtime/weather.h"
 #include "crosshair_file.h"
+#include "settings.h"   // NicoEngine's pad_style() (its frame/)
 
 #include <algorithm>
 #include <climits>
@@ -36,7 +37,7 @@ int Frontend::gun_player(const GunView& g, bool& picked) const {
 
 std::string Frontend::gun_key() const {
     std::string k = std::to_string(gun_step_) + "|" + settings.gun_p1 + "|" + settings.gun_p2 + "|" +
-                    std::to_string(quiet_mice) + (settings.second_mouse ? "M" : "m") + (pad_prompts ? "P" : "p") +
+                    std::to_string(quiet_mice) + (settings.second_mouse ? "M" : "m") + (pad_prompts ? "P" : "p") + std::to_string(int(nico::pad_style())) +
                     (over_game() ? "G" : "g");
     for (const GunView& g : guns)
         k += "|" + g.path + char('0' + g.absolute) + char('0' + g.active) + char('0' + g.has_pos) + char('0' + g.trigger) +
