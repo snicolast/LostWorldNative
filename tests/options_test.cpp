@@ -47,10 +47,11 @@ int main() {
         CHECK(parse(q, {"--no-haze", "--haze", "--no-hdr", "--bloom", "0.5"}));
         CHECK(near(q.haze, 1) && !q.hdr && near(q.bloom, 0.5f));
     }
-    {   // players: free play and the idle crosshair
+    {   // players: free play, the idle crosshair and the white border
         Options o;
         CHECK(parse(o, {}) && !o.free_play && o.crosshair_hide == 0);
         CHECK(parse(o, {"--free-play", "--crosshair-hide", "5"}) && o.free_play && o.crosshair_hide == 5);
+        CHECK(o.gun_border == 0 && parse(o, {"--gun-border", "3"}) && o.gun_border == 3);
     }
     {   // custom values
         Options o;

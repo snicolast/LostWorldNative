@@ -57,6 +57,7 @@ void options_from_settings(const FrontendSettings& s, Options& o) {
     o.crosshair_hide = s.crosshair_hide;
     o.free_play = s.free_play;
     o.gun_outputs = s.gun_outputs;
+    o.gun_border = std::clamp(s.gun_border, 0, 5);
     o.interp = s.smooth;
     o.several_mice = s.second_mouse;
     o.saturation = s.saturation / 100.0f;
@@ -103,6 +104,7 @@ void settings_from_options(const Options& o, FrontendSettings& s) {
     s.crosshair_style = o.custom_crosshair ? 1 : 0;
     s.crosshair_hide = o.crosshair_hide;
     s.free_play = o.free_play;
+    s.gun_border = std::clamp(o.gun_border, 0, 5);
     s.smooth = o.interp;
     s.second_mouse = o.several_mice;
     s.saturation = std::clamp(int(o.saturation * 100 + 0.5f), 0, 200);

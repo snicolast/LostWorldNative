@@ -80,7 +80,10 @@ after 3, 5 or 10 seconds without moving or firing, until the gun moves again (a 
 joined by mistake leaves no crosshair standing on the screen). A `crosshair.png`
 next to LostWorld.exe replaces the drawn crosshairs with that picture, centred on the gun and sized
 as pixels of a 1080-line screen; `crosshair_p2.png` gives player 2 their own (otherwise they use
-`crosshair.png` too). Settings > Controls > GUN OUTPUTS serves the light guns' force feedback
+`crosshair.png` too). Settings > Controls > WHITE BORDER (`--gun-border N`) draws a white frame
+around the window, 1 to 5% of its height wide, over the game and the menus, for Sinden light
+guns, which find the screen by it (their own border program does not draw over the game in
+fullscreen). Settings > Controls > GUN OUTPUTS serves the light guns' force feedback
 (NicoEngine's `modules/light_gun_outputs.h`, the server the engine opens for every light gun game): MAME's network outputs on TCP
 127.0.0.1:8000, game `lostwsga`, with DemulShooter's names (`P1_CtmRecoil` / `P2_CtmRecoil` a pulse
 per shot the game counts, `P1_Damaged` / `P2_Damaged` a pulse per life lost, `P1_Life` / `P2_Life`,

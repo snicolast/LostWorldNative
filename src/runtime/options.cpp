@@ -175,6 +175,7 @@ const std::vector<Entry>& table() {
         off("--one-mouse", &Options::several_mice, "every mouse moves player 1's gun (no second mouse)"),
         flag("--free-play", &Options::free_play, "the arcade's own free play: start and continue with 1 / 2 alone"),
         num("--crosshair-hide", &Options::crosshair_hide, "hide a crosshair after N seconds unused (0 = never)"),
+        num("--gun-border", &Options::gun_border, "a white frame N% of the window's height around it, 1 to 5, for Sinden light guns (0 = none)"),
         num("--outputs-port", &Options::outputs_port,
             "GUN OUTPUTS (light gun recoil for Hook Of The Reaper or QMamehook) on TCP port N, whatever the menu says (8000)"),
         text("--outputs-log", "FILE", &Options::outputs_log, "write every change of GUN OUTPUTS to FILE (frame name = value)"),

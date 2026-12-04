@@ -182,6 +182,10 @@ const std::vector<Frontend::Setting>& Frontend::setting_table() {
          .kind = TOGGLE,
          .hints = {L"Turn on for light gun recoil and rumble (GUN4IR, OpenFIRE, Sinden...) through Hook Of The Reaper or QMamehook",
                    L"Recoil, hits and lives for Hook Of The Reaper or QMamehook (MAME network outputs, port 8000)"}},
+        {.id = OPT_GUN_BORDER, .tab = CONTROLS_TAB, .label = L"WHITE BORDER", .key = "gun_border", .number = &FS::gun_border,
+         .lo = 0, .hi = 5, .kind = CHOICE, .steps = {0, 1, 2, 3, 4, 5}, .text = percent_or_off,
+         .hint = L"A white frame around the screen, over the game and the menus, for Sinden light guns "
+                 L"(they find the screen by it).  Its width is that share of the screen's height"},
         // EXPERIENCE (the first section, as in Sega Rally 2 and Star Wars Trilogy)
         // (settings.ini's first section only: the keys of the whole game, FrontendSettings::copy_whole_game)
         {.id = OPT_EXPERIENCE, .tab = EXPERIENCE_TAB, .label = L"EXPERIENCE", .key = "experience", .number = &FS::experience,

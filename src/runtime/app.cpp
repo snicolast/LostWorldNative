@@ -820,6 +820,7 @@ void App::apply_video_options(const Options* was) {
         renderer.set_aniso(o.aniso);
         presenter.set_vsync(o.vsync);
     }
+    presenter.set_gun_border(std::clamp(o.gun_border, 0, 5) / 100.0f);   // WHITE BORDER, over everything the window shows
     renderer.set_fxaa(o.fxaa);   // at once, like MSAA (not while DLAA runs: R3DRenderer::fxaa)
     if (was && o.fxaa != was->fxaa && o.msaa == was->msaa && !renderer.dlaa_active())   // (with MSAA: apply_pending)
         printf("[video] antialiasing %s\n", o.fxaa ? "FXAA" : "off");
