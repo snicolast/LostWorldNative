@@ -1,6 +1,6 @@
 # What NicoLauncher downloads for the game, as hub.toml says, checked against
 # what the game is built with: the renderer (NicoEngine at one commit, the
-# same as third_party/deps.txt's) and the DLSS bridge. Launcher builds
+# same as third_party/deps.txt's), the HD pack (likewise) and the DLSS bridge. Launcher builds
 # (llvm-mingw) reach DLSS only through dlss_bridge.dll, built with MSVC in
 # NicoLauncher-Hub: it must be there and be of the ABI the renderer asks for.
 # Nothing is built here.
@@ -13,6 +13,7 @@ on:
       - third_party/deps.txt
       - tools/check_dlss_bridge.py
       - tools/pin_engine.py
+      - tools/pin_pack.py
       - .github/workflows/dlss-bridge.yml
   workflow_dispatch:
 
@@ -26,5 +27,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: NicoEngine in hub.toml and in deps.txt
         run: python3 tools/pin_engine.py --check
+      - name: The HD pack in hub.toml and in deps.txt
+        run: python3 tools/pin_pack.py --check
       - name: The DLSS bridge in hub.toml
         run: python3 tools/check_dlss_bridge.py

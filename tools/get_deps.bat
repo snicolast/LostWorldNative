@@ -1,5 +1,5 @@
 @echo off
-rem Downloads what CMake builds with (SDL3, miniz and NicoEngine, listed in
+rem Downloads what CMake builds with (SDL3, miniz, NicoEngine and the HD pack, listed in
 rem third_party\deps.txt) into third_party\downloads, with retries, and checks
 rem their SHA256. CMake then uses those copies instead of downloading them itself.
 rem build.bat calls this. If a download keeps failing (proxy, antivirus, flaky
