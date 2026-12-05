@@ -11,6 +11,9 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[35] 2026-12-05
+- RAY TRACING is back on NVIDIA RTX 20 and AMD RX 6000 cards: since the move to NicoEngine it was only offered on RTX 30, RX 7000 and newer
+
 [34] 2026-12-05
 - PLAY > ARCADE on a fresh install now starts the first game right from the beginning of stage 1
 
