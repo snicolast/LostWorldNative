@@ -41,6 +41,16 @@ url = "https://github.com/snicolast/NicoEngine/archive/948dbe492f5b6bd886e4a5559
 sha256 = "89816c737e97d777256eda2e45fb58f5157bf22785a114df5956ff3c80f990ef"
 to = "third_party/downloads/NicoEngine-948dbe492f5b6bd886e4a5559fde93d39b68afa4.zip"
 
+# The game's art (HD textures, HUD, backdrops, the menus' pictures, music and
+# sounds): Nico TLW's folder of Nico HD Packs, copied into the game's
+# folder when it is configured (cmake/hd_pack.cmake). The same file, URL and
+# SHA256 as third_party/deps.txt (tools/pin_pack.py writes both)
+[[fetch]]
+name = "HD pack"
+url = "https://github.com/snicolast/nicohdpacks/archive/b6790859cdc0966f3f6225372b1f88ee726c3816.zip"
+sha256 = "a653c2406ed999e5a531e2bb0e73f3ae6331ce71c8334b11296358ff16d17bc0"
+to = "third_party/downloads/nicohdpacks-b6790859cdc0966f3f6225372b1f88ee726c3816.zip"
+
 # DLAA/DLSS: built with a compiler other than MSVC, the game reaches DLSS
 # through dlss_bridge.dll, which only MSVC can build. It is built in
 # NicoLauncher-Hub (dlss/, with NVIDIA's license and notice), named after its

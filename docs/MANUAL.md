@@ -500,7 +500,17 @@ PNG to the textures/ folder with the same name and edit it: it can be any
 resolution (for example 4x upscaled with an AI) and have its own alpha channel. At
 startup, the game uses those in textures/ with trilinear and anisotropic filtering.
 `python tools/texture_sheet.py` makes a sheet with all the dumped ones, numbered.
-The repository ships with the replacements made so far (HD 2D, skies, text font).
+The replacements made so far (HD 2D, skies, text font), with the menus'
+pictures, music and the weather sounds, are not in this repository: they are
+Nico TLW's folder of [Nico HD Packs](https://github.com/snicolast/nicohdpacks)
+(`nicotlw/`), which the build downloads at the commit `third_party/deps.txt`
+fixes and copies into textures/ and res/ (cmake/hd_pack.cmake). A file of the
+pack is copied when it is missing or when the pack changes, so a picture of
+yours with a name of its own is never touched, and one of the pack you redrew
+with the same name stays until the next pack. To add to the pack, send it to
+nicohdpacks; `python tools/pin_pack.py <commit>` moves the game to that commit,
+and `cmake ... -DHD_PACK_DIR=<a nicohdpacks checkout>` takes the art from a
+checkout while you work on it.
 
 2D graphics (for example the route map) are replaced separately: F12 during
 play (or --shot N) saves the 2D layer to out/2d/capture_<frame>.png, and

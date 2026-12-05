@@ -138,8 +138,9 @@ Entirely optional: it supports the work on this project, not the game, which bel
 ## License
 
 The code in this repository is under the [MIT License, with additional terms](LICENSE). The libraries and fonts in
-`third_party/` keep their own licenses. The menu music (`res/menu/music.mp3`) was made
-with Suno for this port. The game itself (ROM, code and data) is not included
+`third_party/` keep their own licenses. The port's own art (HD textures, the menus' pictures, music and
+sounds) is in [Nico HD Packs](https://github.com/snicolast/nicohdpacks), downloaded when the game is built; the menu
+music (`res/menu/music.mp3`) was made with Suno for this port. The game itself (ROM, code and data) is not included
 and stays the property of its owners: you need your own copy of `lostwsga.zip`.
 
 DLAA and DLSS use the [NVIDIA DLSS SDK](https://github.com/NVIDIA/DLSS), under NVIDIA's own license.

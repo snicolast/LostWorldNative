@@ -12,7 +12,7 @@ if(WIN32 AND NOT MSVC)
 endif()
 
 # What is downloaded at build time (third_party/deps.txt: name, file, URL,
-# SHA256): SDL3, miniz and NicoEngine. build.bat downloads them first into
+# SHA256): SDL3, miniz, NicoEngine and the HD pack. build.bat downloads them first into
 # third_party/downloads (tools/get_deps.bat, with retries); a copy there is
 # used instead of the URL, so a file saved there by hand works too. Each is
 # unpacked with the time of unpacking on its files, not the archive's own
@@ -145,6 +145,9 @@ FetchContent_Declare(miniz
     DOWNLOAD_EXTRACT_TIMESTAMP FALSE)
 FetchContent_MakeAvailable(miniz)   # the release zip has no CMake project: just the two files
 set(MINIZ_DIR ${miniz_SOURCE_DIR})
+
+# The art: Nico HD Packs, nicotlw/, copied into the game's folder (cmake/hd_pack.cmake)
+include(cmake/hd_pack.cmake)
 
 # Musashi (68000 of the sound board): m68kmake generates the opcode tables
 set(MUSASHI_DIR ${CMAKE_SOURCE_DIR}/third_party/musashi)
