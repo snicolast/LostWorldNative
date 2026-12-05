@@ -47,9 +47,9 @@ to = "third_party/downloads/NicoEngine-948dbe492f5b6bd886e4a5559fde93d39b68afa4.
 # SHA256 as third_party/deps.txt (tools/pin_pack.py writes both)
 [[fetch]]
 name = "HD pack"
-url = "https://github.com/snicolast/nicohdpacks/archive/689167d0a69c994a60829a77d237366c28b15ea7.zip"
-sha256 = "918b1d952f85736fa788467229124b382822565997d72355ada99f9cd095ab90"
-to = "third_party/downloads/nicohdpacks-689167d0a69c994a60829a77d237366c28b15ea7.zip"
+url = "https://github.com/snicolast/nicohdpacks/archive/b6790859cdc0966f3f6225372b1f88ee726c3816.zip"
+sha256 = "a653c2406ed999e5a531e2bb0e73f3ae6331ce71c8334b11296358ff16d17bc0"
+to = "third_party/downloads/nicohdpacks-b6790859cdc0966f3f6225372b1f88ee726c3816.zip"
 
 # DLAA/DLSS: built with a compiler other than MSVC, the game reaches DLSS
 # through dlss_bridge.dll, which only MSVC can build. It is built in
