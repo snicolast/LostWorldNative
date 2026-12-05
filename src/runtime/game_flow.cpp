@@ -98,7 +98,9 @@ static void attract_guard_frame() {
         game_on = false;
         return;
     }
-    if (mode == 0xB && select == 0xC) game_on = true;   // past the route selection: a game played
+    // past the route selection: a game played. A first boot (no save/eeprom.bin)
+    // starts its game with no route selection, and 0x1C2AD8 stays 0 through it
+    if (mode == 0xB && (select == 0xC || select == 0)) game_on = true;
     if (mode != 0 && mode != 1) return;   // still a game (0xA, 0x14 and 0x15 between stages)
     if (!game_on) return;
     game_on = false;
@@ -121,20 +123,28 @@ static void attract_guard_frame() {
 // once the home state is kept, so it is not in there (QUIT TO MAIN MENU
 // would put it back as CREDIT 1), and only every 5 s: the route selection
 // can take a few seconds to open after START, and a coin every second left
-// CREDIT 1 on it
+// CREDIT 1 on it.
+//
+// A first boot (no save/eeprom.bin: a new install) writes the settings and
+// starts its first game with no route selection: 0x1C2AD8 stays 0 through
+// stage 1. The credit and START went on until 9000 frames had gone (2.5
+// minutes of the stage, run unseen) and the menu closed in the middle of
+// stage 1. So once player 1 plays (slot 1-2) or the mode is 0xB with no
+// route selection, nothing more is pressed, and the menu closes a moment
+// later if none has opened: at the start of the stage
 bool arcade_entry_frame() {
-    static uint64_t from = 0, select_at = 0;
+    static uint64_t from = 0, select_at = 0, started_at = 0;
     PlayerInputs& p = g_inputs.p[0];
     auto finish = [&](const char* why) {
         p.coin = p.start = false;
         printf("[play] %s after %llu frames\n", why, (unsigned long long)(g_frame - from));
         g_arcade_entry = 0;
-        from = select_at = 0;
+        from = select_at = started_at = 0;
         return true;
     };
     if (g_arcade_entry == 1) {
         g_arcade_entry = 2;
-        from = g_frame, select_at = 0;
+        from = g_frame, select_at = started_at = 0;
         p.trigger = p.offscreen = false;
     }
     uint32_t select = rd32(ram::COURSE_SELECT);   // 0 attract, 1-2 choosing, 0xC playing
@@ -150,6 +160,17 @@ bool arcade_entry_frame() {
     }
     if (select == 0xC) return finish("in a game already");
     if (select == 0) {
+        const uint32_t mode = rd32(ram::GAME_MODE);
+        const uint8_t slot = rd8(ram::P1_SLOT);
+        if (mode == 0xB || slot == 1 || slot == 2) {   // the game has started: no more credits or START
+            p.coin = p.start = false;
+            if (!started_at) started_at = g_frame;
+            // 0xB comes with the route selection: 1 s for it to show; player 1
+            // in alone (at START, before the route selection opens): 10 s
+            if (g_frame - started_at >= (mode == 0xB ? 60u : 600u))
+                return finish("game started with no route selection (a first boot)");
+            return false;
+        }
         if (g_frame - from > 9000) return finish("route selection not reached, given up");
         uint64_t k = (g_frame - from) % 300;
         p.coin = k < 6;
