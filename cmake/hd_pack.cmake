@@ -1,9 +1,10 @@
 # The game's art (HD textures, HUD and text pictures, backdrops, the menus'
 # pictures, music and sounds) is not kept in this repository: it is Nico
 # TLW's folder of Nico HD Packs (https://github.com/snicolast/nicohdpacks,
-# nicotlw/), downloaded at configure time at the commit third_party/deps.txt
-# fixes (its HDPack line; tools/pin_pack.py moves it, and hub.toml's), like
-# NicoEngine. Its files are copied into the game's folder, where the game reads
+# nicotlw/), published there as releases of its own (nicotlw-<commit>, with
+# nicotlw.zip). It is downloaded at configure time from the release
+# third_party/deps.txt fixes (its HDPack line; tools/pin_pack.py moves it, and
+# hub.toml's), like NicoEngine. Its files are copied into the game's folder, where the game reads
 # them: textures/, res/menu/, res/sound/, res/preview/.
 #
 # A file of the pack is copied when it is missing, or when the pack is a new
@@ -19,22 +20,22 @@ file(TO_CMAKE_PATH "${HD_PACK_DIR}" HD_PACK_DIR)
 set(stamp ${CMAKE_SOURCE_DIR}/textures/.hd_pack)
 if(HD_PACK_DIR)
     set(pack_id "checkout ${HD_PACK_DIR}")
-    set(pack_root ${HD_PACK_DIR})
+    set(pack ${HD_PACK_DIR}/nicotlw)
 else()
     lw_dep(HDPack)
-    # (SOURCE_SUBDIR: a folder with no CMakeLists.txt, so it is only unpacked)
+    # (the zip's one folder, nicotlw/, is unpacked as hd_pack's source; SOURCE_SUBDIR:
+    # a folder with no CMakeLists.txt, so it is only unpacked)
     FetchContent_Declare(hd_pack
         URL ${HDPack_URL}
         URL_HASH ${HDPack_HASH}
         DOWNLOAD_EXTRACT_TIMESTAMP FALSE
-        SOURCE_SUBDIR nicotlw)
+        SOURCE_SUBDIR res)
     FetchContent_MakeAvailable(hd_pack)
     set(pack_id ${HDPack_HASH})
-    set(pack_root ${hd_pack_SOURCE_DIR})
+    set(pack ${hd_pack_SOURCE_DIR})
 endif()
-set(pack ${pack_root}/nicotlw)
 if(NOT EXISTS ${pack}/textures)
-    message(FATAL_ERROR "No nicotlw/textures in the HD pack (${pack_root})")
+    message(FATAL_ERROR "No textures/ in the HD pack (${pack})")
 endif()
 set(last "")
 if(EXISTS ${stamp})
@@ -55,4 +56,4 @@ if(NOT last STREQUAL pack_id)
     file(WRITE ${stamp} "${pack_id}\n")
 endif()
 list(LENGTH pack_files n)
-message(STATUS "The HD pack: ${n} files from ${pack_root} (${copied} checked or copied)")
+message(STATUS "The HD pack: ${n} files from ${pack} (${copied} checked or copied)")

@@ -503,12 +503,12 @@ startup, the game uses those in textures/ with trilinear and anisotropic filteri
 The replacements made so far (HD 2D, skies, text font), with the menus'
 pictures, music and the weather sounds, are not in this repository: they are
 Nico TLW's folder of [Nico HD Packs](https://github.com/snicolast/nicohdpacks)
-(`nicotlw/`), which the build downloads at the commit `third_party/deps.txt`
-fixes and copies into textures/ and res/ (cmake/hd_pack.cmake). A file of the
+(`nicotlw/`, published there as releases of its own), which the build downloads
+from the release `third_party/deps.txt` fixes and copies into textures/ and res/ (cmake/hd_pack.cmake). A file of the
 pack is copied when it is missing or when the pack changes, so a picture of
 yours with a name of its own is never touched, and one of the pack you redrew
 with the same name stays until the next pack. To add to the pack, send it to
-nicohdpacks; `python tools/pin_pack.py <commit>` moves the game to that commit,
+nicohdpacks; `python tools/pin_pack.py --latest` moves the game to its newest release,
 and `cmake ... -DHD_PACK_DIR=<a nicohdpacks checkout>` takes the art from a
 checkout while you work on it.
 
