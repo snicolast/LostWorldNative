@@ -11,6 +11,10 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[34] 2026-12-05
+- A new install no longer starts PLAY > ARCADE in the middle of stage 1: the first game now starts at the beginning
+- That first game, before the game has saved its settings, still has no BEGINNER / EXPERT choice, as on the arcade. From the next start it is there
+
 [33] 2026-12-05
 - The HD textures, menu pictures, music and sounds now come from Nico HD Packs, a repository of their own, downloaded when the game is built (no change in play)
 - Your own textures in textures/ with names of their own are kept
