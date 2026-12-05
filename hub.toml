@@ -42,14 +42,14 @@ sha256 = "89816c737e97d777256eda2e45fb58f5157bf22785a114df5956ff3c80f990ef"
 to = "third_party/downloads/NicoEngine-948dbe492f5b6bd886e4a5559fde93d39b68afa4.zip"
 
 # The game's art (HD textures, HUD, backdrops, the menus' pictures, music and
-# sounds): The Lost World's folder of Nico HD Packs, copied into the game's
+# sounds): Nico TLW's folder of Nico HD Packs, copied into the game's
 # folder when it is configured (cmake/hd_pack.cmake). The same file, URL and
 # SHA256 as third_party/deps.txt (tools/pin_pack.py writes both)
 [[fetch]]
 name = "HD pack"
-url = "https://github.com/snicolast/nicohdpacks/archive/dbb3502376af53c005cc6b5399ade76c6704e34a.zip"
-sha256 = "1a3a7511dad89b11ca2332ed5bc9662724e46add87624a9885f650a5133229c0"
-to = "third_party/downloads/nicohdpacks-dbb3502376af53c005cc6b5399ade76c6704e34a.zip"
+url = "https://github.com/snicolast/nicohdpacks/archive/6caee0ff34847b81e5d4fbdc501a832ea9abe6ed.zip"
+sha256 = "f3b8b6a4cbb5e5ebd7459e8634b22d6d3391a7c0cde0c9ab7f1704fdcdc66aa5"
+to = "third_party/downloads/nicohdpacks-6caee0ff34847b81e5d4fbdc501a832ea9abe6ed.zip"
 
 # DLAA/DLSS: built with a compiler other than MSVC, the game reaches DLSS
 # through dlss_bridge.dll, which only MSVC can build. It is built in

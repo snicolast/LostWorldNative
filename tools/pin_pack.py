@@ -1,4 +1,4 @@
-"""Moves the game to another commit of Nico HD Packs, whose lostworld/ folder is its art.
+"""Moves the game to another commit of Nico HD Packs, whose nicotlw/ folder is its art.
 
 The commit is written in two places that must agree: third_party/deps.txt
 (build.bat and CMakeLists.txt) and hub.toml (NicoLauncher), each with the URL

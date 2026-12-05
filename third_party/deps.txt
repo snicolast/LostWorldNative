@@ -8,6 +8,6 @@
 SDL3  SDL3-3.4.18.tar.gz  https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz  9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3
 miniz miniz-3.0.2.zip     https://github.com/richgel999/miniz/releases/download/3.0.2/miniz-3.0.2.zip            ada38db0b703a56d3dd6d57bf84a9c5d664921d870d8fea4db153979fb5332c5
 NicoEngine NicoEngine-948dbe492f5b6bd886e4a5559fde93d39b68afa4.zip https://github.com/snicolast/NicoEngine/archive/948dbe492f5b6bd886e4a5559fde93d39b68afa4.zip 89816c737e97d777256eda2e45fb58f5157bf22785a114df5956ff3c80f990ef
-# The game's art, The Lost World's folder of Nico HD Packs (cmake/hd_pack.cmake),
+# The game's art, Nico TLW's folder of Nico HD Packs (cmake/hd_pack.cmake),
 # at the commit its line names: tools/pin_pack.py moves it (and hub.toml's)
-HDPack nicohdpacks-dbb3502376af53c005cc6b5399ade76c6704e34a.zip https://github.com/snicolast/nicohdpacks/archive/dbb3502376af53c005cc6b5399ade76c6704e34a.zip 1a3a7511dad89b11ca2332ed5bc9662724e46add87624a9885f650a5133229c0
+HDPack nicohdpacks-6caee0ff34847b81e5d4fbdc501a832ea9abe6ed.zip https://github.com/snicolast/nicohdpacks/archive/6caee0ff34847b81e5d4fbdc501a832ea9abe6ed.zip f3b8b6a4cbb5e5ebd7459e8634b22d6d3391a7c0cde0c9ab7f1704fdcdc66aa5

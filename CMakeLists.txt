@@ -146,7 +146,7 @@ FetchContent_Declare(miniz
 FetchContent_MakeAvailable(miniz)   # the release zip has no CMake project: just the two files
 set(MINIZ_DIR ${miniz_SOURCE_DIR})
 
-# The art: Nico HD Packs, lostworld/, copied into the game's folder (cmake/hd_pack.cmake)
+# The art: Nico HD Packs, nicotlw/, copied into the game's folder (cmake/hd_pack.cmake)
 include(cmake/hd_pack.cmake)
 
 # Musashi (68000 of the sound board): m68kmake generates the opcode tables

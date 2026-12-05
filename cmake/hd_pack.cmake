@@ -1,7 +1,7 @@
 # The game's art (HD textures, HUD and text pictures, backdrops, the menus'
-# pictures, music and sounds) is not kept in this repository: it is The Lost
-# World's folder of Nico HD Packs (https://github.com/snicolast/nicohdpacks,
-# lostworld/), downloaded at configure time at the commit third_party/deps.txt
+# pictures, music and sounds) is not kept in this repository: it is Nico
+# TLW's folder of Nico HD Packs (https://github.com/snicolast/nicohdpacks,
+# nicotlw/), downloaded at configure time at the commit third_party/deps.txt
 # fixes (its HDPack line; tools/pin_pack.py moves it, and hub.toml's), like
 # NicoEngine. Its files are copied into the game's folder, where the game reads
 # them: textures/, res/menu/, res/sound/, res/preview/.
@@ -27,14 +27,14 @@ else()
         URL ${HDPack_URL}
         URL_HASH ${HDPack_HASH}
         DOWNLOAD_EXTRACT_TIMESTAMP FALSE
-        SOURCE_SUBDIR lostworld)
+        SOURCE_SUBDIR nicotlw)
     FetchContent_MakeAvailable(hd_pack)
     set(pack_id ${HDPack_HASH})
     set(pack_root ${hd_pack_SOURCE_DIR})
 endif()
-set(pack ${pack_root}/lostworld)
+set(pack ${pack_root}/nicotlw)
 if(NOT EXISTS ${pack}/textures)
-    message(FATAL_ERROR "No lostworld/textures in the HD pack (${pack_root})")
+    message(FATAL_ERROR "No nicotlw/textures in the HD pack (${pack_root})")
 endif()
 set(last "")
 if(EXISTS ${stamp})

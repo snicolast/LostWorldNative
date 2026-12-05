@@ -502,8 +502,8 @@ startup, the game uses those in textures/ with trilinear and anisotropic filteri
 `python tools/texture_sheet.py` makes a sheet with all the dumped ones, numbered.
 The replacements made so far (HD 2D, skies, text font), with the menus'
 pictures, music and the weather sounds, are not in this repository: they are
-The Lost World's folder of [Nico HD Packs](https://github.com/snicolast/nicohdpacks)
-(`lostworld/`), which the build downloads at the commit `third_party/deps.txt`
+Nico TLW's folder of [Nico HD Packs](https://github.com/snicolast/nicohdpacks)
+(`nicotlw/`), which the build downloads at the commit `third_party/deps.txt`
 fixes and copies into textures/ and res/ (cmake/hd_pack.cmake). A file of the
 pack is copied when it is missing or when the pack changes, so a picture of
 yours with a name of its own is never touched, and one of the pack you redrew
