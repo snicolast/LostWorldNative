@@ -10,4 +10,4 @@ miniz miniz-3.0.2.zip     https://github.com/richgel999/miniz/releases/download/
 NicoEngine NicoEngine-948dbe492f5b6bd886e4a5559fde93d39b68afa4.zip https://github.com/snicolast/NicoEngine/archive/948dbe492f5b6bd886e4a5559fde93d39b68afa4.zip 89816c737e97d777256eda2e45fb58f5157bf22785a114df5956ff3c80f990ef
 # The game's art, a release of Nico TLW's folder of Nico HD Packs (cmake/hd_pack.cmake),
 # the one its line names: tools/pin_pack.py moves it (and hub.toml's)
-HDPack nicohdpacks-b6790859cdc0966f3f6225372b1f88ee726c3816.zip https://github.com/snicolast/nicohdpacks/archive/b6790859cdc0966f3f6225372b1f88ee726c3816.zip a653c2406ed999e5a531e2bb0e73f3ae6331ce71c8334b11296358ff16d17bc0
+HDPack nicotlw-b679085.zip https://github.com/snicolast/nicohdpacks/releases/download/nicotlw-b679085/nicotlw.zip b2026d54b818e867314dd277d8786dbe2812d80a4c1183dcf8ddc6f1f6593fc8
