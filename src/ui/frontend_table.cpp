@@ -178,6 +178,12 @@ const std::vector<Frontend::Setting>& Frontend::setting_table() {
         {.id = OPT_GUN_TEST, .tab = CONTROLS_TAB, .label = L"GUN TEST", .kind = BUTTON, .shown = {L"OPEN..."},
          .hint = L"Every mouse and light gun Windows sees, what each one is doing and which player it is.  "
                  L"Fire each gun to make it player 1's or player 2's for good"},
+        {.id = OPT_KEYS_P1, .tab = CONTROLS_TAB, .label = L"PLAYER 1 KEYS", .kind = BUTTON, .shown = {L"CHANGE..."},
+         .hint = L"Player 1's own keys to aim, shoot, reload, put a coin in and start: keys of the keyboard, a joystick's "
+                 L"buttons (a light gun's in gamepad mode) or a light gun's middle, 4 or 5 button.  5 and 1 always work too"},
+        {.id = OPT_KEYS_P2, .tab = CONTROLS_TAB, .label = L"PLAYER 2 KEYS", .kind = BUTTON, .shown = {L"CHANGE..."},
+         .hint = L"Player 2's own keys to aim, shoot, reload, put a coin in and start: keys of the keyboard, a joystick's "
+                 L"buttons (a light gun's in gamepad mode) or a light gun's middle, 4 or 5 button.  6 and 2 always work too"},
         {.id = OPT_GUN_OUTPUTS, .tab = CONTROLS_TAB, .label = L"GUN OUTPUTS", .key = "gun_outputs", .flag = &FS::gun_outputs,
          .kind = TOGGLE,
          .hints = {L"Turn on for light gun recoil and rumble (GUN4IR, OpenFIRE, Sinden...) through Hook Of The Reaper or QMamehook",

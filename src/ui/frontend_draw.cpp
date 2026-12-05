@@ -929,7 +929,7 @@ bool Frontend::draw(int w, int h, std::vector<uint32_t>& out) {
         return true;
     }
     bool over_game = this->over_game();
-    bool page = screen_ == Screen::Options || screen_ == Screen::Records || screen_ == Screen::GunTest;
+    bool page = screen_ == Screen::Options || screen_ == Screen::Records || screen_ == Screen::GunTest || screen_ == Screen::Keys;
     float shade = 1, flash = 0;
     const bool lit = strike_light(shade, flash);   // (also the entries' reveal_ and glare_)
     if (lit) animating_ = true;   // drawn again every refresh while it lasts
@@ -949,7 +949,8 @@ bool Frontend::draw(int w, int h, std::vector<uint32_t>& out) {
         gun_page_ = out;   // without the marks
         gun_page_key_ = gun_key();
         draw_gun_marks();
-    } else if (page) draw_options_page(over_game, list);
+    } else if (screen_ == Screen::Keys) draw_keys(over_game);
+    else if (page) draw_options_page(over_game, list);
     else if (starting && !over_game) {   // LOADING (as Virtua Cop 2's): the main menu's look, LOADING where PLAY was
         const Screen keep_screen = screen_;
         const int keep = selected_;

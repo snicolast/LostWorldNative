@@ -46,6 +46,21 @@ struct Controls {
     // the menus show a pad's buttons, NicoEngine's pad_style() (its
     // frame/settings.h). Auto: as the pad last pressed has them
     void set_prompts(int choice) { prompts_ = choice; }
+    // PLAYER 1 KEYS and PLAYER 2 KEYS: each player's keys (NicoEngine's
+    // nico::gun::Controls::key: a key, a joystick's button, or a mouse's or
+    // light gun's middle, 4 or 5 button, as its frame/settings.h has them; 0
+    // none), and save/controls.ini, the engine's own file for them (Virtua
+    // Cop 2's format). 5 / 1, 6 / 2, F2 and F3 work besides them
+    using Keys = int[2][nico::gun::Controls::ACTIONS][nico::gun::Controls::KEYS];
+    void set_keys(const Keys& keys);
+    const Keys& keys() const { return guns_.controls.key; }
+    bool load_keys(const char* path);   // false: no such file
+    void save_keys(const char* path) const;
+    // A key's row listening (PLAYER 1 KEYS): a joystick's button, or a mouse's
+    // or light gun's middle, 4 or 5 button, pressed since the last poll (0:
+    // none); `refused`: a left or right button was, and why it is not taken
+    int heard(std::string& refused);
+
     // A second mouse as player 2's gun (--one-mouse: not), and the guns picked
     // in GUN TEST (device paths, "" none): such a gun is its player's from the
     // moment Windows lists it, without a shot
@@ -57,7 +72,8 @@ struct Controls {
     void update_aim_reach(HWND hwnd, const Options& opt);
     // Everything, once per picture:
     //   5 = coin, 1 = start, mouse = gun (left button fires, right or middle
-    //   reloads), 6 / 2 = player 2's coin and start, F2 = test, F3 = service.
+    //   reloads; middle not when a player's key is it), 6 / 2 = player 2's
+    //   coin and start, F2 = test, F3 = service, and the players' keys.
     //   A second mouse (or a light gun seen as one) is player 2's gun once it
     //   fires during a game. The first pad shares player 1's gun with the
     //   mouse (whichever moved last aims), the others are player 2's; START
@@ -98,6 +114,9 @@ private:
     nico::SdlDevices pads_;
     nico::RawMice mice_;
     nico::gun::Shooters guns_;
+    nico::InputListener listener_;   // (heard)
+    int heard_ = 0;
+    std::string refused_;
     HWND hwnd_ = nullptr;
     int vibration_ = 2, trigger_rumble_ = 100;
     std::wstring pad_names_;

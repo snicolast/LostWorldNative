@@ -276,6 +276,7 @@ add_executable(LostWorld WIN32
     src/ui/frontend_page.cpp
     src/ui/frontend_screens.cpp
     src/ui/frontend_gun_test.cpp
+    src/ui/frontend_keys.cpp
     src/ui/frontend_table.cpp
     src/ui/frontend_settings.cpp
     src/video/r3d_state.cpp
