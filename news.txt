@@ -11,6 +11,11 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[33] 2026-12-05
+- The HD textures, menu pictures, music and sounds now come from Nico HD Packs, a repository of their own, downloaded when the game is built (no change in play)
+- Your own textures in textures/ with names of their own are kept
+- If the HD textures or the menu music are missing after the update, please open an issue on GitHub
+
 [32] 2026-12-05
 - Groundwork for NicoEngine (no change in play): the update also builds the game as a module that NicoEngine opens from the game's folder, so the engine no longer carries TLW inside it
 - If the update does not build, or the game plays wrong after it, please open an issue on GitHub
