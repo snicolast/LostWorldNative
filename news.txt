@@ -11,9 +11,6 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
-[36] 2026-12-06
-- Player 1's sight staying at the left edge of the screen on some AMD graphics (issue 259): this update should fix it. If yours still does it, please say so on the issue
-
 [35] 2026-12-06
 - RAY TRACING is back on NVIDIA RTX 20 and AMD RX 6000 cards: since the move to NicoEngine it was only offered on RTX 30, RX 7000 and newer
 
