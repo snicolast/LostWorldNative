@@ -11,6 +11,13 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[36] 2026-12-06
+- OPTIONS > GUNS, a new section between CONTROLS and GAME with everything for light guns: SECOND MOUSE, GUN TEST, GUN OUTPUTS and WHITE BORDER move there. CONTROLS keeps the gamepad and the sights
+- GUNS > PLAYER 1 KEYS and PLAYER 2 KEYS: each player's keys to aim, shoot, reload, put a coin in and start, two each. They take a key, a joystick's button or a gun's middle, 4 or 5 button, so a GUN4IR in gamepad or hybrid mode can use its START and SELECT
+- The keys are kept in save/controls.ini, written like Virtua Cop 2's
+- The middle mouse button still reloads, unless you give it to a key
+- If your light gun or keys play wrong after this update, please open an issue on GitHub
+
 [35] 2026-12-06
 - RAY TRACING is back on NVIDIA RTX 20 and AMD RX 6000 cards: since the move to NicoEngine it was only offered on RTX 30, RX 7000 and newer
 
