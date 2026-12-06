@@ -151,7 +151,7 @@ std::wstring Frontend::pad_name(const std::wstring& button) {
 
 // ---- Menu contents and navigation ----
 
-const wchar_t* const Frontend::TAB_NAMES[Frontend::TAB_COUNT] = {L"EXPERIENCE", L"DISPLAY", L"GRAPHICS", L"AUDIO", L"CONTROLS", L"GAME"};
+const wchar_t* const Frontend::TAB_NAMES[Frontend::TAB_COUNT] = {L"EXPERIENCE", L"DISPLAY", L"GRAPHICS", L"AUDIO", L"CONTROLS", L"GUNS", L"GAME"};
 
 
 // The heading over the first row of each group of a section (setting_table
@@ -161,7 +161,8 @@ const wchar_t* Frontend::group_of(Id id) {
         {OPT_DISPLAY, L"SCREEN"}, {OPT_VSYNC, L"FRAME RATE"}, {OPT_AA, L"SMOOTHING"}, {OPT_SAT, L"PICTURE"},
         {OPT_SUN, L"LIGHTING"}, {OPT_RT, L"RAY TRACING"}, {OPT_SKY, L"SKY AND WEATHER"},
         {OPT_VOLUME, L"VOLUME"}, {OPT_SPEAKERS, L"SOUND"},
-        {OPT_PAD_SPEED, L"GAMEPAD"}, {OPT_CROSS, L"SIGHT"}, {OPT_MICE, L"GUNS"},
+        {OPT_PAD_SPEED, L"GAMEPAD"}, {OPT_CROSS, L"SIGHT"},
+        {OPT_MICE, L"MICE AND GUNS"}, {OPT_KEYS_P1, L"KEYS AND BUTTONS"}, {OPT_GUN_OUTPUTS, L"RECOIL AND BORDER"},
         {OPT_EXPERIENCE, L"EDITION"}, {OPT_FREE_PLAY, L"ARCADE"}};
     for (const auto& g : GROUPS)
         if (g.id == id) return g.name;
@@ -636,7 +637,7 @@ void Frontend::back() {
     case Screen::Keys: {
         const Id row = screen_ == Screen::GunTest ? OPT_GUN_TEST : keys_player_ ? OPT_KEYS_P2 : OPT_KEYS_P1;
         keys_listen_ = false;
-        tab_ = CONTROLS_TAB;
+        tab_ = GUNS_TAB;
         open(Screen::Options);
         auto list = items();
         for (int i = 0; i < int(list.size()); i++)

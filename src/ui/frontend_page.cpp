@@ -28,14 +28,15 @@ namespace {
 // Under each section's name in the column at the left, and in the panel when
 // the column is chosen
 const wchar_t* const TAB_ABOUT[] = {L"PC edition or the arcade as it was", L"Screen, frame rate, picture",
-                                    L"Lighting, ray tracing, weather", L"Volume, speakers, sound", L"Gamepad, sight, guns",
-                                    L"Free play, subtitles"};
+                                    L"Lighting, ray tracing, weather", L"Volume, speakers, sound", L"Gamepad, sight",
+                                    L"Light guns, players' keys", L"Free play, subtitles"};
 const wchar_t* const TAB_MORE[] = {
     L"How the game starts: the PC version with the menu and every mode, or the cabinet as it was",
     L"Window or full screen, resolution, widescreen, vsync and the frame rate, the edge smoothing and the colours",
     L"The sun and its shadows, ray tracing, glow and rim light, the sky, haze, lightning and rain",
     L"The volume, the menu music, stereo, surround or headphones, the rear speakers and the weather",
-    L"The gamepad's sticks, gyro and rumble, the aim assist, the crosshairs and the light guns",
+    L"The gamepad's sticks, gyro and rumble, the aim assist and the crosshairs",
+    L"A second mouse, GUN TEST, each player's keys and buttons, the recoil for the guns' programs and the white border",
     L"The arcade's own free play and the subtitles"};
 const wchar_t* const RECORD_TAB_ABOUT[] = {L"Unlocked and still to get", L"Totals, best scores and times"};
 const wchar_t* const RECORD_TAB_MORE[] = {L"Newest first, then the ones still to get with how far you are",

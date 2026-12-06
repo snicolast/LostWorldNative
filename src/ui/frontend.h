@@ -326,8 +326,8 @@ private:
     bool wrap_ = false;
     // The settings' sections (setting_table says where each option goes,
     // group_of in frontend.cpp the headings over its rows)
-    enum { EXPERIENCE_TAB, DISPLAY_TAB, LIGHTING_TAB, AUDIO_TAB, CONTROLS_TAB, GAME_TAB };   // LIGHTING_TAB is shown as GRAPHICS
-    static constexpr int TAB_COUNT = 6;
+    enum { EXPERIENCE_TAB, DISPLAY_TAB, LIGHTING_TAB, AUDIO_TAB, CONTROLS_TAB, GUNS_TAB, GAME_TAB };   // LIGHTING_TAB is shown as GRAPHICS
+    static constexpr int TAB_COUNT = 7;
     static const wchar_t* const TAB_NAMES[TAB_COUNT];
     static const wchar_t* group_of(Id id);   // the heading over that option's row, if it starts a group
     void set_tab(int t);

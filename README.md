@@ -112,9 +112,12 @@ bands included, and shooting off the picture reloads, as does the right or the m
 that moves its reload to another button, like the RS3 Reaper, still reloads). **Options >
 Game > Free play** turns on the arcade's own free play: 1 / 2 (a gun's start button) start and continue with no coins, and
 **Controls > Hide idle crosshair** clears a crosshair whose gun has not been used for a few seconds.
-**Controls > Gun test** shows every mouse and gun Windows sees and what each one does; fire player 1's
+**Guns > Gun test** shows every mouse and gun Windows sees and what each one does; fire player 1's
 gun and then player 2's there to keep them as those players' guns from then on.
-**Controls > Gun outputs** sends the recoil and the hits to Hook Of The Reaper or QMamehook (MAME
+**Guns > Player 1 keys / Player 2 keys** give each player keys of their own to aim, shoot, reload, put a coin in
+and start, or a light gun's buttons for them (a GUN4IR's START and SELECT in gamepad mode, or its middle, 4 or 5
+button); they are kept in `save/controls.ini`.
+**Guns > Gun outputs** sends the recoil and the hits to Hook Of The Reaper or QMamehook (MAME
 network outputs on port 8000, game `lostwsga`), for a GUN4IR's, an OpenFIRE's or a Sinden's recoil and rumble.
 
 Want your own crosshair? Drop a `crosshair.png` (with transparency) next to `LostWorld.exe`, and
