@@ -18,7 +18,6 @@
 - The middle mouse button still reloads, unless you give it to a key
 - In fog, objects should no longer get a bright halo around their edges or look darker than the fog around them
 - AMD Radeon 890M (Legion Go 2 and others): a fix that should keep player 1's sight from sticking at the left edge of the screen (issue #259)
-- If your light gun or keys play wrong after this update, please open an issue on GitHub
 
 [35] 2026-12-06
 - RAY TRACING is back on NVIDIA RTX 20 and AMD RX 6000 cards: since the move to NicoEngine it was only offered on RTX 30, RX 7000 and newer
