@@ -16,6 +16,7 @@
 - GUNS > PLAYER 1 KEYS and PLAYER 2 KEYS: each player's keys to aim, shoot, reload, put a coin in and start, two each. They take a key, a joystick's button or a gun's middle, 4 or 5 button, so a GUN4IR in gamepad or hybrid mode can use its START and SELECT
 - The keys are kept in save/controls.ini, written like Virtua Cop 2's
 - The middle mouse button still reloads, unless you give it to a key
+- The window's title shows the frames really drawn per second, the refreshes missed, the pictures MOTION SMOOTH held and the game's own fps, instead of staying at the display's rate
 - In fog, objects should no longer get a bright halo around their edges or look darker than the fog around them
 - AMD Radeon 890M (Legion Go 2 and others): a fix that should keep player 1's sight from sticking at the left edge of the screen (issue #259)
 
