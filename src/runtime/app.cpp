@@ -204,6 +204,13 @@ struct App {
 
     std::vector<uint16_t> tex_rows;
     uint64_t shown = ~0ull, presents = 0;
+    // Since the last title: images that showed the last one again (MAX FPS),
+    // refreshes the screen got no new image for (seen by VK_KHR_present_wait:
+    // two images went out more than one refresh apart), and images whose
+    // picture stood still because the game's next frame was not there yet
+    // (MOTION SMOOTH caught up with the game). The presents alone stay at the
+    // refresh rate with vsync, whatever the picture does
+    uint64_t repeats = 0, missed = 0, held = 0;
     double scene_total = 0;   // seconds of 2D composition and scene building since the last title
     double last_title = 0;   // now_seconds() of the last title update
 
@@ -692,6 +699,8 @@ void App::wait_for_refresh() {
     int depth = queue_depth ? queue_depth + queue_extra : 0;
     double out = presenter.limit_queue(depth, 50'000'000);
     if (out > 0 && went_out > 0 && out - went_out > 1.5 * display_clock.period) {
+        if (g_opt.vsync && !in_background && display_clock.period > 0)   // (not tied to refreshes without vsync, nor at BACKGROUND FPS)
+            missed += uint64_t(std::max(1L, std::lround((out - went_out) / display_clock.period) - 1));
         if (out - last_miss < 2 && !queue_extra) {
             queue_extra = 1;
             printf("[video] refreshes missed: %d images queued for a while\n", depth + 1);
@@ -1286,6 +1295,7 @@ bool App::present_frame(double loop_from) {
             if (toast_shown) toast_layer.record(cmd, view, extent);
         });
         presents++;
+        repeats++;
         return true;
     }
     std::shared_ptr<const R3DFrameState> latest;
@@ -1511,6 +1521,9 @@ bool App::present_frame(double loop_from) {
         return false;
     }
     presents++;
+    // (the picture at the newest frame, waiting for the next one; not while
+    // the game makes none: paused, or loading)
+    if (interpolating && built && shown_time > built->time + 0.0005 && display - built->time < 0.1) held++;
     scene_total += scene_seconds;
     update_title();
     return true;
@@ -1531,24 +1544,34 @@ void App::update_title() {
         double scene_ms = presents ? scene_total * 1000.0 / double(presents) : 0;
         uint64_t prep_total = prep.prep_us.exchange(0), prep_n = prep.prep_frames.exchange(0);
         double prep_ms = prep_n ? double(prep_total) / 1000.0 / double(prep_n) : 0;
-        unsigned long long hz = (unsigned long long)(double(presents) / (now - last_title) + 0.5);
-        char title[256];
+        double seconds = now - last_title;
+        unsigned long long hz = (unsigned long long)(double(presents) / seconds + 0.5);
+        // What was really seen in that second: new images drawn (MAX FPS
+        // repeats left out), refreshes without a new image, pictures that
+        // stood still, and the game's own frames
+        unsigned long long drawn = (unsigned long long)(double(presents - repeats) / seconds + 0.5);
+        double game_fps = double(game_n) / seconds;
+        char seen_text[96];
+        snprintf(seen_text, sizeof(seen_text), "%llu fps", drawn);
+        if (missed) snprintf(seen_text + strlen(seen_text), sizeof(seen_text) - strlen(seen_text), ", %llu missed", (unsigned long long)missed);
+        if (held) snprintf(seen_text + strlen(seen_text), sizeof(seen_text) - strlen(seen_text), ", %llu held", (unsigned long long)held);
+        char title[320];
         snprintf(title, sizeof(title),
-                 "Lost World Native by snicolast - %llu Hz display - frame %llu - %zu polygons | ms/frame: game %.1f, "
+                 "Lost World Native by snicolast - %s (%llu Hz display), game %.1f fps - frame %llu - %zu polygons | ms/frame: game %.1f, "
                  "prep %.1f, scene %.1f, render %.1f, GPU %.1f",
-                 hz, (unsigned long long)shown,
+                 seen_text, hz, game_fps, (unsigned long long)shown,
                  scene->polygons, game_ms, prep_ms, scene_ms, t.record * per, (t.gpu_wait + t.present) * per);
         SetWindowTextA(presenter.hwnd(), title);
         static double last_log = now;
         if (now - last_log >= 5.0) {   // the same, in the log, every 5 s
             last_log = now;
             printf("[timing] frame %llu  %zu polygons  ms/frame: game %.2f  prep %.2f  scene %.2f  render %.2f  "
-                   "GPU wait %.2f  present %.2f  (%llu Hz display)\n",
+                   "GPU wait %.2f  present %.2f  (%s, %llu Hz display, game %.1f fps)\n",
                    (unsigned long long)shown, scene->polygons, game_ms, prep_ms, scene_ms, t.record * per,
-                   t.gpu_wait * per, t.present * per, hz);
+                   t.gpu_wait * per, t.present * per, seen_text, hz, game_fps);
             fflush(stdout);
         }
-        presents = 0;
+        presents = repeats = missed = held = 0;
         scene_total = 0;
         last_title = now;
     }
