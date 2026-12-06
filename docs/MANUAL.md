@@ -71,7 +71,7 @@ crosshair and the pointer stays inside the window. The guns (mouse, light gun or
 over the whole 3D view, also the side bands of a 16:9, 21:9 or 32:9 picture, and the enemies drawn
 there can be shot (except on the stage select screen, which stays 4:3). A shot outside the 3D
 view (the black bars of a window wider than it) or on its very edge (where a light gun parks an
-off-screen shot) reloads, as on the cabinet. Disable it in Settings > Controls >
+off-screen shot) reloads, as on the cabinet. Disable it in Settings > Guns >
 Second mouse or with `--one-mouse`. Settings > Game > FREE PLAY (`--free-play`) turns on the
 game's own free play (as FREE PLAY in its test menu's coin settings would): 1 and 2 alone, or a
 light gun's start button, start and continue with no credit, and the screen says FREE PLAY;
@@ -80,10 +80,10 @@ after 3, 5 or 10 seconds without moving or firing, until the gun moves again (a 
 joined by mistake leaves no crosshair standing on the screen). A `crosshair.png`
 next to LostWorld.exe replaces the drawn crosshairs with that picture, centred on the gun and sized
 as pixels of a 1080-line screen; `crosshair_p2.png` gives player 2 their own (otherwise they use
-`crosshair.png` too). Settings > Controls > WHITE BORDER (`--gun-border N`) draws a white frame
+`crosshair.png` too). Settings > Guns > WHITE BORDER (`--gun-border N`) draws a white frame
 around the window, 1 to 5% of its height wide, over the game and the menus, for Sinden light
 guns, which find the screen by it (their own border program does not draw over the game in
-fullscreen). Settings > Controls > GUN OUTPUTS serves the light guns' force feedback
+fullscreen). Settings > Guns > GUN OUTPUTS serves the light guns' force feedback
 (NicoEngine's `modules/light_gun_outputs.h`, the server the engine opens for every light gun game): MAME's network outputs on TCP
 127.0.0.1:8000, game `lostwsga`, with DemulShooter's names (`P1_CtmRecoil` / `P2_CtmRecoil` a pulse
 per shot the game counts, `P1_Damaged` / `P2_Damaged` a pulse per life lost, `P1_Life` / `P2_Life`,
