@@ -80,6 +80,32 @@ void Controls::set_guns(bool several_mice, const std::string& gun_p1, const std:
     c.gun[1] = several_mice && !gun_p2.empty() ? nico::gun::mouse_key(gun_p2) : 0;
 }
 
+void Controls::set_keys(const Keys& keys) {
+    std::copy(&keys[0][0][0], &keys[0][0][0] + sizeof(Keys) / sizeof(int), &guns_.controls.key[0][0][0]);
+}
+
+bool Controls::load_keys(const char* path) {
+    nico::SettingValues values;
+    if (!nico::load_controls(path, values)) return false;
+    for (const auto& [id, value] : values) guns_.set(id, value);
+    return true;
+}
+
+void Controls::save_keys(const char* path) const {
+    const std::vector<nico::Setting> all = guns_.settings();
+    nico::SettingValues values;
+    for (const nico::Setting& s : all)
+        if (nico::in_controls(s)) values[s.id] = s.value;
+    if (!nico::save_controls(path, values, all)) printf("[controls] %s could not be written\n", path);
+}
+
+int Controls::heard(std::string& refused) {
+    const int code = heard_;
+    refused = refused_;
+    heard_ = 0, refused_.clear();
+    return code;
+}
+
 void Controls::to_screen(float px, float py, const Options& opt, float out[2]) const {
     RECT rc;
     GetClientRect(hwnd_, &rc);
@@ -103,6 +129,7 @@ std::vector<nico::Mouse> Controls::mice_now(const Options& opt) {
         m.id = d.id, m.name = d.name, m.absolute = d.absolute, m.placed = d.placed;
         if (d.placed) to_screen(float(d.at.x), float(d.at.y), opt, m.at);
         m.left = d.left, m.right = d.right, m.middle = d.middle;
+        m.x1 = d.x1, m.x2 = d.x2;   // (a player's key may be one gun's button 4 or 5)
         m.presses = d.presses, m.heard = d.heard;
         out.push_back(std::move(m));
     }
@@ -192,6 +219,12 @@ bool Controls::poll(HWND hwnd, Options& opt) {
     hwnd_ = hwnd;
     const bool focused = GetForegroundWindow() == hwnd;
     pads_.poll(focused);
+    {   // what a key's row listening hears (asked each poll: it keeps what each mouse pressed)
+        std::string refused;
+        const int code = listener_.hear(&pads_, &mice_, &refused);
+        if (focused && code) heard_ = code, refused_.clear();
+        else if (focused && !refused.empty() && !heard_) refused_ = refused;
+    }
     // (the buttons the menus show: as the pad last pressed has them, or as the players chose)
     int first = -1, pressed = -1;
     for (int i = 0; i < nico::Devices::PADS; i++) {
@@ -226,12 +259,9 @@ bool Controls::poll(HWND hwnd, Options& opt) {
         return false;
     }
 
-    // (the mouse's middle button reloads too, as the right one: a light gun
-    // that moves its reload to another button sends the middle one)
-    const std::function<bool(int)> held = [](int vk) {
-        auto down = [](int k) { return (GetAsyncKeyState(k) & 0x8000) != 0; };
-        return down(vk) || (vk == VK_RBUTTON && down(VK_MBUTTON));
-    };
+    // (the engine's module has the middle button reload too, as the right
+    // one, unless a player's key is the middle button)
+    const std::function<bool(int)> held = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
     POINT cursor;
     GetCursorPos(&cursor);
     ScreenToClient(hwnd, &cursor);

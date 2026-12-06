@@ -578,6 +578,14 @@ void Frontend::activate(const Item& it, int dir) {
         }
         break;
     case OPT_GUN_TEST: open(Screen::GunTest); gun_step_ = 0; break;
+    case OPT_KEYS_P1:
+    case OPT_KEYS_P2:
+        keys_player_ = it.id == OPT_KEYS_P2 ? 1 : 0;
+        open(Screen::Keys);
+        keys_row_ = keys_col_ = 0;
+        keys_listen_ = false;
+        keys_note_.clear();
+        break;
     default:   // the other options: as the table says
         if (const Setting* d = setting_of(it.id)) {
             d->change(settings, dir, wrap_);
@@ -624,12 +632,15 @@ void Frontend::back() {
         break;
     case Screen::Pause: push(Action::Resume); break;
     case Screen::Main: selected_ = index_of(QUIT); dirty_ = true; break;
-    case Screen::GunTest: {   // onto its row in CONTROLS
+    case Screen::GunTest:   // onto its row in CONTROLS
+    case Screen::Keys: {
+        const Id row = screen_ == Screen::GunTest ? OPT_GUN_TEST : keys_player_ ? OPT_KEYS_P2 : OPT_KEYS_P1;
+        keys_listen_ = false;
         tab_ = CONTROLS_TAB;
         open(Screen::Options);
         auto list = items();
         for (int i = 0; i < int(list.size()); i++)
-            if (list[i].id == OPT_GUN_TEST) selected_ = i;
+            if (list[i].id == row) selected_ = i;
         break;
     }
     default: break;
@@ -651,6 +662,7 @@ bool Frontend::key(int vk) {
         dirty_ = true;
         return true;
     }
+    if (screen_ == Screen::Keys) return keys_key(vk);
     if (screen_ == Screen::GunTest) {
         switch (vk) {
         case VK_RETURN: case VK_SPACE:   // pick the guns again, player 1's first
@@ -909,6 +921,10 @@ void Frontend::mouse_move(int x, int y) {
         if (hot >= 0) restart_button_ = hot;
         return;
     }
+    if (screen_ == Screen::Keys) {
+        keys_hover(POINT{x, y});
+        return;
+    }
     int hit = -1;
     for (size_t i = 0; i < hit_.size(); i++) {
         POINT p{x, y};
@@ -944,6 +960,10 @@ void Frontend::click(int x, int y) {
     if (locked_notice_) {
         locked_notice_ = false;
         dirty_ = true;
+        return;
+    }
+    if (screen_ == Screen::Keys) {
+        keys_click(p);
         return;
     }
     if (screen_ == Screen::GunTest) {   // the guns fire at it: only BACK, and not while picking them
@@ -988,7 +1008,7 @@ void Frontend::click(int x, int y) {
 }
 
 void Frontend::wheel(int x, int y, int delta) {
-    if (screen_ == Screen::GunTest || screen_ == Screen::Splash || restart_shown()) return;
+    if (screen_ == Screen::GunTest || screen_ == Screen::Keys || screen_ == Screen::Splash || restart_shown()) return;
     if (drop_open_ && screen_ == Screen::Options) {
         drop_key(delta > 0 ? VK_UP : VK_DOWN);
         return;

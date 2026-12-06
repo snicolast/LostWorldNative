@@ -28,12 +28,13 @@
 
 class Frontend : UiCanvas {
 public:
-    enum class Screen { None, Splash, Main, Play, Options, Pause, Boss, Records, Survival, Classic, GunTest, Weather };
+    enum class Screen { None, Splash, Main, Play, Options, Pause, Boss, Records, Survival, Classic, GunTest, Weather, Keys };
     enum class Action { None, StartArcade, Resume, Quit, SettingsChanged,
                         DisplayChanged,     // MODE or RESOLUTION: applied at once (app.cpp)
                         StartBoss, PrepareBosses, LeaveBossMode, StartSurvival, QuitToMenu,
                         CrosshairChanged,   // a new crosshair picture (crosshair_pick)
-                        Restart };          // RESTART NOW: saved, closed and started again (app.cpp)
+                        Restart,            // RESTART NOW: saved, closed and started again (app.cpp)
+                        KeysChanged };      // PLAYER 1 KEYS / PLAYER 2 KEYS: `keys` changed (app.cpp: to the controls and save/controls.ini)
 
     bool init(const std::string& font_dir);
     void shutdown();
@@ -50,7 +51,8 @@ public:
     bool active() const { return screen_ != Screen::None; }
     // A menu over the paused game (the pause menu, its settings, the boss list from it)
     bool over_game() const {
-        return screen_ == Screen::Pause || ((screen_ == Screen::Options || screen_ == Screen::GunTest) && options_from_pause_) ||
+        return screen_ == Screen::Pause ||
+               ((screen_ == Screen::Options || screen_ == Screen::GunTest || screen_ == Screen::Keys) && options_from_pause_) ||
                (screen_ == Screen::Boss && boss_over_game_);
     }
 
@@ -115,6 +117,20 @@ public:
     bool picking_guns() const { return screen_ == Screen::GunTest && gun_step_ > 0; }
     void gun_fired(int index);   // a left button press from guns[index]
 
+    // PLAYER 1 KEYS and PLAYER 2 KEYS (Controls): each player's keys for aiming,
+    // shooting, reloading, the coin and START, two each, as the window's
+    // controls have them (runtime/app_input.h, Controls::keys: NicoEngine's
+    // inputs, a key's Windows code, or a joystick's or a mouse's button; 0
+    // none). Order: up, down, left, right, shoot, reload, coin, start
+    static constexpr int KEY_ACTIONS = 8;
+    int keys[2][KEY_ACTIONS][2] = {};
+    // A row waiting for its key: the window hands it a joystick's button or a
+    // mouse's or light gun's middle, 4 or 5 button (keys come through key()),
+    // or why a press was not taken (a gun's trigger)
+    bool listening_keys() const { return screen_ == Screen::Keys && keys_listen_; }
+    void heard_input(int code);
+    void refuse_input(const std::string& why);
+
     // RECORDS screen (runtime/stats.h): the window keeps this copy up to date while it is open
     StatsView records;
 
@@ -140,6 +156,7 @@ private:
         OPT_SCALE, OPT_MAX_FPS, OPT_BGFPS, OPT_VSYNC,
         OPT_CROSS_STYLE, OPT_CROSS_P1, OPT_CROSS_P2, OPT_MUSIC, OPT_ASPECT, OPT_GUN_TEST, OPT_WEATHER_SOUND,
         OPT_MSAA, OPT_ANISO, OPT_FILTER_2D, OPT_RESOLUTION, OPT_TRIGGERS, OPT_EXPERIENCE, OPT_GUN_OUTPUTS, OPT_GI, OPT_PROMPTS, OPT_GUN_BORDER,
+        OPT_KEYS_P1, OPT_KEYS_P2,
         PAUSE_CREDIT, PAUSE_RESTORE, PC_EDITION,   // ARCADE ORIGINAL's pause
         NO_ROW,   // a setting only kept in the file
     };
@@ -220,6 +237,18 @@ private:
     void glide(Glide& g, long key, int y, int h, int& gy, int& gh);
     void draw_gun_test(bool over_game);
     int gun_step_ = 0;   // GUN TEST: 0 watching, 1 waiting for player 1's gun to fire, 2 for player 2's
+    // PLAYER 1 KEYS (frontend_keys.cpp): whose, the chosen row (KEY_ACTIONS: BACK)
+    // and column, whether it waits for its key (since when), the line under the table
+    void draw_keys(bool over_game);
+    bool keys_key(int vk);
+    void keys_click(POINT p);
+    void keys_hover(POINT p);
+    void keys_take(int code);
+    int keys_player_ = 0, keys_row_ = 0, keys_col_ = 0;
+    bool keys_listen_ = false;
+    double keys_listen_at_ = 0;
+    std::wstring keys_note_;
+    std::vector<RECT> keys_cells_;   // as drawn: row * 2 + column
     int gun_player(const GunView& g, bool& picked) const;   // whose gun it is, and whether GUN TEST picked it
     // The marks move every refresh: the page without them is kept, and only
     // where they were and are is drawn again

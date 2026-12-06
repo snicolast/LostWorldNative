@@ -123,7 +123,9 @@ for 3D textures (`textures/`, by hash of the decoded texture).
 ## Saved state
 
 `save/` holds `settings.ini` (the menu; one table, `frontend_table.cpp`, drives the
-file, the rows and their behaviour), `eeprom.bin` (the arcade's settings and
+file, the rows and their behaviour), `controls.ini` (the players' keys of PLAYER 1
+KEYS and PLAYER 2 KEYS: NicoEngine's file and Virtua Cop 2's format, read and written
+by the engine's `frame/settings.h` through `app_input.cpp`), `eeprom.bin` (the arcade's settings and
 records), `survival/` (arenas unlocked, records), `pipeline_cache.bin` (the
 GPU's compiled pipelines, `VkPipelineCache`; ignored when it comes from
 another GPU or driver) and the game states: the
@@ -166,7 +168,8 @@ The `Frontend` class is one, its methods spread over files by what they do:
 records' rows), `frontend_draw.cpp` (drawing primitives, the backdrops, the
 lightning, the side menus and `draw`), `frontend_page.cpp` (the settings page:
 OPTIONS, SETTINGS, RECORDS), `frontend_screens.cpp` (splash screens, the
-restart notice, the drop-down list) and `frontend_gun_test.cpp` (GUN TEST);
+restart notice, the drop-down list), `frontend_gun_test.cpp` (GUN TEST) and
+`frontend_keys.cpp` (PLAYER 1 KEYS and PLAYER 2 KEYS);
 `frontend_style.h` holds the colours they share.
 `settings_bridge.cpp` turns them into the command-line `Options` (`options.cpp`,
 one table for the parser and `--help`) and back; `app.cpp` hands the options to

@@ -72,6 +72,7 @@
 
 static Options g_opt;   // command line and menu settings (options.h)
 static Controls g_controls;   // keyboard, mice and guns, gamepads (app_input.h)
+static const char* const CONTROLS_INI = "save/controls.ini";   // the players' keys (PLAYER 1 KEYS), NicoEngine's file and format
 
 // EXPERIENCE ARCADE ORIGINAL runs (save/settings.ini's experience = arcade): no main
 // menu, the attract plays, coins and START; Esc opens its own pause (frontend.cpp)
@@ -424,6 +425,7 @@ bool App::init(bool aa_auto) {
     // the pads, and the mice read one by one (a second mouse can be player 2's gun)
     g_controls.init(presenter.hwnd(), g_opt.trigger_rumble);
     g_controls.set_guns(g_opt.several_mice, ini.gun_p1, ini.gun_p2);   // the guns picked in GUN TEST
+    if (g_controls.load_keys(CONTROLS_INI)) printf("[controls] the players' keys from %s\n", CONTROLS_INI);
     presenter.raw_input = [](HRAWINPUT input) { g_controls.raw_input(input); };
     cabinet_clock(!getenv("LW_FAST"));   // (LW_FAST, a debugging aid: a window at full speed)
     DWORD replay_attr = g_opt.replay.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesA(g_opt.replay.c_str());
@@ -563,6 +565,8 @@ bool App::init(bool aa_auto) {
         s = ini;   // the window, the menu music, the gamepad and the guns picked: as the file has them
         settings_from_options(g_opt, s);
         frontend.other = other_ini;
+        static_assert(sizeof(frontend.keys) == sizeof(Controls::Keys), "PLAYER 1 KEYS: the engine's controls");
+        memcpy(frontend.keys, g_controls.keys(), sizeof(frontend.keys));   // (save/controls.ini)
         frontend.arcade = g_arcade;
         frontend.aa_at_launch = s.aa;
         frontend.rt_available = renderer.ray_tracing_available();
@@ -607,7 +611,10 @@ bool App::init(bool aa_auto) {
                 return false;
             }
             switch (msg) {
-            case WM_KEYDOWN: return menu_key(int(wp));
+            case WM_KEYDOWN:
+                // (a key's row listening: not the key held since it started, repeating)
+                if (frontend.listening_keys() && (lp & (LPARAM(1) << 30))) return true;
+                return menu_key(int(wp));
             case WM_MOUSEMOVE: {
                 // Windows also sends it when nothing moved (a window or the
                 // pointer changing): those neither bring the pointer back nor
@@ -623,8 +630,8 @@ bool App::init(bool aa_auto) {
             case WM_LBUTTONDOWN:
                 if (!play_waits) frontend.click(x, y);   // (PLAY on its way: only Esc, menu_key)
                 return true;
-            case WM_RBUTTONDOWN:   // right button: back (not in GUN TEST, where it is a gun reloading)
-                if (!frontend.gun_test_open()) menu_key(VK_ESCAPE);
+            case WM_RBUTTONDOWN:   // right button: back (not in GUN TEST, where it is a gun reloading, nor while a key's row listens)
+                if (!frontend.gun_test_open() && !frontend.listening_keys()) menu_key(VK_ESCAPE);
                 return true;
             case WM_MOUSEWHEEL: {
                 if (play_waits) return true;
@@ -1026,6 +1033,10 @@ void App::handle_menu_actions() {
             frontend.invalidate();
             break;
         case Frontend::Action::CrosshairChanged: load_crosshairs(renderer); break;
+        case Frontend::Action::KeysChanged:   // PLAYER 1 KEYS, PLAYER 2 KEYS
+            g_controls.set_keys(frontend.keys);
+            g_controls.save_keys(CONTROLS_INI);
+            break;
         case Frontend::Action::SettingsChanged: {
             const Options was = g_opt;
             options_from_settings(s, g_opt);
@@ -1196,6 +1207,15 @@ void App::read_inputs() {
         frontend.gamepads = names;
         frontend.gyro_pad = gyro;
         frontend.invalidate();
+    }
+    {   // a key's row listening (PLAYER 1 KEYS): a joystick's or a mouse's button; the pads' presses are only that then
+        std::string refused;
+        const int heard = g_controls.heard(refused);
+        if (frontend.listening_keys()) {
+            if (heard) frontend.heard_input(heard);
+            else if (!refused.empty()) frontend.refuse_input(refused);
+            g_controls.take_keys();
+        }
     }
     for (PadKey k : g_controls.take_keys()) {   // the menus, as keys (START resumes from the pause menu)
         static const int VK[] = {VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_RETURN, VK_ESCAPE, 'Q', 'E', 'R'};
