@@ -428,6 +428,28 @@ bool App::init(bool aa_auto) {
         return false;
     }
     printf("GPU: %s\n", presenter.device_name().c_str());
+    // The window as save/settings.ini has it (FULLSCREEN, BORDERLESS, the
+    // resolution) before anything is shown: start-up's picture and the shaders'
+    // compile already in it, not in a window first that changes afterwards
+    if (g_opt.menu) {
+        std::vector<std::pair<int, int>> modes = presenter.display_modes();
+        if (ini.res_w > 0 && !modes.empty()) {   // a size that is not one of the monitor's modes: the nearest
+            auto best = modes[0];
+            for (const auto& m : modes)
+                if (std::abs(m.first - ini.res_w) + std::abs(m.second - ini.res_h) <
+                    std::abs(best.first - ini.res_w) + std::abs(best.second - ini.res_h))
+                    best = m;
+            if (best.first != ini.res_w || best.second != ini.res_h) {
+                printf("[display] resolution %dx%d is not a mode of the monitor: %dx%d\n", ini.res_w, ini.res_h, best.first, best.second);
+                ini.res_w = best.first, ini.res_h = best.second;
+            }
+        }
+        printf("[display] %zu resolutions\n", modes.size());
+        if (ini.display_mode != 0 || (ini.res_w > 0 && ini.res_h > 0)) {
+            presenter.set_mode(ini.display_mode, ini.res_w, ini.res_h);
+            ini.display_mode = presenter.mode();   // (a FULLSCREEN the monitor refused: BORDERLESS)
+        }
+    }
     if (aa_auto) g_opt.dlss = screen_height(presenter.hwnd()) > 1440 ? 1 : 0;   // DLSS QUALITY above 1440p
     // the pads, and the mice read one by one (a second mouse can be player 2's gun)
     g_controls.init(presenter.hwnd(), g_opt.trigger_rumble);
@@ -577,23 +599,7 @@ bool App::init(bool aa_auto) {
         frontend.arcade = g_arcade;
         frontend.aa_at_launch = s.aa;
         frontend.rt_available = renderer.ray_tracing_available();
-        frontend.resolutions = presenter.display_modes();
-        if (s.res_w > 0 && !frontend.resolutions.empty()) {   // a size that is not one of the monitor's modes: the nearest
-            auto best = frontend.resolutions[0];
-            for (const auto& m : frontend.resolutions)
-                if (std::abs(m.first - s.res_w) + std::abs(m.second - s.res_h) <
-                    std::abs(best.first - s.res_w) + std::abs(best.second - s.res_h))
-                    best = m;
-            if (best.first != s.res_w || best.second != s.res_h) {
-                printf("[display] resolution %dx%d is not a mode of the monitor: %dx%d\n", s.res_w, s.res_h, best.first, best.second);
-                s.res_w = best.first, s.res_h = best.second;
-            }
-        }
-        printf("[display] %zu resolutions\n", frontend.resolutions.size());
-        if (s.display_mode != 0 || (s.res_w > 0 && s.res_h > 0)) {
-            presenter.set_mode(s.display_mode, s.res_w, s.res_h);
-            s.display_mode = presenter.mode();   // (a FULLSCREEN the monitor refused: BORDERLESS)
-        }
+        frontend.resolutions = presenter.display_modes();   // (the window already as the file has it: App::init's start)
         if (g_arcade) {   // ARCADE ORIGINAL: the game at once, its attract (Esc: the pause)
             frontend.open(Frontend::Screen::None);
             printf("[experience] ARCADE ORIGINAL: no main menu, the attract plays (Esc pauses)\n");
