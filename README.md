@@ -75,16 +75,7 @@ downloads, builds, updates and starts the game for you. No Visual Studio, nothin
 
 ### Update
 
-With NicoLauncher: it tells you when there is something new. Press **Update**.
-
-Without it: run `update.bat`. It downloads the latest version from GitHub (no git needed), replaces only the
-files that changed and rebuilds `LostWorld.exe`. Your ROM, settings, records, crosshairs and any
-textures of your own are kept; a repository file you edited yourself is copied to
-`out\update_backup\` before it is replaced. `update.bat -Check` only says whether there is
-something new. In a folder cloned with git it runs `git pull` instead.
-
-Got the game before the updater existed? Download the repository once more as a ZIP and copy
-`update.bat` and `tools\update.ps1` into your folder.
+NicoLauncher tells you when there is something new. Press **Update**.
 
 ## Controls
 

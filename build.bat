@@ -8,7 +8,7 @@ rem Started with a double click (cmd /c): keep the window open at the end so the
 rem message can be read
 set "PAUSE_AT_END="
 for %%a in (%cmdcmdline%) do if /i "%%~a"=="/c" set PAUSE_AT_END=1
-rem update.bat runs it and pauses itself
+rem LW_NO_PAUSE: a script that runs it and pauses itself
 if defined LW_NO_PAUSE set "PAUSE_AT_END="
 set ZIP=%~1
 if "%ZIP%"=="" set ZIP=%LW_ROM_ZIP%
@@ -105,7 +105,7 @@ goto fail
 
 :no_python
 echo Python 3.10 or later not found ^(an older Python or the Microsoft Store alias does not count^).
-echo Run install.bat instead: it installs Python and the C++ tools, then builds.
+echo Install it from python.org, or install the game with NicoLauncher, which needs neither Python nor Visual Studio.
 goto fail
 
 :try_cmake
@@ -118,16 +118,16 @@ exit /b 0
 :old_cmake
 "%OLD_CMAKE%" -P tools\cmake_version.cmake
 echo The CMake of Visual Studio ^("%VSDIR%"^) is too old: this needs CMake 3.27 or newer.
-echo Update Visual Studio ^(Visual Studio Installer, Update button^) or run install.bat, which updates it.
+echo Update Visual Studio ^(Visual Studio Installer, Update button^).
 echo A cmake.exe in PATH is ignored unless it is 3.27 or newer.
 goto fail
 
 :no_vs
 echo Visual Studio 2022 with the x64 C++ tools and CMake not found.
-echo Run install.bat instead: it installs them, then builds. Or install Build Tools for
-echo Visual Studio 2022 with the "Desktop development with C++" workload yourself.
+echo Install Build Tools for Visual Studio 2022 with the "Desktop development with C++" workload,
+echo or install the game with NicoLauncher, which needs neither Python nor Visual Studio.
 goto fail
 :no_sdk
-echo Visual Studio is in "%VSDIR%" but there is no Windows SDK. Run install.bat: it adds
-echo it. Or add "Windows 11 SDK" in the Visual Studio Installer ^(Individual components^).
+echo Visual Studio is in "%VSDIR%" but there is no Windows SDK. Add "Windows 11 SDK" in the
+echo Visual Studio Installer ^(Individual components^).
 goto fail
