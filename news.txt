@@ -12,7 +12,7 @@
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
 [38] 2026-12-09
-- install.bat and update.bat are gone (legacy installer): install and update the game with NicoLauncher. build.bat is still there to build it yourself with Visual Studio
+- Legacy installers removed
 
 [37] 2026-12-08
 - The start-up screen shows NicoEngine's new logo, larger, with the bar in its blue
