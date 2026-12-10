@@ -10,11 +10,15 @@
 
 constexpr int GUN_OUTPUTS_PORT = 8000;              // MAME's network outputs' port
 constexpr const char* GUN_OUTPUTS_GAME = "lostwsga";   // the ROM's name, as MAME's and Supermodel's
-// The outputs have DemulShooter's names, as Virtua Cop 2's. The guns never run
-// out of bullets here, so there is no ammo or clip. The shots and hits are seen
-// in the game's RAM (game_ram.md): the recoil follows the shots the game
-// counts, so the menus, the course select, the attract's demonstration and a
-// gun with no game fire nothing.
+// The outputs have DemulShooter's names, as Virtua Cop 2's, the bullets
+// (P1_Ammo, P1_Clip) included: Hook Of The Reaper's game files take the recoil
+// from their fall and the reload from their rise when the gun's recoil
+// priority puts Ammo_Value first (gun_outputs/lostwsga.txt, the game file
+// shipped with the game, gives it the recoil from P1_CtmRecoil instead). The
+// shots, hits and bullets are seen in the game's RAM (game_ram.md): the recoil
+// follows the shots the game counts, so the menus, the course select, the
+// attract's demonstration and a gun with no game fire nothing, and a pickup's
+// gun whose shots use no bullets still kicks.
 
 // The window's thread: the server opened on 127.0.0.1:port (false, and why in
 // `error`, when it cannot be: the port taken), closed ("mame_stop" to its
@@ -36,9 +40,10 @@ void gun_outputs_state_loaded();
 
 // The players at this frame, from the game's RAM (game_ram.md), on the game
 // thread: `status` 1 playing, 2 on the CONTINUE screen, 0 out (the attract
-// too); `shots` the game's count of each player's shots; `lamp` START's
+// too); `shots` the game's count of each player's shots; `ammo` the bullets
+// left in their gun; `lamp` START's
 struct GunPlayers {
-    int status[2] = {0, 0}, lives[2] = {0, 0}, shots[2] = {0, 0};
+    int status[2] = {0, 0}, lives[2] = {0, 0}, shots[2] = {0, 0}, ammo[2] = {0, 0};
     bool lamp[2] = {false, false};
 };
 GunPlayers gun_players();

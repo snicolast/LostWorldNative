@@ -108,8 +108,9 @@ gun and then player 2's there to keep them as those players' guns from then on.
 **Guns > Player 1 keys / Player 2 keys** give each player keys of their own to aim, shoot, reload, put a coin in
 and start, or a light gun's buttons for them (a GUN4IR's START and SELECT in gamepad mode, or its middle, 4 or 5
 button); they are kept in `save/controls.ini`.
-**Guns > Gun outputs** sends the recoil and the hits to Hook Of The Reaper or QMamehook (MAME
+**Guns > Gun outputs** sends the recoil, the bullets and the hits to Hook Of The Reaper or QMamehook (MAME
 network outputs on port 8000, game `lostwsga`), for a GUN4IR's, an OpenFIRE's or a Sinden's recoil and rumble.
+For Hook Of The Reaper, copy `gun_outputs\lostwsga.txt` (in the game's folder) into its `defaultLG` folder.
 
 Want your own crosshair? Drop a `crosshair.png` (with transparency) next to `LostWorld.exe`, and
 `crosshair_p2.png` for player 2 if you want a different one. It is centred on the gun, and its size

@@ -78,8 +78,11 @@ guns, which find the screen by it (their own border program does not draw over t
 fullscreen). Settings > Guns > GUN OUTPUTS serves the light guns' force feedback
 (NicoEngine's `modules/light_gun_outputs.h`, the server the engine opens for every light gun game): MAME's network outputs on TCP
 127.0.0.1:8000, game `lostwsga`, with DemulShooter's names (`P1_CtmRecoil` / `P2_CtmRecoil` a pulse
-per shot the game counts, `P1_Damaged` / `P2_Damaged` a pulse per life lost, `P1_Life` / `P2_Life`,
-`P1_LmpStart` / `P2_LmpStart`), for Hook Of The Reaper or QMamehook. `--outputs-port N` opens it on
+per shot the game counts, `P1_Ammo` / `P2_Ammo` the bullets left and `P1_Clip` / `P2_Clip` 1 while
+there are any, `P1_Damaged` / `P2_Damaged` a pulse per life lost, `P1_Life` / `P2_Life`,
+`P1_LmpStart` / `P2_LmpStart`), for Hook Of The Reaper or QMamehook. `gun_outputs/lostwsga.txt` is
+Hook Of The Reaper's game file for it (its `defaultLG` folder): the recoil from `P1_CtmRecoil`, so
+that a pickup's gun, whose shots use no bullets, kicks too, and the reload from `P1_Ammo` rising. `--outputs-port N` opens it on
 port N whatever the setting, and `--outputs-log FILE` writes every change as `frame name = value`. In `--auto`, a 2 at the end of a button belongs to player
 2 (`coin2@F`, `start2@F`, `trigger2@F`) and `aim2:X/Y@F` sets their gun's raw ADC values;
 `point:X/Y@F` (`point2:` for player 2) aims as the mouse would, X and Y as fractions of the

@@ -27,6 +27,10 @@ constexpr uint32_t ZONE = 0x1A3984;            // low nibble: current zone of th
 constexpr uint32_t CAMERA_POS = 0x1A6F28;      // 3 floats: camera position (x, y, z)
 constexpr uint32_t LOOK_AT = 0x1A3454;         // 3 floats: point the camera turns to (encounter op -9)
 constexpr uint32_t FOCAL_LENGTH = 0x1A33FC;    // float: the projection's focal length in pixels
+// The players' guns, one int each (+4 player 2), as the shot (fn_0000E4D4) and
+// the reload (fn_0000C050) change them
+constexpr uint32_t GUN_AMMO = 0x1A3680;        // int × 2: bullets left in the gun (the HUD's counter)
+constexpr uint32_t GUN_UNLIMITED = 0x1A3698;   // int × 2: not 0, a pickup's gun: its shots use no bullets
 // Players: 0x5C-byte objects from 0x1A36C8; their lives at +0x58
 constexpr uint32_t P1_LIVES = 0x1A3720;        // int: player 1 lives
 constexpr uint32_t P1_LIVES_BYTE = P1_LIVES + 3;   // its low byte (0: down)

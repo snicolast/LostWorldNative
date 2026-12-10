@@ -23,6 +23,8 @@ an address the port starts using goes in both.
 | 0x1A3984 | int | Current zone of the stage (low nibble) |
 | 0x1A6F28 | 3 × float | Camera position (x, y, z). Zones trigger by distance in x/z |
 | 0x1A3454 | 3 × float | Point the camera turns towards (changed by encounter operation -9) |
+| 0x1A3680 | int × 2 | Bullets left in each player's gun (player 2 at 0x1A3684), the HUD's ammo counter: a shot takes one (fn_0000E4D4), a reload (a shot off the screen, fn_0000C050) fills it. GUN OUTPUTS sends it as `P1_Ammo` / `P2_Ammo` |
+| 0x1A3698 | int × 2 | Not 0 while a pickup's gun is in hand whose shots use no bullets (player 2 at 0x1A369C): 0x1A3680 stays as it was |
 | 0x1A36C8 | object | Player 1; player 2 follows (0x5C-byte objects, 0x1A3724) |
 | 0x1A3720 | int | Player 1 lives (object + 0x58). Starts at LIFE + 1 (fn_00010804, run when a player starts or joins) |
 | 0x1C1260 | int × 2 | Medkits drawn on the HUD, per player (player 2 at 0x1C1264). Every frame fn_0000F2F8 compares the lives with it and draws the new medkits (fn_0000FEA0, which then sets it to the lives) or erases the lost ones (fn_00010148). Not a copy of the lives: nothing copies it back |

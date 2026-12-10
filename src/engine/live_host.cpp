@@ -51,7 +51,7 @@ void gun_outputs_frame() {
     const GunPlayers g = gun_players();
     NicoGunOutputs now{};
     for (int p = 0; p < 2; p++) {
-        now.status[p] = g.status[p], now.lives[p] = g.lives[p], now.shots[p] = g.shots[p];
+        now.status[p] = g.status[p], now.lives[p] = g.lives[p], now.shots[p] = g.shots[p], now.ammo[p] = g.ammo[p];
         now.lamp[p] = g.lamp[p] ? 1 : 0;
     }
     now.jumped = g_jumped.exchange(false) ? 1 : 0;
