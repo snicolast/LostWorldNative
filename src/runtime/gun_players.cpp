@@ -28,6 +28,7 @@ GunPlayers gun_players() {
         g.status[p] = slot == 1 || slot == 2 ? 1 : slot == 0 ? 2 : 0;
         g.lives[p] = int(rd32(p ? P2_LIVES : P1_LIVES));
         g.shots[p] = rd16(COUNTERS + 0x10 * uint32_t(p) + 0xC);
+        g.ammo[p] = int(rd32(GUN_AMMO + 4 * uint32_t(p)));
         g.lamp[p] = (port & LAMP_BIT[p]) != 0;
     }
     return g;

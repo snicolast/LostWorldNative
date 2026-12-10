@@ -258,7 +258,7 @@ const NicoGame TABLE = {
     nullptr,                      // (its art packs are read by the engine's adapter, as the board's)
     nullptr,                      // (no weather of its own asked for: the cabinet's game has none)
     weather_heard,
-    GUN_OUTPUTS_GAME, NICO_OUTPUTS_SHOTS,   // the light guns' force feedback (live_host.cpp): the shots the game counts
+    GUN_OUTPUTS_GAME, NICO_OUTPUTS_SHOTS | NICO_OUTPUTS_AMMO,   // the light guns' force feedback (live_host.cpp): the shots the game counts, the bullets left
     model3_new_source, model3_new_live_frames,   // its frames: its snapshots', and the game running's
 };
 

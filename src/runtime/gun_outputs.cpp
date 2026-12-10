@@ -12,9 +12,10 @@
 
 namespace {
 
-// The game's: the recoil follows the shots it counts (no bullets to lose here)
+// The game's: the recoil follows the shots it counts, and the bullets left are
+// sent as well (P1_Ammo, P1_Clip)
 struct GameLive : nico::gun_outputs::Live {
-    GameLive() { game(GUN_OUTPUTS_GAME, nico::gun_outputs::SHOTS); }
+    GameLive() { game(GUN_OUTPUTS_GAME, nico::gun_outputs::SHOTS | nico::gun_outputs::AMMO); }
 };
 GameLive g_live;
 
@@ -31,7 +32,7 @@ void gun_outputs_frame() {
     const GunPlayers now = gun_players();
     nico::gun_outputs::Players g;
     for (int p = 0; p < 2; p++) {
-        g.status[p] = now.status[p], g.lives[p] = now.lives[p], g.shots[p] = now.shots[p];
+        g.status[p] = now.status[p], g.lives[p] = now.lives[p], g.shots[p] = now.shots[p], g.ammo[p] = now.ammo[p];
         g.lamp[p] = now.lamp[p];
     }
     g_live.frame(g, g_frame);

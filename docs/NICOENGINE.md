@@ -55,7 +55,7 @@ EEPROM (kept apart from the game's own).
 | 11 | Settings | The table's `setting_count`, `setting`, `set`: sound, sky and weather sound. The gun module's pages and a pad's vibration are the engine's |
 | 12 | Recompiled program | `build/gen` with `files.cmake` and `fns.h`, `src/runtime/ppc_rt.h` |
 | 13 | Weather | The table's `weather_heard`: the engine's rain and lightning play the PC edition's rain loop and thunder (`src/audio/weather_sound.*`, `res/sound/`), as loud as the setting Weather sound. No `weather` of its own: the cabinet's game has none |
-| 14 | Gun outputs | The table's `gun_outputs_game` (`lostwsga`, the ROM set's name the programs know) and `gun_outputs_have` (`NICO_OUTPUTS_SHOTS`: the recoil follows the shots the game counts); at each of the game's frames `live_host.cpp` gives the engine's server the players, read from the RAM as the game's own program reads them (`src/runtime/gun_players.cpp`), and a state put back as `jumped` |
+| 14 | Gun outputs | The table's `gun_outputs_game` (`lostwsga`, the ROM set's name the programs know) and `gun_outputs_have` (`NICO_OUTPUTS_SHOTS | NICO_OUTPUTS_AMMO`: the recoil follows the shots the game counts, and the bullets left are sent); at each of the game's frames `live_host.cpp` gives the engine's server the players, read from the RAM as the game's own program reads them (`src/runtime/gun_players.cpp`), and a state put back as `jumped` |
 | 15 | Pad style | Nothing to give: the game has no menu of its own inside the engine |
 
 From version 2 the engine's host calls the game's table; from version 6
