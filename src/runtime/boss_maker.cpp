@@ -14,7 +14,7 @@
 #include "inputs.h"
 #include "ppc_rt.h"
 #include "runtime.h"
-#include "../audio/scsp.h"
+#include "scsp.h"
 
 // ---- Boss mode: making the boss states ----
 // --make-boss-state N plays by itself from the attract to boss N: it puts a

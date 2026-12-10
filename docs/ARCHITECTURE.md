@@ -56,9 +56,16 @@ time too. SDL3 (gamepads only) and miniz (the zip) are fetched by CMake.
 
 `tools/recomp.py` turns every PowerPC function into a C++ function `fn_XXXXXXXX(Ctx& c)`:
 registers live in `Ctx`, memory goes through `rd8/16/32` and `wr8/16/32`
-(`src/runtime/ppc_rt.h`), which take the fast path into the 8 MB RAM array and
-fall back to `rt_rd*_slow`/`rt_wr*_slow` for everything else (the devices:
-Real3D, tilegen, inputs, sound port, SCSI, EEPROM; `src/runtime/runtime.cpp`).
+(`ppc_rt.h`), which take the fast path into the 8 MB RAM array and fall back
+to `rt_rd*_slow`/`rt_wr*_slow` for everything else (the devices: Real3D,
+tilegen, inputs, sound port, SCSI, EEPROM). The board those run on, a Step 1.5
+board with its 53C810, and the sound board (its 68000 and two SCSPs, the PC's
+output) are NicoEngine's Model 3 kit (its `model3/board`, `model3/sound`,
+`docs/MODEL3_BOARD.md`), compiled from the engine the game pins; what is this
+game's own on that board is `src/runtime/runtime.cpp` (the kit's `BoardGame`:
+the I/O board's ports, the flow and modes at each vblank, the boot run through
+unseen, the saved states, the hooks below) and `src/audio/cabinet_sound.h`
+(the weather's rain and thunder over the board's sound).
 Every basic block adds its instruction count to `c.cycles`; `POLL(pc)` at the
 back branches calls `rt_event` when the next timeline event is due, which is
 how vblanks, timers and interrupts happen at the original 100 MHz pace. A few
@@ -76,10 +83,10 @@ intercepting calls.
 
 | Thread | Where | What |
 |---|---|---|
-| Game | `runtime.cpp`, started by `app.cpp` with a 512 MB stack (the recompiled code nests deeply) | Runs the recompiled game at real speed (`pace_frame`), publishes a Real3D frame at each command-port write (`r3d_flush`: unchanged 64 KB pages shared with the previous frame) and the 2D layer memory at each vblank (dirty pages only), drives the sound board, saves/loads states at safe points (`rt_state_point`: the copy is taken there, the file is written by a helper thread) |
+| Game | The engine's board kit with `runtime.cpp`, started by `app.cpp` with a 512 MB stack (the recompiled code nests deeply) | Runs the recompiled game at real speed, publishes a Real3D frame at each command-port write (unchanged 64 KB pages shared with the previous frame) and the 2D layer memory at each vblank (dirty pages only), drives the sound board, saves/loads states at safe points (`state_point`, at the game's waits for the vblank: the copy is taken there, the file is written by a helper thread) |
 | Window | `app.cpp` (`App::run`) | Win32 messages, inputs (mice/light guns, gamepads), the menus, and one image per monitor refresh: picks the newest prepared frame, interpolates the 3D between game frames (`set_interpolation`), composes and presents (`VkPresenter::frame`). Beside it: `app_input.cpp` (keyboard, mice and guns, gamepads: `Controls`, on NicoEngine's light gun module), `frame_prep.cpp` (the 2D chain and the preparation thread), `boss_mode.cpp`, `display_clock.cpp` (when each image is on screen, how far behind the game it runs) and `pacing_log.cpp` (`LW_FRAMELOG`, `LW_PACING`), `rom_load.cpp` (the ROM at start), `debug_snapshot.cpp` (F9, `--replay`) and `debug_aids.cpp` (the `LW_*` menu drivers, logs and pictures) |
 | Preparation | `FramePrep` (`frame_prep.cpp`) | For every game frame as soon as it is published: builds the 3D scene (`R3DSceneBuilder`) while a helper thread (`Worker`) composes the 2D layers (`TileGen::compose`, 2D replacements, HD text), so the window thread only draws |
-| Audio | `src/audio/audio_out.cpp` | WASAPI output; pulls from the `AudioStream` queue the sound board fills (resampling and rate control there) |
+| Audio | The engine's kit, `model3/sound/audio_out.cpp` | WASAPI output; pulls from the `AudioStream` queue the sound board fills (resampling and rate control there) |
 | Boss state makers | separate processes (`--make-boss-state N`) | Play headless up to each boss and save its state, one at a time while the game runs |
 
 Shared state crosses threads as immutable `shared_ptr` snapshots

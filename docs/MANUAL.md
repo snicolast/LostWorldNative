@@ -653,8 +653,8 @@ normal behaviour when unset):
 | LW_BOSS_LIFE=PCT | Random spawns: every boss gets PCT % of its life instead of a random share |
 | LW_SEED=N | Survival, random spawns and random weather: the same random numbers every run (N instead of the clock) |
 | LW_HIT_PROBE=file | Writes RAM 0x100000-0x200000 to the file after every scoring hit and every 120 frames (to find what hits change) |
-| LW_SNDDBG | Sound board trace (68000 and SCSP) |
-| LW_SNDLOG | Each SCSP note to out/voices.csv (registers, duration, direct and effects peaks) and the per-second level of the direct mix and effects return to out/mix.csv |
+| NICO_SNDDBG | Sound board trace (68000 and SCSP; the sound board is NicoEngine's kit, hence the name) |
+| NICO_SNDLOG | Each SCSP note to out/voices.csv (registers, duration, direct and effects peaks) and the per-second level of the direct mix and effects return to out/mix.csv |
 | LW_SURV_TRACE=path | File for the --trace-survival trace (default out/survival_trace.txt) |
 | LW_SURV_LIFE=N | Sets the player's starting life (with --trace-survival) |
 | LW_SURV_GOD=1 | The player doesn't lose lives (with --trace-survival) |

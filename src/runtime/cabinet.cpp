@@ -50,7 +50,7 @@ bool cabinet_rom(const std::string& dir, std::vector<uint8_t>& sound_program, st
 }
 
 bool cabinet_memory(const std::string& eeprom, bool read_only) {
-    g_ram = static_cast<uint8_t*>(calloc(RAM_SIZE + 8, 1));
+    board_setup();   // (the board's RAM and devices, cleared: NicoEngine's kit)
     if (!g_ram) return false;
     const size_t slash = eeprom.find_last_of("/\\");
     if (slash != std::string::npos) CreateDirectoryA(eeprom.substr(0, slash).c_str(), nullptr);
@@ -62,7 +62,7 @@ void cabinet_clock(bool realtime) {
     if (!g_timer_set) timeBeginPeriod(1);
     g_timer_set = true;
     QueryPerformanceFrequency(&g_qpf);
-    QueryPerformanceCounter(&g_start_time);
+    model3::board_resync();   // (the pacing from now)
     g_realtime = realtime;
 }
 
@@ -71,11 +71,7 @@ void cabinet_clock_end() {
     g_timer_set = false;
 }
 
-void cabinet_unseen(bool unseen) {
-    g_boot_skip = g_fast_idle = unseen;
-    g_sound.set_dsp_enabled(!unseen);
-    g_sound.set_muted(unseen);
-}
+void cabinet_unseen(bool unseen) { set_unseen(unseen); }
 
 bool cabinet_start(bool seen) {
     g_audio.start();

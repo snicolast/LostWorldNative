@@ -11,6 +11,9 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[40] 2026-12-11
+- The arcade board and its sound board now come from NicoEngine, shared with the other Model 3 games, instead of a copy of their own (no change in play)
+
 [39] 2026-12-10
 - GUNS > GUN OUTPUTS also sends the bullets left (P1_Ammo, P1_Clip), so Hook Of The Reaper can kick the gun on each shot and on each reload
 - The game comes with Hook Of The Reaper's game file: copy gun_outputs\lostwsga.txt from the game's folder into Hook Of The Reaper's defaultLG folder

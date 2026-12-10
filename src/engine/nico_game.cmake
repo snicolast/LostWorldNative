@@ -23,24 +23,21 @@ set(NICO_GAME_BOARD model3)
 # besides (the procedural skies)
 set(NICO_GAME_ADAPTER_SOURCES sky_procedural.cpp)
 
-# The game running inside the engine: the cabinet's game alone. The emulator
-# of the board and its sound, from src/. The survival mode, the shuffled
-# encounters, the weather, the records and the boss maker of the PC edition
-# are not compiled: live_host.cpp stands for them. No music board, no Z80
+# The game running inside the engine: the cabinet's game alone. The board and
+# the sound board are the engine's Model 3 kit (its docs/MODEL3_BOARD.md: a
+# Step 1.5 board, its 53C810 included), with this game's own part of each
+# from src/ (runtime.cpp, the weather's sound over the board's). The survival
+# mode, the shuffled encounters, the weather, the records and the boss maker
+# of the PC edition are not compiled: live_host.cpp stands for them. No music
+# board, no Z80
+set(NICO_GAME_KIT board sound)
 set(NICO_GAME_LIVE_SOURCES
     runtime/runtime.cpp
     runtime/cabinet.cpp
-    runtime/eeprom.cpp
-    runtime/disk_writer.cpp
     runtime/inputs.cpp
-    runtime/scsi53c810.cpp
     runtime/game_flow.cpp
     runtime/game_modes.cpp
     runtime/gun_players.cpp
-    audio/audio_out.cpp
-    audio/audio_stream.cpp
-    audio/scsp.cpp
-    audio/sound_board.cpp
     audio/weather_sound.cpp)
 set(NICO_GAME_LIVE_C_SOURCES)       # (C files from the repository's root)
 set(NICO_GAME_LIVE_INCLUDE)         # (folders from the repository's root)
