@@ -79,7 +79,7 @@ private:
     uint32_t instance_key(uint32_t model_addr);
     void apply_texture_pack(R3DScene& out);
 
-    R3DStateReader s_;   // the frame being built, read with its pages cached
+    R3DStateReader s_;   // the frame being built, its pages as flat tables
     const uint8_t* vrom_ = nullptr;
     size_t vrom_words_ = 0;
     R3DScene* out_ = nullptr;

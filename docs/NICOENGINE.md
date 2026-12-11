@@ -53,7 +53,7 @@ EEPROM (kept apart from the game's own).
 | 9 | Runtime hooks | `live_host.cpp`: 12 stand-ins, and the gun outputs' two (piece 14) |
 | 10 | Controls | The engine's light gun module (`NICO_MODULE_GUN`, its `modules/light_guns.h`), run by the engine: the table's `controls` gives each gun's aim, trigger and reload and the cabinet's buttons to the game's `Inputs`, and asks the engine for a long rumble when a player loses a life (as strong and as long as the game's own window's); `gun_needs` tells the module who plays, how far the guns reach and the enemies' boxes for the aim assist. The engine draws the guns' sights (the game's own crosshair is its window's), and the module's White border the frame Sinden guns look for (the window's WHITE BORDER: the same presenter call) |
 | 11 | Settings | The table's `setting_count`, `setting`, `set`: sound, sky and weather sound. The gun module's pages and a pad's vibration are the engine's |
-| 12 | Recompiled program | `build/gen` with `files.cmake` and `fns.h`, `src/runtime/ppc_rt.h` |
+| 12 | Recompiled program | `build/gen` with `files.cmake` and `fns.h`; the board and sound board it runs on are the engine's Model 3 kit (`NICO_GAME_KIT board sound`: a Step 1.5 board, its `ppc_rt.h`), this game's part of them `src/runtime/runtime.cpp` and `src/runtime/game_hooks.h` |
 | 13 | Weather | The table's `weather_heard`: the engine's rain and lightning play the PC edition's rain loop and thunder (`src/audio/weather_sound.*`, `res/sound/`), as loud as the setting Weather sound. No `weather` of its own: the cabinet's game has none |
 | 14 | Gun outputs | The table's `gun_outputs_game` (`lostwsga`, the ROM set's name the programs know) and `gun_outputs_have` (`NICO_OUTPUTS_SHOTS | NICO_OUTPUTS_AMMO`: the recoil follows the shots the game counts, and the bullets left are sent); at each of the game's frames `live_host.cpp` gives the engine's server the players, read from the RAM as the game's own program reads them (`src/runtime/gun_players.cpp`), and a state put back as `jumped` |
 | 15 | Pad style | Nothing to give: the game has no menu of its own inside the engine |
@@ -91,7 +91,7 @@ The engine compiles these and calls them by name. Changing one breaks the
 engine's build of this game (its checks build this repository), not the
 game's own.
 
-**Files it compiles:** `src/video/` `r3d_state.cpp`, `r3d_scene.cpp`,
+**Files it compiles:** `src/video/` `r3d_scene.cpp`,
 `r3d_screen.cpp`, `r3d_world.cpp`, `tilegen.cpp`, `sky_pack.cpp`,
 `sky_procedural.cpp`, `texture_pack.cpp`, `text_hd.cpp`, `pack2d.cpp`; and
 the files listed in `nico_game.cmake` (`NICO_GAME_LIVE_SOURCES`, the Musashi
@@ -122,11 +122,11 @@ flags `R3D_HUD_LEFT`, `R3D_HUD_RIGHT` and the material ones (`R3D_TEXTURED`,
 `Pack2D`; `SkyPack::FIRST_SLOT`, `set_procedural`; `TexturePack::init`,
 `set_max_slots`, `active`, `take_new_images`.
 
-**The emulator** (`runtime.h`, `inputs.h`, `ppc_rt.h`): `game_thread`,
+**The emulator** (`runtime.h`, `inputs.h`; `ppc_rt.h` is the engine's kit's): `game_thread`,
 `load_rom`, `g_crom`, `g_banked`, `g_vrom`, `g_data_dir`, `g_ram`,
 `RAM_SIZE`, `g_sound`, `g_audio`, `g_eeprom`, `g_hold`, `g_quit`, `g_parked`,
 `g_boot_skip`, `g_fast_idle`, `g_skip_attract`, `g_free_play`, `g_subtitles`,
-`g_realtime`, `g_qpf`, `g_start_time`, `g_r3d_latest`, `g_r3d_mutex`,
+`g_realtime`, `g_qpf`, `g_r3d_latest`, `g_r3d_mutex`,
 `g_texture_ram`, `g_video_vram`, `g_video_frame`, `g_video_mutex`,
 `enemy_marks`, `enemy_box`, `g_inputs`, `set_player_aim`, `player_join`,
 `join_update`, `gun_reach`, `g_aim_reach`, `g_select_aim`,

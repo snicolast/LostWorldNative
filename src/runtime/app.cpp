@@ -48,7 +48,7 @@
 #include "rom_load.h"
 #include "survival.h"
 #include "weather.h"
-#include "../audio/sound_board.h"
+#include "../audio/cabinet_sound.h"
 #include "../common/clock.h"
 #include "../common/game_hz.h"
 #include "../common/paths.h"

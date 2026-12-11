@@ -82,7 +82,7 @@ uint32_t R3DSceneBuilder::model_word(uint32_t addr) {
 }
 
 void R3DSceneBuilder::build(const R3DFrameState& state, R3DScene& out) {
-    s_.attach(&state);
+    s_.reset(state);
     out_ = &out;
     keys_.clear();
     back_keys_.clear();

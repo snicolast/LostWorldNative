@@ -1,6 +1,7 @@
-// R3DStateReader (r3d_state.h) reads the same words as R3DFrameState with
-// its page cache: culling RAM low and high, polygon RAM, pages the frame
-// does not have, and a frame change
+// R3DStateReader (r3d_state.h: NicoEngine's kit, r3d_memory.h), which the
+// scene builder reads its frames with, reads the words the frame's pages
+// hold, as this game's own reads always did (Plain below): culling RAM low
+// and high, polygon RAM, pages the frame does not have, and a frame change
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -15,6 +16,35 @@ static int g_failed = 0;
             g_failed++;                                      \
         }                                                    \
     } while (0)
+
+// The plain reads (a map lookup per word), as the frame itself had them
+struct Plain {
+    const R3DFrameState* f;
+    uint32_t read(uint32_t ppc_addr) const {
+        auto it = f->pages.find(ppc_addr >> 16);
+        if (it == f->pages.end()) return 0;
+        uint32_t v;
+        memcpy(&v, it->second->data() + (ppc_addr & 0xFFFC), 4);
+        return v;   // little-endian device word
+    }
+    bool cull_valid(uint32_t addr) const {
+        addr &= 0xFFFFFF;
+        return addr < 0x100000 || (addr >= 0x800000 && addr < 0x840000);
+    }
+    uint32_t cull(uint32_t addr) const {
+        addr &= 0xFFFFFF;
+        if (addr >= 0x800000 && addr < 0x840000) return read(0x8E000000 + (addr & 0x3FFFF) * 4);
+        if (addr < 0x100000) return read(0x8C000000 + addr * 4);
+        return 0;
+    }
+    float cullf(uint32_t addr) const {
+        uint32_t v = cull(addr);
+        float x;
+        memcpy(&x, &v, 4);
+        return x;
+    }
+    uint32_t poly(uint32_t addr) const { return read(0x98000000 + (addr & 0xFFFFF) * 4); }
+};
 
 static uint32_t g_seed = 12345;
 static uint32_t next_random() {
@@ -38,8 +68,10 @@ static R3DFrameState make_frame(int count) {
 int main() {
     R3DFrameState a = make_frame(40), b = make_frame(25);
     R3DStateReader r;
-    for (const R3DFrameState* f : {&a, &b, &a}) {
-        r.attach(f);
+    for (const R3DFrameState* frame : {&a, &b, &a}) {
+        r.reset(*frame);
+        const Plain plain{frame};
+        const Plain* f = &plain;
         for (int i = 0; i < 200000; i++) {
             uint32_t addr;
             switch (next_random() % 4) {
@@ -58,12 +90,11 @@ int main() {
             }
             if (g_failed > 10) break;
         }
-        CHECK(r.state() == f);
     }
     if (g_failed) {
         printf("%d check(s) failed\n", g_failed);
         return 1;
     }
-    printf("r3d_state: the cached reader agrees with the frame\n");
+    printf("r3d_state: the reader agrees with the frame's pages\n");
     return 0;
 }
