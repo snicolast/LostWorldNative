@@ -141,6 +141,14 @@ const std::vector<Frontend::Setting>& Frontend::setting_table() {
         // CONTROLS
         {.id = OPT_PAD_SPEED, .tab = CONTROLS_TAB, .label = L"STICK SPEED", .key = "pad_speed", .number = &FS::pad_speed,
          .lo = 1, .hi = 10, .kind = SLIDER, .hint = L"How fast the gamepad's sticks move the sight.  "},   // + the pads
+        {.id = OPT_PAD_DEAD, .tab = CONTROLS_TAB, .label = L"STICK DEAD ZONE", .key = "pad_dead_zone",
+         .number = &FS::pad_dead_zone, .lo = 0, .hi = 30, .kind = SLIDER, .text = percent,
+         .hint = L"How far a stick moves before the sight does: higher if the sight creeps with the stick let go, "
+                 L"lower for a quicker start.  Default 15%"},
+        {.id = OPT_PAD_RESPONSE, .tab = CONTROLS_TAB, .label = L"STICK RESPONSE", .key = "pad_response",
+         .number = &FS::pad_response, .words = {"curve", "linear"}, .kind = CHOICE, .shown = {L"CURVE", L"LINEAR"},
+         .hints = {L"Slow near the middle for fine aim, quicker towards the edge",
+                   L"The sight's speed follows the stick in a straight line, as in MAME"}},
         {.id = OPT_GYRO, .tab = CONTROLS_TAB, .label = L"GYRO AIM", .key = "gyro", .flag = &FS::gyro, .kind = TOGGLE,
          .hint = L"Point the gamepad to aim, together with the sticks"},   // option_items: without a gyroscope
         {.id = OPT_GYRO_SPEED, .tab = CONTROLS_TAB, .label = L"GYRO SPEED", .key = "gyro_speed", .number = &FS::gyro_speed,

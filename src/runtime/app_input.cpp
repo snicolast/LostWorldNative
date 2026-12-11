@@ -67,9 +67,11 @@ void Controls::shutdown() {
     pads_.shutdown();
 }
 
-void Controls::set_pads(int stick_speed, bool gyro, int gyro_speed, int vibration, int trigger_rumble, int assist) {
+void Controls::set_pads(int stick_speed, int stick_dead, int stick_response, bool gyro, int gyro_speed, int vibration,
+                        int trigger_rumble, int assist) {
     nico::gun::Controls& c = guns_.controls;
     c.stick_speed = stick_speed, c.gyro = gyro ? 1 : 0, c.gyro_speed = gyro_speed, c.assist = assist;
+    c.stick_dead = stick_dead, c.stick_response = stick_response;
     vibration_ = vibration, trigger_rumble_ = trigger_rumble;
 }
 

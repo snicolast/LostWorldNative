@@ -1068,7 +1068,7 @@ void App::handle_menu_actions() {
             g_controls.set_guns(g_opt.several_mice, s.gun_p1, s.gun_p2);
             g_subtitles = g_opt.subtitles;
             g_free_play = g_opt.free_play;
-            g_controls.set_pads(s.pad_speed, s.gyro, s.gyro_speed, s.vibration, s.trigger_rumble, s.aim_assist);
+            g_controls.set_pads(s.pad_speed, s.pad_dead_zone, s.pad_response, s.gyro, s.gyro_speed, s.vibration, s.trigger_rumble, s.aim_assist);
             g_controls.set_prompts(s.button_prompts);
             if (g_opt.gun_outputs != was.gun_outputs) apply_gun_outputs();
             save_settings();
@@ -1713,7 +1713,7 @@ int main(int argc, char** argv) {
         if (g_arcade && !other_ini.aa_saved)   // PC EDITION's first start comes in ARCADE ORIGINAL: its pick all the same
             other_ini.aa = nvidia_card() ? 1 : 7;
         options_from_settings(ini, g_opt);
-        g_controls.set_pads(ini.pad_speed, ini.gyro, ini.gyro_speed, ini.vibration, ini.trigger_rumble, ini.aim_assist);
+        g_controls.set_pads(ini.pad_speed, ini.pad_dead_zone, ini.pad_response, ini.gyro, ini.gyro_speed, ini.vibration, ini.trigger_rumble, ini.aim_assist);
         g_controls.set_prompts(ini.button_prompts);
     }
     // The survival mode's options live in survival.cpp: the table hands them over

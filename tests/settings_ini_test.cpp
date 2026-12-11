@@ -56,7 +56,7 @@ int main() {
     pc.crosshair = false, pc.crosshair_style = 0, pc.crosshair_hide = 5, pc.free_play = true;
     pc.smooth = false, pc.second_mouse = false, pc.subtitles = 2, pc.saturation = 95, pc.gamma = 125;
     pc.pad_speed = 8, pc.gyro = false, pc.gyro_speed = 3, pc.vibration = 1, pc.trigger_rumble = 40, pc.aim_assist = 0;
-    pc.button_prompts = 2;
+    pc.button_prompts = 2, pc.pad_dead_zone = 8, pc.pad_response = 1;
     pc.menu_music = false, pc.splash = false, pc.run_weather = 4;
     pc.gun_p1 = "\\\\?\\HID#VID_1234&PID_5678#gun1", pc.gun_p2 = "";
     pc.gun_outputs = true, pc.gun_border = 3;
@@ -71,6 +71,8 @@ int main() {
     CHECK(back.gamma == 125 && back.rear_boost == 6 && back.dlss_model == 2 && back.run_weather == 4);
     CHECK(back.button_prompts == 2 && written.find("button_prompts = playstation") != std::string::npos);
     CHECK(back.gun_border == 3 && written.find("gun_border = 3") != std::string::npos);
+    CHECK(back.pad_dead_zone == 8 && written.find("pad_dead_zone = 8") != std::string::npos);
+    CHECK(back.pad_response == 1 && written.find("pad_response = linear") != std::string::npos);
     FrontendSettings::save_both(FILE_NAME, back, nullptr, back);
     CHECK(read_file() == written);   // the same file, byte for byte
     CHECK(written.find("[arcade]") == std::string::npos);
