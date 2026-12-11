@@ -41,7 +41,8 @@ struct Controls {
 
     // Settings > Controls: the pads' sight speed, gyroscope, vibration (0..3, the
     // triggers' own motors as a percentage of it) and aim assist (0..3)
-    void set_pads(int stick_speed, bool gyro, int gyro_speed, int vibration, int trigger_rumble, int assist);
+    void set_pads(int stick_speed, int stick_dead, int stick_response, bool gyro, int gyro_speed, int vibration,
+                  int trigger_rumble, int assist);
     // Settings > Controls > Button prompts (0 Auto, 1 Xbox, 2 PlayStation): how
     // the menus show a pad's buttons, NicoEngine's pad_style() (its
     // frame/settings.h). Auto: as the pad last pressed has them

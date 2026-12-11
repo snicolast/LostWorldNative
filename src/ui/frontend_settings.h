@@ -59,6 +59,8 @@ struct FrontendSettings {
     int saturation = 80;    // colour saturation in % (100 = original; 80 by default)
     int gamma = 100;        // gamma x 100 (100 = original, higher = brighter)
     int pad_speed = 5;      // gamepad sight speed with the sticks, 1..10
+    int pad_dead_zone = 15; // the sticks' dead zone in % of their travel, 0..30 (nico::stick)
+    int pad_response = 0;   // the sticks' response: 0 curve, 1 linear (as in MAME)
     bool gyro = true;       // the gamepad's gyroscope moves the sight
     int gyro_speed = 5;     // 1..10
     int vibration = 2;      // gamepad vibration: 0 off, 1 low, 2 medium, 3 high
