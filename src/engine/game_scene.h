@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "hud_band.h"
 #include "nico_frame.h"
 #include "r3d_scene.h"
 #include "sky_pack.h"
@@ -102,20 +103,17 @@ inline float set_down(const R3DScene&, const R3DViewport&, float[3]) { return 0;
 inline void set_wide(R3DSceneBuilder&, float) {}
 
 // What of the screen goes out to its sides then: the top rows, each half to
-// its side (the players' scores), while they look like a HUD: nearly nothing
-// in their middle. Not when they are part of a picture, or a boss's name
-// plate is up between the scores. The rule of the game's own program
-// (src/runtime/frame_prep.cpp, hud_band), which looks at the picture before
-// a pack's letters and pictures leave it, as `over` is here
+// its side (the players' scores), while they look like a HUD
+// (src/video/hud_band.h, the same rule as the game's own program). `over` is
+// the picture before a pack's letters and pictures leave it, with a letter's
+// cell drawn anew filled in (the engine's model3/screen_pack.cpp), so the
+// letters are in its pixels
 constexpr int HUD_ROWS = 32, HUD_SPLIT = 248;   // (as src/runtime/app.cpp gives the renderer: set_hud_splits)
 inline void bands(const R3DScene&, const nico::Picture* over, std::vector<nico::Band>& out) {
     out.clear();
-    constexpr int W = 496, H = 384;
+    constexpr int W = hud_band::W, H = 384;
     if (!over || over->w != uint32_t(W) || over->h != uint32_t(H) || over->pixels.size() < size_t(W) * H) return;
-    int middle = 0;
-    for (int y = 0; y < 36; y++)
-        for (int x = 160; x < 336; x++) middle += (over->pixels[size_t(y) * W + x] >> 24) != 0;
-    if (middle * 20 < 36 * 176) out.push_back({0.0f, float(HUD_ROWS), float(HUD_SPLIT), float(HUD_SPLIT)});
+    if (hud_band::looks_like_hud(over->pixels.data())) out.push_back({0.0f, float(HUD_ROWS), float(HUD_SPLIT), float(HUD_SPLIT)});
 }
 
 // The game's skies drawn anew, as its own program has them (its "procedural

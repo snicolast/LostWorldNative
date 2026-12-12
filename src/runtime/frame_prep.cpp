@@ -14,6 +14,7 @@
 #include <string>
 
 #include "frame_prep.h"
+#include "hud_band.h"
 #include "options.h"
 #include "runtime.h"
 #include "survival.h"
@@ -97,12 +98,8 @@ void FramePrep::compose_2d(Layers2D& out) {
     // HUD (empty in the middle), not when it is part of a picture.
     // Measured before the 2D replacements clear what they cover (the
     // boss name plate in the middle stays a reason to keep it)
-    int middle = 0;
-    for (int y = 0; y < 36; y++)
-        for (int x = 160; x < 336; x++)
-            middle += (out.front[y * SCREEN_W + x] >> 24) != 0 ||
-                      out.text_cells[((y / 8) * TextHD::CELLS_X + x / 8) * TextHD::CELL_TEXELS] != 0;
-    out.hud_band = middle * 20 < 36 * 176;
+    static_assert(SCREEN_W == hud_band::W, "hud_band.h's rows are the screen's");
+    out.hud_band = hud_band::looks_like_hud(out.front.data(), out.text_cells.data(), TextHD::CELLS_X, TextHD::CELL_TEXELS);
     int offset[3];
     TileGen::front_offset(out.vram.data(), offset);
     // Survival's start screen: the game stands still on its first frame
@@ -171,9 +168,13 @@ void FramePrep::prepare_frames() {
             pictures.sky.swap(p->layers.sky_pictures);
             p->layers.overlays.clear();
             p->layers.sky_pictures.clear();
+            // (queued before prep_mutex is let go: a frame built by the
+            // window's thread after this one, which may show the same new
+            // textures, finds them queued and hands them over first)
+            std::lock_guard<std::mutex> ready(ready_mutex);
+            ready_pictures.push_back(std::move(pictures));
         }
         std::lock_guard<std::mutex> lock(ready_mutex);
-        ready_pictures.push_back(std::move(pictures));
         p->ready_at = now_seconds();
         if (prep_on) {
             ready_frames.push_back(p);
