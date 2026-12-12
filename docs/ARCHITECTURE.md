@@ -44,6 +44,11 @@ data/crom.bin ──analyze.py──▶ out/listing.asm, functions.txt, report.t
 gen/*.cpp + src/ ──CMake/Ninja/MSVC──▶ LostWorld.exe   (build.bat does all of it, then runs ctest)
 ```
 
+The three scripts are NicoEngine's (`tools/model3/`, read from the engine the
+game pins); what is this game's is `tools/model3_game.py`: its chips, its
+CROM and boot copy, and its hooks (`docs/NICOENGINE.md`, "The recompiler is
+the engine's").
+
 The recompiled code (`build/gen`, derived from the ROM) is never in the
 repository and never distributed: everyone builds their own executable from
 their own `lostwsga.zip`. The renderer is NicoEngine's (`docs/NICOENGINE.md`),
@@ -54,7 +59,7 @@ time too. SDL3 (gamepads only) and miniz (the zip) are fetched by CMake.
 
 ## How the recompiled code runs
 
-`tools/recomp.py` turns every PowerPC function into a C++ function `fn_XXXXXXXX(Ctx& c)`:
+The recompiler (`tools/recomp.py`) turns every PowerPC function into a C++ function `fn_XXXXXXXX(Ctx& c)`:
 registers live in `Ctx`, memory goes through `rd8/16/32` and `wr8/16/32`
 (`ppc_rt.h`), which take the fast path into the 8 MB RAM array and fall back
 to `rt_rd*_slow`/`rt_wr*_slow` for everything else (the devices: Real3D,
@@ -70,8 +75,8 @@ Every basic block adds its instruction count to `c.cycles`; `POLL(pc)` at the
 back branches calls `rt_event` when the next timeline event is due, which is
 how vblanks, timers and interrupts happen at the original 100 MHz pace. A few
 functions are wrapped or replaced by the runtime (`IDLE_LOOPS`, subtitles,
-projection for the aim assist, the gun aim in a wide view: the tables at the
-top of `recomp.py`); `rt_hook_function` lets the modes trace or intercept a
+projection for the aim assist, the gun aim in a wide view: the hooks of
+`tools/model3_game.py`); `rt_hook_function` lets the modes trace or intercept a
 function by address.
 
 The game itself is unchanged: the modes (bosses, survival, random spawns,

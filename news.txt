@@ -11,6 +11,9 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[44] 2026-12-13
+- The ROM is now turned into the game's code by NicoEngine's own tools, shared with the other Model 3 games, instead of a copy of their own (the same game code, no change in play)
+
 [43] 2026-12-13
 - GUNS > PLAYER 1 / PLAYER 2 KEYS: a light gun's right button can now be one of a player's keys (COIN, START...), as its middle, 4 and 5 buttons already could
 - A right or middle button given to a key no longer reloads that gun; the other gun still reloads with it (before, a middle button set on one gun stopped both guns reloading with it)
