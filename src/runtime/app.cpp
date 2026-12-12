@@ -1388,6 +1388,10 @@ bool App::present_frame(double loop_from) {
             }
         } else {
             std::lock_guard<std::mutex> lock(prep.prep_mutex);
+            // The new pictures of frames the preparation thread made ready
+            // and nobody took (MOTION SMOOTH turned off), first: the pack
+            // counts them as handed over, and this frame may show them
+            give_pictures(~0ull);
             prep.builder.build(*latest, own_scene);
             auto images = prep.pack.take_new_images();
             if (!images.empty()) renderer.add_replacements(images);
