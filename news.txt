@@ -11,6 +11,13 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[43] 2026-12-13
+- GUNS > PLAYER 1 / PLAYER 2 KEYS: a light gun's right button can now be one of a player's keys (COIN, START...), as its middle, 4 and 5 buttons already could
+- A right or middle button given to a key no longer reloads that gun; the other gun still reloads with it (before, a middle button set on one gun stopped both guns reloading with it)
+- GUN TEST shows "reload" only for the buttons that still reload
+- A button let go while another window was in front no longer stays held when you come back
+- Left-handed mice (primary button set to right in Windows): the keys pages now take their buttons as the game does
+
 [42] 2026-12-13
 - MOTION: switching from SMOOTH to ORIGINAL in the pause menu no longer leaves a few new HD textures waiting until SMOOTH is back on
 - The game now takes the list of NicoEngine's renderer files from the engine itself, so engine updates reach it more simply (no change in play)
