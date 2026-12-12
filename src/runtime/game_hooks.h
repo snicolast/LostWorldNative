@@ -1,5 +1,6 @@
-// What this game's hooks in its recompiled program call (tools/recomp.py:
-// the code it puts around a few of the game's instructions and functions).
+// What this game's hooks in its recompiled program call (tools/model3_game.py:
+// the code the engine's recompiler puts around a few of the game's
+// instructions and functions).
 // NicoEngine's kit's ppc_rt.h includes it; they are runtime.cpp's.
 #pragma once
 #include <cstdint>

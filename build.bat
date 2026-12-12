@@ -16,6 +16,13 @@ if "%ZIP%"=="" set ZIP=%~dp0lostwsga.zip
 
 rem Python 3.10 or later, checked: "python" in PATH can be an older one (Star Wars Trilogy issue #51)
 call tools\find_python.bat || goto no_python
+rem SDL3, miniz, the HD pack and NicoEngine: downloaded once into third_party\downloads.
+rem First: the ROM tools and the recompiler below are NicoEngine's (tools\nico_tools.py
+rem reads them from its archive), and CMake builds from the same copies after them
+call tools\get_deps.bat || goto fail
+rem NICO_ENGINE_DIR (a NicoEngine checkout, below) gives the tools too, unless
+rem NICOENGINE_DIR names another one for them alone
+if defined NICO_ENGINE_DIR if not defined NICOENGINE_DIR set "NICOENGINE_DIR=%NICO_ENGINE_DIR%"
 rem sound_samples.bin too: an older romtool.py stopped at the first missing chip
 rem and left crom.bin without the rest, which was then taken as extracted
 if exist data\crom.bin if exist data\sound_samples.bin goto rom_ok
@@ -38,9 +45,6 @@ if not defined NGX_OK (
     echo [3/5] Downloading the NVIDIA DLSS SDK ^(optional: only for DLAA on NVIDIA RTX^)
     call tools\get_dlss.bat || echo The DLSS SDK could not be downloaded: building without DLAA ^(MSAA works the same^).
 )
-rem SDL3, miniz and NicoEngine (the renderer): downloaded once into third_party\downloads, CMake builds from there
-call tools\get_deps.bat || goto fail
-
 rem Visual Studio 2022 or later (Build Tools or any edition) with the C++ tools and
 rem its CMake, and a Windows SDK
 call tools\find_vs.bat
@@ -73,9 +77,10 @@ echo The CMake of Visual Studio is too old, using "%CMAKE%"
 :cmake_ok
 echo [5/5] Building
 rem The renderer is NicoEngine's (docs\NICOENGINE.md): get_deps.bat downloaded it above, at the
-rem commit third_party\deps.txt fixes. NICO_ENGINE_DIR: a NicoEngine checkout to take it from
-rem instead, to try a change of the renderer (not set: the downloaded one, also after it was set)
-if defined NICO_ENGINE_DIR echo The renderer from "%NICO_ENGINE_DIR%"
+rem commit third_party\deps.txt fixes. NICO_ENGINE_DIR: a NicoEngine checkout to take it (and
+rem the ROM tools, above) from instead, to try a change of the engine (not set: the downloaded
+rem one, also after it was set)
+if defined NICO_ENGINE_DIR echo NicoEngine from "%NICO_ENGINE_DIR%"
 "%CMAKE%" -S . -B build\cmake -G Ninja -DCMAKE_BUILD_TYPE=Release "-DNICO_ENGINE_DIR=%NICO_ENGINE_DIR%" || goto fail
 "%CMAKE%" --build build\cmake --target LostWorld || goto fail
 copy /y build\cmake\LostWorld.exe LostWorld.exe >nul

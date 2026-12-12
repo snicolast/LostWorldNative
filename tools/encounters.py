@@ -10,7 +10,14 @@ import collections
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import nico_tools  # noqa: E402
+
+# The RAM image as the boot code leaves it: NicoEngine's analyze.py builds it
+# (its Memory), with this game's file. Its folder goes first: tools/analyze.py
+# here is the three lines that run it as a command
+sys.path.insert(0, nico_tools.engine_tools())
+import game  # noqa: E402
 from analyze import Memory  # noqa: E402
 
 SCRIPT = 0x1268B8
@@ -52,7 +59,8 @@ def parse(mem):
 
 
 def main():
-    mem = Memory(open(sys.argv[1] if len(sys.argv) > 1 else "data/crom.bin", "rb").read())
+    rom = open(sys.argv[1] if len(sys.argv) > 1 else "data/crom.bin", "rb").read()
+    mem = Memory(rom, game.load(nico_tools.GAME_FILE))
     encs = parse(mem)
     fns = collections.Counter()
     for e, items in encs.items():
