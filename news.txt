@@ -11,6 +11,10 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[42] 2026-12-13
+- MOTION: switching from SMOOTH to ORIGINAL in the pause menu no longer leaves a few new HD textures waiting until SMOOTH is back on
+- The game now takes the list of NicoEngine's renderer files from the engine itself, so engine updates reach it more simply (no change in play)
+
 [41] 2026-12-12
 - New gamepad options (OPTIONS > CONTROLS): STICK DEAD ZONE, 0 to 30 % (15 by default), and STICK RESPONSE: CURVE as before, or LINEAR, where the sight's speed follows the stick in a straight line as in MAME
 
