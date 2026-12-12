@@ -58,8 +58,14 @@ endif()
 if(NOT EXISTS ${NICO_ENGINE_DIR}/render/r3d_renderer.cpp)
     message(FATAL_ERROR "No NicoEngine in NICO_ENGINE_DIR (${NICO_ENGINE_DIR})")
 endif()
+if(NOT EXISTS ${NICO_ENGINE_DIR}/render/render.cmake)
+    message(FATAL_ERROR "The NicoEngine in ${NICO_ENGINE_DIR} does not name its renderer's files (render/render.cmake): pin a newer one (tools/pin_engine.py)")
+endif()
 message(STATUS "The renderer: NicoEngine's, from ${NICO_ENGINE_DIR}")
 set(RENDER_DIR ${NICO_ENGINE_DIR}/render)
+# Its files and shaders as the engine names them (render/render.cmake):
+# NICO_RENDER_SOURCES, NICO_RENDER_INCLUDE, nico_render_shaders below
+include(${RENDER_DIR}/render.cmake)
 # The Model 3 board and sound board the game runs on: the engine's kit
 # (NicoEngine's docs/MODEL3_BOARD.md), with this game's own part of each
 # (src/runtime/runtime.cpp, src/audio/cabinet_sound.h)
@@ -82,40 +88,9 @@ set(ENABLE_SPVREMAPPER OFF CACHE BOOL "" FORCE)
 set(SKIP_GLSLANG_INSTALL ON CACHE BOOL "" FORCE)
 add_subdirectory(third_party/glslang EXCLUDE_FROM_ALL)
 
-set(SHADER_DIR ${RENDER_DIR}/shaders)
-set(SHADER_OUT ${CMAKE_BINARY_DIR}/shaders)
-file(GLOB SHADER_SOURCES ${SHADER_DIR}/*.vert ${SHADER_DIR}/*.frag ${SHADER_DIR}/*.comp)
-set(SHADER_HEADERS)
-foreach(src ${SHADER_SOURCES})
-    get_filename_component(name ${src} NAME)
-    string(REPLACE "." "_" var ${name})
-    set(out ${SHADER_OUT}/${name}.h)
-    # glslang writes the files each shader #includes to ${out}.d, so a change
-    # in any of them rebuilds it (no list of includes to keep by hand)
-    add_custom_command(OUTPUT ${out}
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${SHADER_OUT}
-        COMMAND $<TARGET_FILE:glslang-standalone> -V --target-env vulkan1.2 --vn spv_${var} --depfile ${out}.d -o ${out} ${src}
-        DEPENDS ${src} glslang-standalone
-        DEPFILE ${out}.d
-        COMMENT "Shader ${name}")
-    list(APPEND SHADER_HEADERS ${out})
-endforeach()
-# Again with the ray traced effects (sun shadows, ambient occlusion), for GPUs
-# with ray queries: r3d_rt.frag.h, ao_rt.frag.h, r3d_rt.vert.h, car_probe_rt.frag.h
-set(RT_SHADERS r3d.frag ao.frag r3d.vert car_probe.frag)
-foreach(src ${RT_SHADERS})
-    string(REPLACE "." "_rt." name ${src})
-    string(REPLACE "." "_" var ${name})
-    set(out ${SHADER_OUT}/${name}.h)
-    add_custom_command(OUTPUT ${out}
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${SHADER_OUT}
-        COMMAND $<TARGET_FILE:glslang-standalone> -V --target-env vulkan1.2 -DRAY_TRACING --vn spv_${var} --depfile ${out}.d -o ${out} ${SHADER_DIR}/${src}
-        DEPENDS ${SHADER_DIR}/${src} glslang-standalone
-        DEPFILE ${out}.d
-        COMMENT "Shader ${src} (ray tracing)")
-    list(APPEND SHADER_HEADERS ${out})
-endforeach()
-add_custom_target(shaders DEPENDS ${SHADER_HEADERS})
+# The renderer's shaders, its variants included (r3d_rt.frag.h...), in
+# NICO_RENDER_SHADER_OUT: the engine's list, with this glslang
+nico_render_shaders(shaders)
 
 # SDL3, for the gamepads only (no window, sound or rendering of its own):
 # downloaded once at configure time and linked statically
@@ -264,14 +239,10 @@ add_executable(LostWorld WIN32
     src/video/tilegen.cpp
     src/video/texture_pack.cpp
     src/video/pack2d.cpp
-    ${RENDER_DIR}/sky_motion.cpp
     src/video/sky_pack.cpp
     src/video/sky_procedural.cpp
     src/video/text_hd.cpp
-    ${RENDER_DIR}/image_io.cpp
     ${DLSS_SOURCE}
-    ${RENDER_DIR}/vk_presenter.cpp
-    ${RENDER_DIR}/ui_overlay.cpp
     src/ui/crosshair_file.cpp
     src/ui/menu_music.cpp
     src/ui/splash_video.cpp
@@ -286,13 +257,7 @@ add_executable(LostWorld WIN32
     src/video/r3d_scene.cpp
     src/video/r3d_screen.cpp
     src/video/r3d_world.cpp
-    ${RENDER_DIR}/r3d_renderer.cpp
-    ${RENDER_DIR}/r3d_rain.cpp
-    ${RENDER_DIR}/r3d_shelter.cpp
-    ${RENDER_DIR}/r3d_raytrace.cpp
-    ${RENDER_DIR}/switches.cpp
-    ${RENDER_DIR}/wait_picture.cpp   # (what the window shows at start-up and while the pipelines are compiled)
-    ${RENDER_DIR}/logo_png.cpp
+    ${NICO_RENDER_SOURCES}   # the renderer, the window and its start-up picture (the engine's render/render.cmake)
     third_party/volk/volk.c
     src/audio/weather_sound.cpp
     ${NICO_KIT_BOARD_SOURCES}   # the board: memory, devices, the 53C810, the game thread (the engine's kit)
@@ -321,9 +286,8 @@ endif()
 # (the renderer's headers are asked for as <render/...>, and its own code asks NicoEngine's frame/ for a few;
 # the pads and mice are its input/, the light guns and their outputs its modules/)
 target_include_directories(LostWorld PRIVATE
-    ${SHADER_OUT}
-    ${NICO_ENGINE_DIR}
-    ${NICO_ENGINE_DIR}/frame
+    ${NICO_RENDER_SHADER_OUT}
+    ${NICO_RENDER_INCLUDE}
     ${NICO_ENGINE_DIR}/input
     ${NICO_ENGINE_DIR}/modules
     src/runtime

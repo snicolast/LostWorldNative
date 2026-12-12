@@ -259,6 +259,12 @@ straight to the renderer.
   and in `hub.toml` (for NicoLauncher). It is downloaded like SDL3 and
   miniz, with no git. Moving to another commit is a pull request:
   `python tools/pin_engine.py <commit>` writes both places.
+- **Which files**: the engine names them, not this game.
+  `CMakeLists.txt` includes the engine's `render/render.cmake` and takes
+  `NICO_RENDER_SOURCES`, `NICO_RENDER_INCLUDE` and `nico_render_shaders`
+  (every shader and its ray traced variants) from it, so a file the
+  renderer gains or splits comes with a newer pin, with no change here.
+  DLSS, volk and the Vulkan headers are still chosen here.
 - **Trying a change of the renderer**: with `NICO_ENGINE_DIR` set to a
   NicoEngine checkout, `build.bat` builds from that folder instead.
 - **What the game asks of the renderer** is in `app.cpp` (`App::init`): the
