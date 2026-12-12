@@ -125,7 +125,7 @@ public:
     static constexpr int KEY_ACTIONS = 8;
     int keys[2][KEY_ACTIONS][2] = {};
     // A row waiting for its key: the window hands it a joystick's button or a
-    // mouse's or light gun's middle, 4 or 5 button (keys come through key()),
+    // mouse's or light gun's right, middle, 4 or 5 button (keys come through key()),
     // or why a press was not taken (a gun's trigger)
     bool listening_keys() const { return screen_ == Screen::Keys && keys_listen_; }
     void heard_input(int code);
