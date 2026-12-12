@@ -2,7 +2,7 @@
 // each of aiming up, down, left and right, shooting, reloading, the coin and
 // START. Each is a key of the keyboard, a joystick's button (a light gun's in
 // gamepad mode: a GUN4IR's START and SELECT) or a mouse's or light gun's
-// middle, 4 or 5 button: NicoEngine's inputs (its frame/settings.h), which the
+// right, middle, 4 or 5 button: NicoEngine's inputs (its frame/settings.h), which the
 // window keeps in save/controls.ini (app.cpp) as Virtua Cop 2 does.
 #include "frontend.h"
 #include "frontend_style.h"
@@ -162,7 +162,7 @@ void Frontend::draw_keys(bool over_game) {
     int y = U(150);
     const std::wstring about = std::wstring(L"Two for each control, besides ") + (keys_player_ ? L"6 and 2" : L"5 and 1") +
                                L" (coin and START), the mouse and the gamepads.  A key, a joystick's button (a light gun "
-                               L"in gamepad mode) or a light gun's middle, 4 or 5 button.";
+                               L"in gamepad mode) or a light gun's right, middle, 4 or 5 button (a right or middle one then reloads that gun no more).";
     for (const std::wstring& line : wrap(BODY, U(23), about, list1 - list0 - U(20))) {
         text(BODY, U(23), line, margin + U(10), y, 0, {0xD8D1BD, 0xD8D1BD});
         y += U(32);

@@ -106,8 +106,9 @@ Game > Free play** turns on the arcade's own free play: 1 / 2 (a gun's start but
 **Guns > Gun test** shows every mouse and gun Windows sees and what each one does; fire player 1's
 gun and then player 2's there to keep them as those players' guns from then on.
 **Guns > Player 1 keys / Player 2 keys** give each player keys of their own to aim, shoot, reload, put a coin in
-and start, or a light gun's buttons for them (a GUN4IR's START and SELECT in gamepad mode, or its middle, 4 or 5
-button); they are kept in `save/controls.ini`.
+and start, or a light gun's buttons for them (a GUN4IR's START and SELECT in gamepad mode, or its right, middle, 4
+or 5 button: a right or middle button given to a key no longer reloads that gun); they are kept in
+`save/controls.ini`.
 **Guns > Gun outputs** sends the recoil, the bullets and the hits to Hook Of The Reaper or QMamehook (MAME
 network outputs on port 8000, game `lostwsga`), for a GUN4IR's, an OpenFIRE's or a Sinden's recoil and rumble.
 For Hook Of The Reaper, copy `gun_outputs\lostwsga.txt` (in the game's folder) into its `defaultLG` folder.

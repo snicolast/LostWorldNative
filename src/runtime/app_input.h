@@ -49,7 +49,7 @@ struct Controls {
     void set_prompts(int choice) { prompts_ = choice; }
     // PLAYER 1 KEYS and PLAYER 2 KEYS: each player's keys (NicoEngine's
     // nico::gun::Controls::key: a key, a joystick's button, or a mouse's or
-    // light gun's middle, 4 or 5 button, as its frame/settings.h has them; 0
+    // light gun's right, middle, 4 or 5 button, as its frame/settings.h has them; 0
     // none), and save/controls.ini, the engine's own file for them (Virtua
     // Cop 2's format). 5 / 1, 6 / 2, F2 and F3 work besides them
     using Keys = int[2][nico::gun::Controls::ACTIONS][nico::gun::Controls::KEYS];
@@ -58,8 +58,8 @@ struct Controls {
     bool load_keys(const char* path);   // false: no such file
     void save_keys(const char* path) const;
     // A key's row listening (PLAYER 1 KEYS): a joystick's button, or a mouse's
-    // or light gun's middle, 4 or 5 button, pressed since the last poll (0:
-    // none); `refused`: a left or right button was, and why it is not taken
+    // or light gun's right, middle, 4 or 5 button, pressed since the last poll
+    // (0: none); `refused`: a left button was, and why it is not taken
     int heard(std::string& refused);
 
     // A second mouse as player 2's gun (--one-mouse: not), and the guns picked

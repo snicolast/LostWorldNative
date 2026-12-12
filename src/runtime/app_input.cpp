@@ -261,8 +261,8 @@ bool Controls::poll(HWND hwnd, Options& opt) {
         return false;
     }
 
-    // (the engine's module has the middle button reload too, as the right
-    // one, unless a player's key is the middle button)
+    // (the engine's module has the right and middle buttons reload unless a
+    // player's key has them: on that gun alone when the key is one gun's)
     const std::function<bool(int)> held = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
     POINT cursor;
     GetCursorPos(&cursor);
@@ -339,11 +339,20 @@ std::vector<Controls::Device> Controls::devices() {
     const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     std::vector<Device> out;
     const nico::gun::Controls& c = guns_.controls;
-    for (const nico::RawMice::Device& d : mice_.devices()) {
+    const std::vector<nico::RawMice::Device>& all = mice_.devices();
+    // (each one's right and middle buttons reload unless a player's key has them, on that gun: the engine's rule)
+    std::vector<nico::Mouse> buttons;
+    for (const nico::RawMice::Device& d : all) {
+        nico::Mouse m;
+        m.id = d.id, m.name = d.name, m.right = d.right, m.middle = d.middle;
+        buttons.push_back(std::move(m));
+    }
+    for (size_t i = 0; i < all.size(); i++) {
+        const nico::RawMice::Device& d = all[i];
         Device v;
         v.path = d.id, v.name = wide(d.name), v.absolute = d.absolute;
         v.has_pos = d.placed, v.pos = d.at;
-        v.trigger = d.left, v.reload = d.right || d.middle;
+        v.trigger = d.left, v.reload = guns_.reloads(buttons[i], buttons);
         v.presses = d.presses;
         v.heard = d.heard >= 0, v.active = d.heard >= 0 && now - d.heard < 1.0;
         // (a gun picked in GUN TEST is its player's before it fires)
