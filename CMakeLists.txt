@@ -271,7 +271,7 @@ add_library(lw_musashi OBJECT ${MUSASHI_DIR}/m68kcpu.c ${MUSASHI_DIR}/softfloat/
 target_include_directories(lw_musashi PRIVATE ${MUSASHI_DIR} ${MUSASHI_GEN})
 target_link_libraries(LostWorld PRIVATE lw_musashi)
 set(lw_shared lw_musashi)
-if(GEN_SOURCES)   # (none where there is no ROM: the automatic builds, which never build the game)
+if(GEN_SOURCES)
     add_library(lw_program OBJECT ${GEN_SOURCES})
     target_include_directories(lw_program PRIVATE src/runtime ${GEN_DIR} ${NICO_KIT_INCLUDE})
     target_link_libraries(LostWorld PRIVATE lw_program)

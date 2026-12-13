@@ -75,8 +75,10 @@ pins, as the renderer is: this folder's `src/engine/`, the scene builder and
 the sound as `nico_game.cmake` lists them, the engine's Model 3 adapter and
 the game API's frames. The recompiled program and the 68000
 (`lw_program`, `lw_musashi`) are the same objects `LostWorld.exe` links, so
-they are compiled once. Without the program (no ROM: the automatic builds)
-there is no module.
+they are compiled once. The Windows workflow copies `tests/no_rom` to
+`build/gen` to link both the executable and the module without a ROM. It
+checks the module's exports and runs the unit tests. It never runs or
+publishes the game.
 
 The library exports `nico_game_entry` alone and speaks to the engine
 through the API's plain C tables, so the engine and the game may be built

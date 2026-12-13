@@ -1,16 +1,13 @@
-# Checks the build with a free toolchain (llvm-mingw: clang, lld, libc++) on
-# Windows, without Visual Studio: configures the project and builds and runs
-# what does not need the ROM (the shaders through glslang, the Musashi
-# generator, the unit tests). The game itself is never built here: its code
-# is generated from the ROM, which is never in this repository. The shaders
-# are the renderer's, NicoEngine's, which the configure step downloads at the
-# commit third_party/deps.txt fixes.
+# Link LostWorld against the pinned NicoEngine with a stand-in for the
+# recompiled program. Only the unit tests run. No ROM or playable build is needed.
 name: clang on Windows
 
 on:
   pull_request:
     paths:
       - CMakeLists.txt
+      - cmake/**
+      - res/**
       - src/**
       - tests/**
       - third_party/**
@@ -42,13 +39,12 @@ jobs:
       - name: Configure
         shell: pwsh
         run: |
-          # No generated code: the list of generated files is empty
           New-Item -ItemType Directory -Force build\gen | Out-Null
-          Set-Content build\gen\files.cmake 'set(GEN_SOURCES "")'
+          Copy-Item tests\no_rom\* build\gen
           cmake -S . -B build\cmake -G Ninja -DCMAKE_BUILD_TYPE=Release `
             -DCMAKE_C_COMPILER=x86_64-w64-mingw32-clang -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-clang++ `
             -DCMAKE_RC_COMPILER=x86_64-w64-mingw32-windres
-      - name: Build what does not need the ROM
+      - name: Build shaders, Musashi generator and unit tests
         run: >
           cmake --build build\cmake --target shaders m68kmake tilegen_test fnv_test options_test
           audio_stream_test rom_zip_test encounter_script_test scsp_state_test weather_sound_test sky_procedural_test
@@ -56,3 +52,12 @@ jobs:
           disk_writer_test settings_ini_test display_clock_test hud_band_test
       - name: Test
         run: ctest --test-dir build\cmake --output-on-failure
+      - name: Link LostWorld.exe and the NicoEngine module without a ROM
+        run: cmake --build build\cmake --target LostWorld nico_lw
+      - name: Check the NicoEngine module exports only nico_game_entry
+        shell: pwsh
+        run: |
+          $exports = llvm-readobj --coff-exports build\nico_lw.dll | Select-String -Pattern '^\s*Name: (\S+)'
+          if ($LASTEXITCODE -ne 0) { throw "Could not read nico_lw.dll" }
+          $names = @($exports | ForEach-Object { $_.Matches[0].Groups[1].Value })
+          if (($names -join ',') -ne 'nico_game_entry') { throw "Unexpected exports in nico_lw.dll: $names" }
