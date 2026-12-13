@@ -195,50 +195,15 @@ void R3DSceneBuilder::pair_copies() {
 // Neither are models that turned a lot since the previous frame (wheels):
 // blending their vertices in a straight line folds the polygons.
 void R3DSceneBuilder::link_previous(R3DScene& out, bool tracked) {
-    out.moving = 0;
     pair_copies();
-    motion_.begin_frame(out.frame, tracked);
+    motion_.rigid.begin_frame(out.frame, tracked);
     for (size_t i = 0; i < out.viewports.size(); ++i) {
         const auto& v = out.viewports[i];
         if (!v.world) continue;
         for (const auto& in : viewport_instances_[i])
-            if (in.lod) motion_.observe(in.key, in.lod, in.origin, in.axes, v.world_axes, v.camera);
+            if (in.lod) motion_.rigid.observe(in.key, in.lod, in.origin, in.axes, v.world_axes, v.camera);
     }
-    auto& axes = axes_;
-    auto& spinning = spinning_;
-    axes.clear();
-    spinning.clear();
-    for (const auto& list : viewport_instances_)
-        for (const R3DInstance& in : list) {
-            std::array<float, 9>& a = axes[in.key];
-            memcpy(a.data(), in.axes, sizeof(in.axes));
-            auto it = prev_axes_.find(in.key);
-            if (it == prev_axes_.end()) continue;
-            // Rotation angle between both frames: trace(prev^T now) = 1 + 2 cos(angle)
-            float trace = 0;
-            for (int i = 0; i < 9; i++) trace += a[i] * it->second[i];
-            if (trace < 1.0f + 2.0f * 0.866f) spinning.insert(in.key);   // more than 30 degrees
-        }
-    prev_axes_.swap(axes);
-    // (the kept back faces after the vertices, in one index: a polygon that
-    // turns round is found where it was)
-    const size_t drawn = out.vertices.size(), total = drawn + out.backs.size();
-    index_.reset(total);
-    uint32_t last_instance = 0;
-    bool spin = false;
-    const model3_motion::Transform* motion = nullptr;
-    for (size_t i = 0; i < total; i++) {
-        R3DVertex& v = i < drawn ? out.vertices[i] : out.backs[i - drawn];
-        const uint64_t key = i < drawn ? keys_[i] : back_keys_[i - drawn];
-        memcpy(v.prev, v.pos, sizeof(v.pos));
-        index_.insert(key, uint32_t(i));
-        const uint32_t instance = uint32_t(key >> 32);
-        if (i == 0 || instance != last_instance) {
-            last_instance = instance;
-            spin = spinning.count(instance) != 0;
-            motion = motion_.find(instance);
-        }
-        if (spin) continue;
+    out.moving = motion_.link_vertices(out, viewport_instances_, keys_, back_keys_, [](const R3DVertex& v) {
         // TLW's original rain moves independently of the background.
 #ifdef NICO_IN_ENGINE
         const bool rain = (v.flags & 0xFFFFFF) == (R3D_WORLD | (2u << R3D_SHININESS_SHIFT)) &&
@@ -246,56 +211,8 @@ void R3DSceneBuilder::link_previous(R3DScene& out, bool tracked) {
 #else
         const bool rain = (v.flags & R3D_GAME_RAIN) != 0;
 #endif
-        const bool scenery = !rain && (v.flags & (R3D_WORLD | R3D_ACTOR)) == R3D_WORLD;
-        if (motion && scenery) {
-            motion->apply(v.pos, v.prev);
-            out.moving += memcmp(v.pos, v.prev, sizeof(v.pos)) != 0;
-            continue;
-        }
-        uint32_t was = prev_index_.find(key);
-        if (was == KeyIndex::EMPTY) continue;
-        const float* p = prev_positions_[was].data();
-        float dx = p[0] - v.pos[0], dy = p[1] - v.pos[1], dz = p[2] - v.pos[2];
-        const float limit = motion_.travel_limit(v.pos[2], scenery);
-        if (dx * dx + dy * dy + dz * dz > limit * limit) continue;
-        memcpy(v.prev, p, sizeof(v.prev));
-        out.moving += dx != 0 || dy != 0 || dz != 0;
-    }
-    std::swap(prev_index_, index_);
-    prev_positions_.resize(total);
-    for (size_t i = 0; i < drawn; i++) memcpy(prev_positions_[i].data(), out.vertices[i].pos, 12);
-    for (size_t i = 0; i < out.backs.size(); i++) memcpy(prev_positions_[drawn + i].data(), out.backs[i].pos, 12);
-}
-
-void R3DSceneBuilder::KeyIndex::reset(size_t count) {
-    size_t size = 1024;
-    while (size < 2 * count) size *= 2;
-    if (vertex.size() != size) {
-        keys.resize(size);
-        vertex.assign(size, EMPTY);
-        mask = uint32_t(size - 1);
-    } else {
-        std::fill(vertex.begin(), vertex.end(), EMPTY);
-    }
-}
-
-void R3DSceneBuilder::KeyIndex::insert(uint64_t key, uint32_t v) {
-    for (uint32_t at = uint32_t((key * 0x9E3779B97F4A7C15ull) >> 32) & mask;; at = (at + 1) & mask) {
-        if (vertex[at] == EMPTY) {
-            keys[at] = key;
-            vertex[at] = v;
-            return;
-        }
-        if (keys[at] == key) return;
-    }
-}
-
-uint32_t R3DSceneBuilder::KeyIndex::find(uint64_t key) const {
-    if (vertex.empty()) return EMPTY;
-    for (uint32_t at = uint32_t((key * 0x9E3779B97F4A7C15ull) >> 32) & mask;; at = (at + 1) & mask) {
-        if (vertex[at] == EMPTY) return EMPTY;
-        if (keys[at] == key) return vertex[at];
-    }
+        return !rain && (v.flags & (R3D_WORLD | R3D_ACTOR)) == R3D_WORLD;
+    }).total;
 }
 
 // Marks every textured triangle with its replacement slot (0 = none)

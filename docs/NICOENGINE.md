@@ -39,11 +39,12 @@ play, like `LW_NOLOD`. Detail selection and fades still apply. Leave
 
 ## Motion Smooth
 
-LostWorld.exe and nico_lw.dll both use the pinned engine's
-`model3/motion/rigid_motion.h` to track rigid scenery across mesh changes
-and skipped ticks. TLW identifies the world and its camera cuts, including
-the forest loop. Pairing runs before the game's HUD rearranges vertices.
-Actors and rain keep the ordinary vertex checks.
+LostWorld.exe and nico_lw.dll use the pinned engine's
+`model3/motion/vertex_motion.h` for both ordinary vertex pairs and rigid
+scenery. The builder identifies the world and camera cuts, including the
+forest loop, and pairs repeated models before the HUD rearranges vertices.
+The game keeps its rain and actors out of rigid scenery. Visible and back
+faces share the same history and both contribute to the movement count.
 
 ## The game's side: `src/engine/`
 
