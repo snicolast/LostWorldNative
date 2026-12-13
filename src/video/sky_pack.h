@@ -18,7 +18,7 @@
 // named after the hash of the picture with that box cleared (transparent).
 //
 // With the procedural sky on, the stages' skies (any backdrop below the 3D
-// image that wraps around as a panorama) are drawn instead with soft drifting
+// image that wraps around as a panorama) are drawn with soft
 // clouds, at any resolution (the renderer's shaders/sky_procedural.glsl), in the colours of
 // the original; the trees on the horizon still come from the original picture.
 #pragma once

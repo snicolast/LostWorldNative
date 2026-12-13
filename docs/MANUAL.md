@@ -562,13 +562,11 @@ sky. When wrapping, the left edge continues into the right one and the top into
 the bottom. The stages' sky is 7d020e12272dd059.png.
 
 By default the stages' sky is procedural (SKY setting in EFFECTS, or
---sky procedural|original): a gradient with soft clouds drifting
-slowly, drawn in perspective at twice the layer's resolution (the clouds
-are kept in a panorama texture that is redrawn a strip per frame, so they
-cost the same on every GPU), with the
-same scrolling, fades and fog as the original, and with the colours
-of each stage's sky (it works for all the game's skies); the trees on the
-horizon come from the original image. With ORIGINAL the game's image is used
+--sky procedural|original). The clouds stay fixed to the horizon and
+scroll with it as the camera turns. They are drawn in perspective at
+twice the layer's resolution. Each stage keeps its sky colours, fades,
+fog and the trees along the horizon from the original picture.
+With ORIGINAL the game's image is used
 (or its replacement from textures/sky).
 
 Where the game has rain (the T-Rex forest: a few dozen white

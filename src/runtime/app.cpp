@@ -507,6 +507,7 @@ bool App::init(bool aa_auto) {
     static const int hud_splits[3] = {248, 248, 0}, hud_rows[3] = {32, 32, SCREEN_H};
     renderer.set_hud_splits(hud_splits, hud_rows);
     renderer.set_sides_reach(2.4f);
+    renderer.set_fixed_clouds(true);   // the panorama moves only with the horizon
     renderer.set_back_turn(4096.0f / 6.2831853f);   // the sky's scroll per radian of the camera's turn (the renderer's sky_motion.h)
     // The game's calibration (look.h), which NicoEngine's editor writes
     renderer.set_self_lit(look::SELF_LIT);

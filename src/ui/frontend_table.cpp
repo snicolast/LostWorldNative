@@ -105,7 +105,7 @@ const std::vector<Frontend::Setting>& Frontend::setting_table() {
         // GRAPHICS (after the lighting): the atmosphere
         {.id = OPT_SKY, .tab = LIGHTING_TAB, .label = L"SKY", .key = "sky", .flag = &FS::sky,
          .words = {"original", "procedural"}, .kind = CHOICE, .shown = {L"ORIGINAL", L"PROCEDURAL"},
-         .hint = L"Smooth drifting clouds drawn at full resolution, or the original picture"},
+         .hint = L"Soft clouds fixed to the horizon, or the original picture"},
         {.id = OPT_SHAFTS, .tab = LIGHTING_TAB, .label = L"LIGHT SHAFTS", .key = "light_shafts", .flag = &FS::shafts,
          .kind = TOGGLE, .hint = L"Rays of sunlight streaming between trees and silhouettes"},
         {.id = OPT_HAZE, .tab = LIGHTING_TAB, .label = L"DISTANCE HAZE", .key = "haze", .flag = &FS::haze, .kind = TOGGLE,
