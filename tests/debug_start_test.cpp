@@ -79,6 +79,43 @@ int main() {
         CHECK(expert.current == stage % STAGES);
     }
 
+    // A credit starts the tutorial, not the player's game. On a real boot
+    // the first route read came at 968 and mode B at 970, before START's
+    // first pulse at 1020. The course screen opened 142 frames after START.
+    Cabinet tutorial(2);
+    tutorial.frame(960, 0, 1);
+    CHECK(tutorial.player.coin && !tutorial.player.start);
+    tutorial.advance(true);
+    CHECK(tutorial.current == 1);
+    for (int f = 970; f <= 1020; ++f) {
+        tutorial.frame(f, 0, 0xB);
+        CHECK(!tutorial.launch.done && !tutorial.player.coin);
+        CHECK(tutorial.player.start == (f == 1020));
+    }
+    tutorial.player.playing = true;
+    for (int f = 1021; f < 1163; ++f) {
+        tutorial.frame(f, 0, 0xA);
+        CHECK(!tutorial.launch.done && !tutorial.player.start && !tutorial.player.coin);
+    }
+    // The real course replaces the tutorial's list. The choice must still
+    // be active when this happens.
+    tutorial.index = UINT32_MAX;
+    for (unsigned i = 0; i < STAGES; ++i) tutorial.list[i] = i;
+    for (int f = 1163; f <= 1170; ++f) tutorial.frame(f, 1);
+    CHECK(tutorial.player.trigger && !tutorial.launch.done);
+    tutorial.advance(false);
+    tutorial.frame(1700, 0xC);
+    CHECK(tutorial.launch.done && tutorial.current == 1 && !tutorial.player.trigger);
+    tutorial.advance(true);
+    CHECK(tutorial.current == 2);
+
+    // Retry START if the tutorial ignored the first press. No extra credit.
+    Cabinet retry(2);
+    retry.frame(1200, 0, 0xB);
+    CHECK(!retry.player.coin && !retry.player.start);
+    retry.frame(1260, 0, 0xB);
+    CHECK(retry.player.start && !retry.player.coin);
+
     // A demo can show the chosen stage with the last game's selector value.
     Cabinet demo(2);
     demo.advance(true);

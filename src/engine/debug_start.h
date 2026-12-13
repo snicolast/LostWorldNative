@@ -53,7 +53,10 @@ struct Start {
         }
 
         const bool press = !done && tick >= 900;
-        auto_coin_start(p, tick, press && (attract || (select == 0 && mode != 0xB && !p.playing)));
+        // The credit alone can enter mode B and load a stage for the
+        // tutorial. Keep pressing START until P1 joins or selection opens.
+        const bool waiting = attract || (select == 0 && !p.playing);
+        auto_coin_start(p, tick, press && waiting, mode != 0xB);
         p.trigger = press && choosing && (select == 1 || select == 2) && tick % 90 < 6;
         p.offscreen = false;
         p.gun_x = p.gun_y = 128;

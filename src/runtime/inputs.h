@@ -51,9 +51,10 @@ extern Inputs g_inputs;
 
 // Testing aids (the boss states, survival's way in, LW_SURV_AUTOPLAY): a
 // credit and start every 240 frames while `on`, and shots swept over the
-// screen with a reload now and then
-inline void auto_coin_start(PlayerInputs& p, uint64_t f, bool on = true) {
-    p.coin = on && f % 240 < 6;
+// screen with a reload now and then. Once the cabinet has accepted a
+// credit, the editor can retry just START on the same schedule.
+inline void auto_coin_start(PlayerInputs& p, uint64_t f, bool on = true, bool allow_coin = true) {
+    p.coin = on && allow_coin && f % 240 < 6;
     p.start = on && f % 240 >= 60 && f % 240 < 66;
 }
 inline void auto_sweep_fire(PlayerInputs& p, uint64_t f) {
