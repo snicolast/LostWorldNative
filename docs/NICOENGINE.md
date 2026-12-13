@@ -46,6 +46,27 @@ forest loop, and pairs repeated models before the HUD rearranges vertices.
 The game keeps its rain and actors out of rigid scenery. Visible and back
 faces share the same history and both contribute to the movement count.
 
+## Real3D mesh cache
+
+Both builds take the local polygon decoder, VROM cache and draw records from
+NicoEngine's `model3/scene/`. TLW keeps its scene builder, including the LOD
+switch, rain handling, camera tracking and the two ways of anchoring the HUD.
+The draw list indexes the original viewport and instance in build order, before
+the standalone HUD splits viewports. Read the paired key from `instances()`.
+
+Set `NICO_R3D_MESH` before starting LostWorld.exe or the engine hosting
+nico_lw.dll. Unset or `off` reads each model directly. `check` compares local
+polygons with the cache and keeps the live result. Look for checked models,
+increasing hits and zero mismatches on stderr. `replay` draws from cached
+local polygons on the CPU. Palette lookups, placement and texture offsets are
+still applied for each copy. Polygon RAM and models borrowing their initial
+corners stay on the direct path. See the engine's `docs/MODEL3_SCENE.md`.
+
+The `scene_motion` and `module_motion` tests cover both HUD layouts and
+detail changes in all three modes. For a live comparison, repeat the same
+forest loop, rain, HUD and Stage 2 sequence with Motion Smooth enabled in
+both hosts, keeping other settings fixed.
+
 ## The game's side: `src/engine/`
 
 Compiled into the game's module for the engine (`nico_lw`, below) and by
