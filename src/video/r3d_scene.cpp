@@ -94,10 +94,7 @@ void R3DSceneBuilder::build(const R3DFrameState& state, R3DScene& out) {
     std::stable_sort(out.viewports.begin(), out.viewports.end(),
                      [](const R3DViewport& a, const R3DViewport& b) { return a.priority < b.priority; });
     if (pack_ && texture_ram_ && pack_->active()) apply_texture_pack(out);
-    if (mesh_mode_ != model3_mesh::Mode::Off && (draws_.mismatches || (!draws_.draws.empty() && out.frame % 120 == 0)))
-        std::fprintf(stderr, "Real3D meshes frame %llu: %zu meshes, %zu hits, %zu draws, %zu RAM, %zu fallback, %zu checked, %zu mismatches\n",
-                     (unsigned long long)out.frame, meshes_.size(), meshes_.hits(), draws_.draws.size(),
-                     draws_.ram, draws_.fallback, draws_.checked, draws_.mismatches);
+    if (mesh_options_.diagnostics) draws_.report(meshes_);
 }
 
 uint32_t R3DSceneBuilder::instance_key(uint32_t model_addr) {
@@ -466,10 +463,10 @@ void R3DSceneBuilder::model(uint32_t addr, const Mat& m, const Attribs& a, uint3
     // Rotation part used for normals; normals are divided by the model scale
     float inv_scale = a.model_scale != 0 ? 1.0f / a.model_scale : 1.0f;
     const uint32_t start_addr = addr;
-    const bool capture = mesh_mode_ != model3_mesh::Mode::Off;
+    const bool capture = mesh_options_.mode != model3_mesh::Mode::Off;
     uint32_t id = capture ? meshes_.find_or_decode(addr) : model3_mesh::no_mesh;
     const auto* mesh = id == model3_mesh::no_mesh ? nullptr : &meshes_[id];
-    const bool replay = mesh && mesh_mode_ == model3_mesh::Mode::Replay;
+    const bool replay = mesh && mesh_options_.mode == model3_mesh::Mode::Replay;
     const uint32_t end = addr < model3_mesh::first_vrom ? model3_mesh::first_vrom : model3_mesh::past_vrom;
     size_t decoded = 0;
     bool matches = true;
