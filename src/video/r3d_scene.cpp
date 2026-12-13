@@ -7,9 +7,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
-#ifdef _WIN32
-#include <intrin.h>   // __popcnt: MSVC knows it without this, clang for Windows does not
-#endif
+#include <cstdio>
 
 namespace {
 
@@ -50,14 +48,6 @@ float float16(uint32_t u) {
     return std::ldexp(1.0f + float(u & 0x3FF) / 1024.0f, e);
 }
 
-inline float fixed_normal(uint32_t w) {   // 2.22 fixed point in bits 8-31
-    return float(int32_t(w) >> 8) / 4194304.0f;
-}
-
-inline float vertex_normal(uint32_t w) {   // signed byte in bits 0-7
-    return (2.0f * float(int8_t(w & 0xFF)) + 1.0f) / 255.0f;
-}
-
 }  // namespace
 
 R3DSceneBuilder::Mat R3DSceneBuilder::matrix(uint32_t index) {
@@ -74,14 +64,11 @@ R3DSceneBuilder::Mat R3DSceneBuilder::matrix(uint32_t index) {
 
 uint32_t R3DSceneBuilder::model_word(uint32_t addr) {
     addr &= 0xFFFFFF;
-    if (addr < 0x100000) return s_.poly(addr);
-    if (!vrom_words_) return 0;
-    uint32_t v;
-    memcpy(&v, vrom_ + size_t(addr % vrom_words_) * 4, 4);   // VROM mirrored over 64 MB
-    return v;
+    return addr < model3_mesh::first_vrom ? s_.poly(addr) : meshes_.word(addr);
 }
 
 void R3DSceneBuilder::build(const R3DFrameState& state, R3DScene& out) {
+    draws_.begin(state.frame);
     s_.reset(state);
     out_ = &out;
     keys_.clear();
@@ -107,6 +94,10 @@ void R3DSceneBuilder::build(const R3DFrameState& state, R3DScene& out) {
     std::stable_sort(out.viewports.begin(), out.viewports.end(),
                      [](const R3DViewport& a, const R3DViewport& b) { return a.priority < b.priority; });
     if (pack_ && texture_ram_ && pack_->active()) apply_texture_pack(out);
+    if (mesh_mode_ != model3_mesh::Mode::Off && (draws_.mismatches || (!draws_.draws.empty() && out.frame % 120 == 0)))
+        std::fprintf(stderr, "Real3D meshes frame %llu: %zu meshes, %zu hits, %zu draws, %zu RAM, %zu fallback, %zu checked, %zu mismatches\n",
+                     (unsigned long long)out.frame, meshes_.size(), meshes_.hits(), draws_.draws.size(),
+                     draws_.ram, draws_.fallback, draws_.checked, draws_.mismatches);
 }
 
 uint32_t R3DSceneBuilder::instance_key(uint32_t model_addr) {
@@ -475,59 +466,47 @@ void R3DSceneBuilder::model(uint32_t addr, const Mat& m, const Attribs& a, uint3
     // Rotation part used for normals; normals are divided by the model scale
     float inv_scale = a.model_scale != 0 ? 1.0f / a.model_scale : 1.0f;
     const uint32_t start_addr = addr;
-    uint32_t end = (addr & 0xFFFFFF) < 0x100000 ? 0x100000 : 0x1000000;
-    int tex_w = 32, tex_h = 32;
-    float uv_scale = 1.0f / 8;
+    const bool capture = mesh_mode_ != model3_mesh::Mode::Off;
+    uint32_t id = capture ? meshes_.find_or_decode(addr) : model3_mesh::no_mesh;
+    const auto* mesh = id == model3_mesh::no_mesh ? nullptr : &meshes_[id];
+    const bool replay = mesh && mesh_mode_ == model3_mesh::Mode::Replay;
+    const uint32_t end = addr < model3_mesh::first_vrom ? model3_mesh::first_vrom : model3_mesh::past_vrom;
+    size_t decoded = 0;
+    bool matches = true;
     uint32_t path = r3d_mix_key(addr, viewport_key_);
     uint64_t instance = uint64_t(instance_key(addr)) << 32;
     uint32_t drawn = 0;
     uint32_t opaque_from = uint32_t(opaque_.size()), trans_from = uint32_t(trans_.size()), back_from = uint32_t(backs_.size());
 
-    for (int guard = 0; guard < 65536; guard++) {
-        uint32_t h[7];
-        for (int i = 0; i < 7; i++) h[i] = model_word(addr + i);
-        if (h[6] == 0) break;
-        int nverts = (h[0] & 0x40) ? 4 : 3;
-        int shared = __popcnt(h[0] & 0xF);
-        if (addr + 7 + 4 * uint32_t(std::max(0, nverts - shared)) > end) break;
+    const int limit = replay ? int(mesh->polygons.size()) : model3_mesh::max_polygons;
+    for (int guard = 0; guard < limit; guard++) {
+        model3_mesh::Polygon live;
+        const model3_mesh::Polygon* polygon;
+        if (replay) {
+            polygon = &mesh->polygons[guard];
+        } else {
+            auto word = [this](uint32_t at) { return model_word(at); };
+            if (model3_mesh::read_polygon(addr, end, word, prev_, live) != model3_mesh::Read::Face) break;
+            prev_ = live.corners;
+            if (mesh) {
+                matches &= decoded < mesh->polygons.size() && live.same(mesh->polygons[decoded]);
+                ++decoded;
+            }
+            polygon = &live;
+        }
+        const auto& h = polygon->h;
+        const auto& v = polygon->corners;
+        const int nverts = polygon->count();
+        const float face[3] = {polygon->normal(0), polygon->normal(1), polygon->normal(2)};
 
         // Texture state of this polygon (affects reused vertices' UVs as well)
         int wcode = (h[3] >> 3) & 7, hcode = h[3] & 7;
         if (wcode > 5) wcode = 0;
         if (hcode > 5) hcode = 0;
-        tex_w = 32 << wcode;
-        tex_h = 32 << hcode;
-        uv_scale = (h[1] & 0x40) ? 1.0f : 1.0f / 8;
-
-        bool smooth = h[1] & 0x08;
-        bool fixed_shading = (h[1] & 0x20) && !smooth;
-        bool specular = h[0] & 0x80;
-        float face[3] = {fixed_normal(h[1]), fixed_normal(h[2]), fixed_normal(h[3])};
-
-        PrevVertex v[4];
-        int j = 0;
-        for (int i = 0; i < 4; i++)
-            if ((h[0] >> i) & 1) v[j++] = prev_[i];
-        uint32_t p = addr + 7;
-        for (; j < nverts; j++) {
-            uint32_t x = model_word(p), y = model_word(p + 1), z = model_word(p + 2), t = model_word(p + 3);
-            p += 4;
-            v[j].pos[0] = float(int32_t(x) >> 8) / 2048.0f;
-            v[j].pos[1] = float(int32_t(y) >> 8) / 2048.0f;
-            v[j].pos[2] = float(int32_t(z) >> 8) / 2048.0f;
-            v[j].nrm[0] = vertex_normal(x);
-            v[j].nrm[1] = vertex_normal(y);
-            v[j].nrm[2] = vertex_normal(z);
-            v[j].shade = specular ? float(x & 0xFF) / 255.0f : vertex_normal(x);
-            v[j].u = uint16_t(t >> 16);
-            v[j].v = uint16_t(t & 0xFFFF);
-        }
-        if (!smooth)
-            for (int i = 0; i < nverts; i++) memcpy(v[i].nrm, face, 12);
-        for (int i = 0; i < 4; i++) prev_[i] = v[i];
-        addr = p;
-
-        bool last = h[1] & 0x04;
+        const int tex_w = 32 << wcode, tex_h = 32 << hcode;
+        const float uv_scale = (h[1] & 0x40) ? 1.0f : 1.0f / 8;
+        const bool fixed_shading = (h[1] & 0x20) && !(h[1] & 0x08);
+        const bool specular = h[0] & 0x80;
         bool discard = (h[0] & 0x300) == 0x300;
         if (!discard) {
             out_->polygons++;
@@ -637,9 +616,36 @@ void R3DSceneBuilder::model(uint32_t addr, const Mat& m, const Attribs& a, uint3
                 }
             }
         }
-        if (last) break;
+        if (polygon->last()) break;
+    }
+    if (replay) {
+        // A following model can still inherit corners, even if it lives in RAM.
+        prev_ = mesh->polygons.back().corners;
+        addr = mesh->end;
+    } else if (mesh) {
+        ++draws_.checked;
+        if (!matches || decoded != mesh->polygons.size() || addr != mesh->end) {
+            if (!draws_.mismatches++)
+                std::fprintf(stderr, "Real3D mesh mismatch at %06x, viewport %06x\n", start_addr, viewport_key_);
+            id = model3_mesh::no_mesh;
+        }
     }
     if (drawn) {   // world tracking: where this model is and how it is turned
+        if (capture) {
+            auto& draw = draws_.draws.emplace_back();
+            draw.mesh = id;
+            draw.viewport = uint32_t(viewport_instances_.size());
+            draw.instance = uint32_t(instances_.size());
+            std::copy_n(m.m, 16, draw.matrix);
+            draw.model_scale = a.model_scale;
+            draw.alpha = a.alpha;
+            draw.tex_x = a.tex_x;
+            draw.tex_y = a.tex_y;
+            draw.page = a.page;
+            draw.color_table = color_table_;
+            if (start_addr < model3_mesh::first_vrom) ++draws_.ram;
+            else if (id == model3_mesh::no_mesh) ++draws_.fallback;
+        }
         R3DInstance in{uint32_t(instance >> 32), addr, {}, {m.m[12], m.m[13], m.m[14]}, drawn,
                     {opaque_from, uint32_t(opaque_.size())}, {trans_from, uint32_t(trans_.size())}};
         for (int c = 0; c < 3; c++) {

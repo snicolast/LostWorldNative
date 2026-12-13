@@ -2,6 +2,7 @@
 // frame. No image packs or ROM are needed.
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include "r3d_scene.h"
 #include "real3d_memory.h"
 
@@ -59,7 +60,7 @@ static int check_wall() {
     return 0;
 }
 
-static int check_floor(bool keep_backs) {
+static int check_floor(bool keep_backs, model3_mesh::Mode mode) {
     // Eight background models for camera tracking and a ninth panel that
     // changes mesh as it crosses 200 units. Its two meshes have different
     // corners. The front edge of the detailed one comes very close.
@@ -80,6 +81,7 @@ static int check_floor(bool keep_backs) {
     memory.cullf(LODS + 1, 1e6f);
     memory.cullf(LODS + 3, 1e6f);
     R3DSceneBuilder builder;
+    builder.set_mesh_mode(mode);
     if (keep_backs) builder.set_keep_backs(true);
     builder.set_vrom(rom.data(), rom.size());
     R3DScene scene;
@@ -102,6 +104,12 @@ static int check_floor(bool keep_backs) {
     build(2, 192);
     CHECK(scene.vertices.size() >= 2 && scene.vertices[0].pos[2] == -152 && scene.vertices[0].prev[2] == -168);
     CHECK(scene.vertices[1].pos[2] == -232 && scene.vertices[1].prev[2] == -248);
+    if (mode != model3_mesh::Mode::Off) {
+        const auto& list = builder.draw_list();
+        CHECK(builder.meshes().size() == 2 && list.draws.size() == 9 && list.ram == 8);
+        CHECK(!list.fallback && !list.mismatches);
+        CHECK(list.checked == (mode == model3_mesh::Mode::Check ? 1u : 0u));
+    }
     for (int i = 3; i <= 10; ++i) build(i, float(224 - 16 * i));
     // At depth 64 the near corner used to freeze, stretching the floor.
     CHECK(scene.vertices.size() >= 2 && scene.vertices[0].pos[2] == -24 && scene.vertices[0].prev[2] == -40);
@@ -130,6 +138,68 @@ static int check_floor(bool keep_backs) {
     return 0;
 }
 
+// Copies move between the two sides of the HUD. The standalone builder
+// splits viewports after pairing, while the module marks individual vertices.
+static int check_hud_mesh() {
+    std::vector<uint8_t> rom(VROM_WORDS * 4);
+    auto memory = test_frame(VROM_MODEL, &rom);
+    constexpr uint32_t background = VIEWPORT + 0x80;
+    memory.cull(VIEWPORT, 1 << 3);
+    memory.cull(VIEWPORT + 1, background);
+    memory.cull(background + 1, 0x01000000);
+    memory.cull(background + 0x14, (496 * 4) | (384 * 4) << 16);
+    memory.cull(background + 0x16, MATRICES);
+    memory.cull(background + 0x17, LODS);
+
+    R3DSceneBuilder direct, check, replay;
+    direct.set_mesh_mode(model3_mesh::Mode::Off);
+    check.set_mesh_mode(model3_mesh::Mode::Check);
+    replay.set_mesh_mode(model3_mesh::Mode::Replay);
+    for (auto* builder : {&direct, &check, &replay}) {
+        builder->set_vrom(rom.data(), rom.size());
+        builder->set_keep_backs(true);
+    }
+    for (unsigned f = 1; f <= 4; ++f) {
+        memory.cullf(NODE_A + 5, f % 2 ? -16.f : 16.f);
+        memory.cullf(NODE_B + 5, f % 2 ? 16.f : -16.f);
+        memory.cull(NODE_A + 2, 0x8000 | (f << 7));  // texture offset changes per instance
+        const auto state = memory.state(f);
+        R3DScene ref;
+        direct.build(*state, ref);
+        CHECK(ref.vertices.size() == 12 && ref.backs.size() == 6 && direct.meshes().size() == 0);
+        for (auto* builder : {&check, &replay}) {
+            R3DScene scene;
+            builder->build(*state, scene);
+            const auto& list = builder->draw_list();
+            CHECK(list.draws.size() == 2 && list.checked == (builder == &check ? 2u : 0u));
+            CHECK(!list.mismatches && !list.fallback && !list.ram);
+            CHECK(builder->meshes().size() == 1 && builder->meshes().hits() == 2 * f - 1);
+            CHECK(list.draws[0].mesh == 0 && list.draws[1].mesh == 0);
+            CHECK(list.draws[0].tex_x != list.draws[1].tex_x);
+            for (const auto& d : list.draws) {
+                CHECK(d.viewport == 0 && d.instance < 2);
+                const auto& in = builder->instances()[d.viewport][d.instance];
+                CHECK(in.origin[0] == d.matrix[12] && in.key == direct.instances()[0][d.instance].key);
+            }
+            CHECK(scene.moving == ref.moving && scene.vertices.size() == 12 && scene.backs.size() == 6);
+            CHECK(!std::memcmp(scene.vertices.data(), ref.vertices.data(), 12 * sizeof(R3DVertex)));
+            CHECK(!std::memcmp(scene.backs.data(), ref.backs.data(), 6 * sizeof(R3DVertex)));
+#ifdef NICO_IN_ENGINE
+            CHECK(scene.viewports.size() == 2 && scene.viewports[1].build_index == 0);
+            CHECK(scene.vertices.front().flags & (f % 2 ? R3D_HUD_RIGHT : R3D_HUD_LEFT));
+#else
+            CHECK(scene.viewports.size() == 4);
+            CHECK(scene.viewports[2].side == -1 && scene.viewports[3].side == 1);
+            CHECK(scene.vertices.front().pos[0] < 0 && scene.vertices.back().pos[0] > 0);
+#endif
+        }
+    }
+    return 0;
+}
+
 int main() {
-    return check_wall() || check_floor(false) || check_floor(true);
+    if (check_wall() || check_hud_mesh()) return 1;
+    for (auto mode : {model3_mesh::Mode::Off, model3_mesh::Mode::Check, model3_mesh::Mode::Replay})
+        if (check_floor(false, mode) || check_floor(true, mode)) return 1;
+    return 0;
 }
