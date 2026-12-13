@@ -11,6 +11,11 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[47] 2026-12-13
+- SKY > PROCEDURAL: the new skies no longer turn back into the original picture after a few stages (for example going from Stage 1 to Stage 2)
+- The procedural clouds now stay still on the horizon while the camera is still, instead of creeping along in small steps
+- Motion Smooth now uses NicoEngine's shared code for the scenery, the same as Star Wars Trilogy (no change in how it looks)
+
 [46] 2026-12-13
 - Wide windows: the SUCCESS! letters no longer leave a piece of a letter out at the side of the screen while they turn in; the ammunition still goes out to the edges
 
