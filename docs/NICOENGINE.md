@@ -54,11 +54,15 @@ switch, rain handling, camera tracking and the two ways of anchoring the HUD.
 The draw list indexes the original viewport and instance in build order, before
 the standalone HUD splits viewports. Read the paired key from `instances()`.
 
-Set `NICO_R3D_MESH` before starting LostWorld.exe or the engine hosting
-nico_lw.dll. Unset or `off` reads each model directly. `check` compares local
-polygons with the cache and keeps the live result. Look for checked models,
-increasing hits and zero mismatches on stderr. `replay` draws from cached
-local polygons on the CPU. Palette lookups, placement and texture offsets are
+Both builds replay cached local polygons on the CPU by default, without
+periodic logging. To override this, set `NICO_R3D_MESH` before starting
+LostWorld.exe or the engine hosting `nico_lw.dll`. Use `off` for direct
+reads, `check` to compare the cache with live polygons while drawing the
+live result, or `replay` to enable counters on the normal cached path.
+In `check`, look for checked models, increasing hits and zero mismatches
+on stderr. Clear the variable to return to silent replay.
+
+Palette lookups, placement and texture offsets are
 still applied for each copy. Polygon RAM and models borrowing their initial
 corners stay on the direct path. See the engine's `docs/MODEL3_SCENE.md`.
 

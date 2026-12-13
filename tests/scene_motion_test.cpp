@@ -197,7 +197,26 @@ static int check_hud_mesh() {
     return 0;
 }
 
+// Exercise the shipping default of both builds without forcing a test mode.
+static int check_default() {
+#ifdef _WIN32
+    CHECK(_putenv_s("NICO_R3D_MESH", "") == 0);
+#else
+    CHECK(unsetenv("NICO_R3D_MESH") == 0);
+#endif
+    std::vector<uint8_t> rom(VROM_WORDS * 4);
+    auto memory = test_frame(VROM_MODEL, &rom);
+    R3DSceneBuilder builder;
+    builder.set_vrom(rom.data(), rom.size());
+    R3DScene scene;
+    builder.build(*memory.state(120), scene);
+    CHECK(scene.vertices.size() == 12 && builder.meshes().size() == 1 && builder.meshes().hits() == 1);
+    CHECK(builder.draw_list().draws.size() == 2 && !builder.draw_list().checked);
+    return 0;
+}
+
 int main() {
+    if (check_default()) return 1;
     if (check_wall() || check_hud_mesh()) return 1;
     for (auto mode : {model3_mesh::Mode::Off, model3_mesh::Mode::Check, model3_mesh::Mode::Replay})
         if (check_floor(false, mode) || check_floor(true, mode)) return 1;

@@ -11,6 +11,9 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[48] 2026-12-14
+- NicoEngine now reuses 3D models between frames, reducing the CPU work needed to build each scene.
+
 [47] 2026-12-13
 - SKY > PROCEDURAL: the new skies no longer turn back into the original picture after a few stages (for example going from Stage 1 to Stage 2)
 - The procedural clouds now stay still on the horizon while the camera is still, instead of creeping along in small steps
