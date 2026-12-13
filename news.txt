@@ -11,6 +11,9 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[46] 2026-12-13
+- Wide windows: the SUCCESS! letters no longer leave a piece of a letter out at the side of the screen while they turn in; the ammunition still goes out to the edges
+
 [45] 2026-12-13
 - The first start after an update, while the window says "Compiling shaders", is quicker: the graphics card's pipelines are now prepared several at a time
 

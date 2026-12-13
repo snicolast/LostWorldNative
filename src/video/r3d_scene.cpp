@@ -97,11 +97,12 @@ void R3DSceneBuilder::build(const R3DFrameState& state, R3DScene& out) {
     viewport_instances_.clear();
     viewport(0x800000, 0);
     world_.track(viewport_instances_, out);
+    // (while the viewports are in the order their models were listed in)
+    if (hud_edges_) r3d_anchor_hud(out, viewport_instances_);
     // Draw order: priority 0..3, list order within a priority
     std::stable_sort(out.viewports.begin(), out.viewports.end(),
                      [](const R3DViewport& a, const R3DViewport& b) { return a.priority < b.priority; });
     if (remove_letterbox_) r3d_strip_letterbox(out);
-    if (hud_edges_) r3d_anchor_hud(out);
     if (pack_ && texture_ram_ && pack_->active()) apply_texture_pack(out);
     link_previous(out);
 }
