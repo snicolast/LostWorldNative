@@ -12,6 +12,7 @@
 
 #include "r3d_state.h"
 #include "r3d_world.h"
+#include "rigid_motion.h"
 #include "texture_pack.h"
 
 #ifndef NICO_IN_ENGINE
@@ -38,6 +39,7 @@ public:
     // Marks the 3D HUD elements at the sides of the screen (ammo) so the
     // renderer can move them to the edges of a widescreen window
     void set_hud_edges(bool edges) { hud_edges_ = edges; }
+    void set_skip_lod_cull(bool skip) { skip_lod_cull_ = skip; }
     // Keeps the polygons the back-face test leaves out (R3DScene::backs).
     // The game's own picture never draws them: NicoEngine's adapter does
     // (the far side of every model, for its traced shadows), and would
@@ -72,10 +74,10 @@ private:
     void node(uint32_t addr, const Mat& m, Attribs a, int depth);
     void node_ptr(uint32_t ptr, const Mat& m, const Attribs& a, int depth);
     void pointer_list(uint32_t addr, const Mat& m, const Attribs& a, int depth);
-    void model(uint32_t addr, const Mat& m, const Attribs& a);
+    void model(uint32_t addr, const Mat& m, const Attribs& a, uint32_t lod = 0);
     uint32_t model_word(uint32_t addr);
     Mat matrix(uint32_t index);
-    void link_previous(R3DScene& out);
+    void link_previous(R3DScene& out, bool tracked);
     uint32_t instance_key(uint32_t model_addr);
     void apply_texture_pack(R3DScene& out);
 
@@ -97,6 +99,7 @@ private:
     // polygon that turns round between frames is found where it was
     std::vector<uint64_t> back_keys_, backs_keys_;
     bool keep_backs_ = false;
+    bool skip_lod_cull_ = false;
     // Key -> first vertex with that key: an open-addressing table kept from
     // frame to frame (a new std::unordered_map of every vertex each frame
     // was most of the scene build's time)
@@ -135,4 +138,5 @@ private:
     std::vector<R3DInstance> instances_;                         // viewport being built
     std::vector<std::vector<R3DInstance>> viewport_instances_;   // per viewport, in build order
     R3DWorldTracker world_;
+    model3_motion::RigidMotion motion_;
 };
