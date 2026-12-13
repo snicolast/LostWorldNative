@@ -19,9 +19,8 @@ namespace lw_debug {
 static Start launch;
 void begin(int stage) {
     launch = Start{stage};
-    if (!stage) return;
-    rt_hook_function(PLAYLIST_INIT);
-    rt_hook_function(NEXT_STAGE);
+    printf("[debug] TLW launch lw_stage=%d\n", stage);
+    if (stage) rt_hook_function(NEXT_STAGE);
 }
 }  // namespace lw_debug
 #endif
@@ -30,20 +29,28 @@ namespace {
 
 #ifdef NICO_GAME_MODULE
 bool debug_starting() { return lw_debug::launch.stage != 0; }
+void write_stage(uint32_t i, uint32_t stage) {
+    wr32(ram::PLAYLIST + 4 * i, stage);
+}
 void debug_enter(Ctx&, uint32_t fn) {
-    if (!debug_starting() || (fn != lw_debug::PLAYLIST_INIT && fn != lw_debug::NEXT_STAGE)) return;
-    lw_debug::launch.entered(fn, rd32(ram::PLAYLIST_INDEX), [](uint32_t i, uint32_t stage) {
-        wr32(ram::PLAYLIST + 4 * i, stage);
-    });
+    if (!debug_starting() || fn != lw_debug::NEXT_STAGE) return;
+    const uint32_t index = rd32(ram::PLAYLIST_INDEX);
+    lw_debug::launch.prepare(index, write_stage);
+    printf("[debug] TLW next stage %d at slot %u, frame %llu\n", lw_debug::launch.stage,
+           unsigned(index + 1), (unsigned long long)g_frame);
 }
 bool debug_frame(Ctx&) {
     if (debug_starting())
-        lw_debug::launch.frame(g_inputs.p[0], g_frame, rd32(ram::COURSE_SELECT), rd32(ram::GAME_MODE), rd8(ram::STAGE));
+        lw_debug::launch.frame(g_inputs.p[0], g_frame, rd32(ram::COURSE_SELECT), rd32(ram::GAME_MODE),
+                               rd32(ram::PLAYLIST_INDEX), rd8(ram::STAGE), write_stage);
     return false;
 }
 bool debug_ready() {
     if (!lw_debug::launch.done) return false;
-    if (g_frame >= lw_debug::TIMEOUT) printf("[debug] stage %d timed out, returning control to the player\n", lw_debug::launch.stage);
+    printf("[debug] TLW %s at frame %llu, requested %d, actual %u, mode %X, select %X, index %X\n",
+           g_frame >= lw_debug::TIMEOUT ? "timeout" : "ready", (unsigned long long)g_frame, lw_debug::launch.stage,
+           unsigned(rd8(ram::STAGE)) + 1, unsigned(rd32(ram::GAME_MODE)), unsigned(rd32(ram::COURSE_SELECT)),
+           unsigned(rd32(ram::PLAYLIST_INDEX)));
     lw_debug::launch = {};
     return true;
 }

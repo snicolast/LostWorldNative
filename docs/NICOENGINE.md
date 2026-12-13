@@ -26,10 +26,12 @@ or renamed although the game itself may not use it.
 Under **Debug > Start at**, choose **Cabinet** for normal startup or
 **Stage 1** through **Stage 5** before the first F5. Restart NicoEngine to
 change the launch stage after the board has started. This setting is read
-once per launch. The module uses the same course selection hooks as
-Survival, then hands control back for regular play. If the stage cannot be
-reached in 20,000 emulated frames, the module releases the inputs and
-shows the current screen.
+once per launch. The module sets the route while the course screen is
+open and again as the game reads it. Once player 1 is in the requested
+stage, the remaining entries follow it in order, wrapping after Stage 5.
+If the stage cannot be reached in 20,000 emulated frames, the module
+releases the inputs and shows the current screen. The `[debug] TLW`
+lines on stdout report the requested stage, route reads and outcome.
 
 **Debug > Skip LOD culling** bypasses the distance rejection during live
 play, like `LW_NOLOD`. Detail selection and fades still apply. Leave
