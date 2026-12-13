@@ -11,6 +11,9 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[45] 2026-12-13
+- The first start after an update, while the window says "Compiling shaders", is quicker: the graphics card's pipelines are now prepared several at a time
+
 [44] 2026-12-13
 - The ROM is now turned into the game's code by NicoEngine's own tools, shared with the other Model 3 games, instead of a copy of their own (the same game code, no change in play)
 
