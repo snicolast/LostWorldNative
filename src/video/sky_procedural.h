@@ -1,7 +1,7 @@
 // Procedural sky (SKY: PROCEDURAL) on the CPU, for the picture that stands in
 // for a sky layer's own pixels (SkyPack: haze, bloom, horizon colour). The
-// same sky as the renderer's shaders/sky_procedural.glsl, which draws it on screen with the
-// clouds drifting (keep both in step; tests/sky_procedural_test.cpp checks it).
+// renderer uses the same sky at zero drift in shaders/sky_procedural.glsl.
+// tests/sky_procedural_test.cpp checks that both calculations agree.
 #pragma once
 #include <cstdint>
 

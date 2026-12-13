@@ -101,7 +101,7 @@ int setting(size_t index, NicoSetting* out) {
     if (index == 1) {
         out->id = "sky", out->group = "Effects", out->label = "Sky", out->kind = NICO_SETTING_CHOICE;
         out->choices = SKIES, out->value = g_sky, out->initial = 1, out->least = 0, out->most = 1, out->step = 1;
-        out->hint = "The skies drawn anew with soft clouds that drift, sharp at any size, or the cabinet's own pictures";
+        out->hint = "Soft clouds fixed to the horizon, or the cabinet's own pictures";
         return 1;
     }
     if (index == 2) {
@@ -292,6 +292,7 @@ const NicoGame TABLE = {
     weather_heard,
     GUN_OUTPUTS_GAME, NICO_OUTPUTS_SHOTS | NICO_OUTPUTS_AMMO,   // the light guns' force feedback (live_host.cpp): the shots the game counts, the bullets left
     model3_new_source, model3_new_live_frames,   // its frames: its snapshots', and the game running's
+    NICO_EXTRAS_FIXED_CLOUDS,
 };
 
 }   // namespace

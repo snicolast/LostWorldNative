@@ -31,7 +31,7 @@ void live_builder(R3DSceneBuilder& b, TexturePack& pictures);
 // Right after it: `scene` is what the builder made of that frame. The game is
 // told whether its stage select screen is up, where it reads the guns another way
 void live_after_build(const R3DScene& scene);
-// Whether the game's skies are to be drawn anew, with soft clouds that drift
+// Whether the game's skies are to be drawn anew, with clouds fixed to the horizon
 // (game_scene.h, DRAWN_SKIES), or left as the cabinet's own pictures: a
 // player's choice, as in the game's own program (its SKY setting)
 bool live_skies();

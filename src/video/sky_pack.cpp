@@ -205,7 +205,7 @@ const SkyPack::Picture* SkyPack::load(uint64_t hash) {
 }
 
 // ---- Procedural sky (sky_procedural.h) ----
-// Without the clouds' drift: it stands in for the layer's own pixels (haze,
+// At zero drift, as on screen. It stands in for the layer's own pixels (haze,
 // bloom, horizon). plane_ holds the original picture
 const SkyPack::Picture* SkyPack::procedural(uint64_t hash, bool upper) {
     Picture* dest = available_slot();
