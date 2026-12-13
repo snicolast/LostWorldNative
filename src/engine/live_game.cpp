@@ -17,6 +17,7 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -26,6 +27,7 @@
 #include <vector>
 
 #include "cabinet.h"
+#include "debug_start.h"
 #include "disk_writer.h"
 #include "eeprom.h"
 #include "inputs.h"
@@ -68,11 +70,28 @@ uint32_t g_lives_was[2] = {0, 0};
 
 // ---- The table's settings: the sound and the skies (the guns' are the engine's) ----
 const char* const SKIES[] = {"Original", "Procedural"};
-constexpr size_t SETTINGS = 3;
+constexpr const char* STARTS[] = {"Cabinet", "Stage 1", "Stage 2", "Stage 3", "Stage 4", "Stage 5"};
+static_assert(sizeof(STARTS) / sizeof(STARTS[0]) == lw_debug::STAGES + 1);
+int start_at = 0;
+bool debug_boot = false;   // latched before the board starts
+std::atomic<bool> skip_lod_cull{false};
+constexpr size_t SETTINGS = 5;
 
 int setting(size_t index, NicoSetting* out) {
     *out = NicoSetting{};
     out->hint = out->unit = "";
+    if (index == 3) {
+        out->id = "lw_stage", out->group = "Debug", out->label = "Start at", out->kind = NICO_SETTING_CHOICE;
+        out->choices = STARTS, out->value = start_at, out->most = lw_debug::STAGES, out->step = 1;
+        out->hint = "Choose before the first F5. Restart NicoEngine to change an active game. Cabinet restores normal startup.";
+        return 1;
+    }
+    if (index == 4) {
+        out->id = "lw_no_lod", out->group = "Debug", out->label = "Skip LOD culling", out->kind = NICO_SETTING_SWITCH;
+        out->value = skip_lod_cull.load(), out->most = 1, out->step = 1;
+        out->hint = "Bypass the distance rejection like LW_NOLOD. Mesh selection and fades still apply.";
+        return 1;
+    }
     if (index == 0) {
         out->id = "volume", out->group = "Sound", out->label = "Sound", out->kind = NICO_SETTING_LEVEL;
         out->value = g_volume, out->initial = 5, out->least = 0, out->most = 10, out->step = 1;
@@ -95,6 +114,16 @@ int setting(size_t index, NicoSetting* out) {
 }
 
 int set(const char* id, int value) {
+    if (!strcmp(id, "lw_stage")) {
+        if (value < 0 || value > lw_debug::STAGES) return 0;
+        start_at = value;
+        return 1;
+    }
+    if (!strcmp(id, "lw_no_lod")) {
+        if (value < 0 || value > 1) return 0;
+        skip_lod_cull = value != 0;
+        return 1;
+    }
     if (!strcmp(id, "volume")) {
         if (value < 0 || value > 10) return 0;
         g_volume = value;
@@ -166,6 +195,8 @@ bool start_game(const std::string& data_dir, const std::string& save_dir, std::s
     g_skip_attract = false;
     g_free_play = false;
     g_subtitles = 0;
+    debug_boot = start_at != 0;
+    lw_debug::begin(start_at);
     if (!cabinet_start(false)) {
         error = "the game's thread could not be started";
         g_audio.stop();
@@ -210,6 +241,7 @@ void stop() {
 // pads of a player who loses a life, as strong and as long as in the game's
 // own window (its app_input.cpp; each shot and each reload are the module's own)
 void controls(const NicoControls* now) {
+    if (debug_boot && g_boot_skip) return;   // the board is driving course selection
     Inputs& in = g_inputs;
     for (int p = 0; p < 2; p++) {
         const NicoGunState& gun = now->gun[p];
@@ -270,7 +302,10 @@ const NicoGame TABLE = {
 // the sides of a wide one too, and the game is told how far beyond its own
 // screen that is (it then aims its shots and draws its X from where the gun
 // points, not from the eight bits the cabinet's gun gives)
-void live_before_build(R3DSceneBuilder&, float wide, nico::Lighting) { g_aim_reach = std::max(0.0f, (wide - 1.0f) / 2.0f); }
+void live_before_build(R3DSceneBuilder& builder, float wide, nico::Lighting) {
+    builder.set_skip_lod_cull(skip_lod_cull.load());
+    g_aim_reach = std::max(0.0f, (wide - 1.0f) / 2.0f);
+}
 
 void live_builder(R3DSceneBuilder&, TexturePack&) {}
 bool live_skies() { return g_sky != 0; }

@@ -117,6 +117,16 @@ static int check_floor(bool keep_backs) {
     CHECK(!scene.vertices.empty() && scene.vertices[0].prev[2] == scene.vertices[0].pos[2]);
     build(17, 48);
     CHECK(!scene.vertices.empty() && scene.vertices[0].prev[2] == -24);
+    // Only the panel uses LOD table 0. The live switch must work both ways.
+    memory.cullf(LODS + 6, 1.0f);
+    build(18, 48);
+    CHECK(scene.vertices.size() == 960);
+    builder.set_skip_lod_cull(true);
+    build(19, 48);
+    CHECK(scene.vertices.size() == 966);
+    builder.set_skip_lod_cull(false);
+    build(20, 48);
+    CHECK(scene.vertices.size() == 960);
     return 0;
 }
 

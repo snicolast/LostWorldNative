@@ -39,6 +39,7 @@ public:
     // Marks the 3D HUD elements at the sides of the screen (ammo) so the
     // renderer can move them to the edges of a widescreen window
     void set_hud_edges(bool edges) { hud_edges_ = edges; }
+    void set_skip_lod_cull(bool skip) { skip_lod_cull_ = skip; }
     // Keeps the polygons the back-face test leaves out (R3DScene::backs).
     // The game's own picture never draws them: NicoEngine's adapter does
     // (the far side of every model, for its traced shadows), and would
@@ -98,6 +99,7 @@ private:
     // polygon that turns round between frames is found where it was
     std::vector<uint64_t> back_keys_, backs_keys_;
     bool keep_backs_ = false;
+    bool skip_lod_cull_ = false;
     // Key -> first vertex with that key: an open-addressing table kept from
     // frame to frame (a new std::unordered_map of every vertex each frame
     // was most of the scene build's time)

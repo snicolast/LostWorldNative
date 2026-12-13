@@ -521,7 +521,7 @@ void R3DSceneBuilder::node(uint32_t addr, const Mat& parent, Attribs a, int dept
         fac[k] = s_.cullf(lod_base_ + lod_index * 8 + k * 2 + 1);
     }
     static const bool debug_no_lod = getenv("LW_NOLOD") != nullptr;   // debugging aid
-    if (!debug_no_lod && !a.no_cull && !no_lod && lod_scale < del[3]) return;   // too far away
+    if (!skip_lod_cull_ && !debug_no_lod && !a.no_cull && !no_lod && lod_scale < del[3]) return;   // too far away
 
     uint32_t child = w[7] & 0x07FFFFFF;
     if (w[0] & 0x08) {   // 4-entry LOD table

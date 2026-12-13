@@ -21,6 +21,20 @@ or renamed although the game itself may not use it.
 
 **API version kept: 6** (`src/engine/nico_game.cmake`, `NICO_GAME_API`).
 
+## Debug in the editor
+
+Under **Debug > Start at**, choose **Cabinet** for normal startup or
+**Stage 1** through **Stage 5** before the first F5. Restart NicoEngine to
+change the launch stage after the board has started. This setting is read
+once per launch. The module uses the same course selection hooks as
+Survival, then hands control back for regular play. If the stage cannot be
+reached in 20,000 emulated frames, the module releases the inputs and
+shows the current screen.
+
+**Debug > Skip LOD culling** bypasses the distance rejection during live
+play, like `LW_NOLOD`. Detail selection and fades still apply. Leave
+`LW_NOLOD` unset to switch the check back on from the editor.
+
 ## Motion Smooth
 
 LostWorld.exe and nico_lw.dll both use the pinned engine's

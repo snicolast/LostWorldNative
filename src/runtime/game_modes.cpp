@@ -10,8 +10,44 @@
 #include "runtime.h"
 #include "stats.h"
 #include "survival.h"
+#ifdef NICO_GAME_MODULE
+#include <cstdio>
+#include "debug_start.h"
+#include "game_ram.h"
+
+namespace lw_debug {
+static Start launch;
+void begin(int stage) {
+    launch = Start{stage};
+    if (!stage) return;
+    rt_hook_function(PLAYLIST_INIT);
+    rt_hook_function(NEXT_STAGE);
+}
+}  // namespace lw_debug
+#endif
 
 namespace {
+
+#ifdef NICO_GAME_MODULE
+bool debug_starting() { return lw_debug::launch.stage != 0; }
+void debug_enter(Ctx&, uint32_t fn) {
+    if (!debug_starting() || (fn != lw_debug::PLAYLIST_INIT && fn != lw_debug::NEXT_STAGE)) return;
+    lw_debug::launch.entered(fn, rd32(ram::PLAYLIST_INDEX), [](uint32_t i, uint32_t stage) {
+        wr32(ram::PLAYLIST + 4 * i, stage);
+    });
+}
+bool debug_frame(Ctx&) {
+    if (debug_starting())
+        lw_debug::launch.frame(g_inputs.p[0], g_frame, rd32(ram::COURSE_SELECT), rd32(ram::GAME_MODE), rd8(ram::STAGE));
+    return false;
+}
+bool debug_ready() {
+    if (!lw_debug::launch.done) return false;
+    if (g_frame >= lw_debug::TIMEOUT) printf("[debug] stage %d timed out, returning control to the player\n", lw_debug::launch.stage);
+    lw_debug::launch = {};
+    return true;
+}
+#endif
 
 // Survival: waves at one stop of a stage (survival.cpp)
 bool survival_call(Ctx& c, uint32_t addr) {
@@ -48,6 +84,10 @@ bool boss_maker_vblank(Ctx&) {
 
 // In the order their vblank runs
 const GameMode MODES[] = {
+#ifdef NICO_GAME_MODULE
+    {.name = "debug start", .on_function = debug_enter, .on_vblank = debug_frame,
+     .takes_over = debug_starting, .owns_boot = debug_starting, .boot_done = debug_ready},
+#endif
     {.name = "survival", .on_function = survival_enter, .on_call = survival_call, .on_vblank = survival_frame,
      .takes_over = survival_enabled, .owns_boot = survival_enabled, .boot_done = survival_boot_done},
     {.name = "stats", .on_function = stats_enter, .on_vblank = stats_vblank, .on_state_loaded = stats_state_loaded},
