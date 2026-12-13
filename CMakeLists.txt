@@ -73,7 +73,7 @@ if(NOT EXISTS ${NICO_ENGINE_DIR}/model3/kit.cmake)
     message(FATAL_ERROR "The NicoEngine in ${NICO_ENGINE_DIR} has no Model 3 kit with Step 1.5 (model3/kit.cmake): pin a newer one (tools/pin_engine.py)")
 endif()
 include(${NICO_ENGINE_DIR}/model3/kit.cmake)
-if(NOT EXISTS "${NICO_KIT_MOTION_INCLUDE}/rigid_motion.h")
+if(NOT EXISTS "${NICO_KIT_MOTION_INCLUDE}/vertex_motion.h")
     message(FATAL_ERROR "The Lost World requires NicoEngine's Model 3 motion kit (tools/pin_engine.py)")
 endif()
 
