@@ -1,4 +1,4 @@
-// World tracking for the atmosphere. The scenery is made of many models
+// World tracking for the atmosphere and Motion Smooth. The scenery is made of many models
 // that share the world's orientation; their origins move only with the
 // camera, which gives the camera position in a fixed world frame.
 #pragma once
@@ -30,6 +30,7 @@ struct R3DInstance {
     uint32_t path = 0;              // the same for every copy of the model in the viewport
     uint32_t start = 0;             // the model's address (where its polygons start)
     uint32_t back[2] = {0, 0};      // its kept back faces in the viewport's (R3DScene::backs; first, end)
+    uint32_t lod = 0;              // rigid VROM node across detail levels, or zero
 };
 
 class R3DWorldTracker {
@@ -37,7 +38,8 @@ public:
     // Finds the viewport showing the game world among the instances drawn
     // this frame (one list per viewport, in build order), fills its world
     // fields and tags its vertices (R3D_WORLD, fade-in of appearing scenery)
-    void track(const std::vector<std::vector<R3DInstance>>& viewport_instances, R3DScene& out);
+    // Returns true when enough of the same scenery agrees on camera motion.
+    bool track(const std::vector<std::vector<R3DInstance>>& viewport_instances, R3DScene& out);
 
 private:
     struct Placement {   // a model in view space: origin, then its x, y, z axes

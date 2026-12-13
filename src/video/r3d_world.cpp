@@ -23,7 +23,7 @@ static constexpr float GROUND_FOLLOW = 1.0f / 30.0f, GROUND_CARRY = 1.0f / 1.5f;
 // fixed world frame, for the atmosphere. The orientation shared by most
 // of the drawn polygons is the world's; the camera position follows from
 // how the scenery models moved relative to it since the previous frame.
-void R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewport_instances, R3DScene& out) {
+bool R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewport_instances, R3DScene& out) {
     auto same_axes = [](const float* a, const float* b) {
         for (int i = 0; i < 9; i++)
             if (std::fabs(a[i] - b[i]) > 0.01f) return false;
@@ -108,7 +108,7 @@ void R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
     if (best < 0 || best_polygons < 300 || scenery.by_key.size() < 8) {
         tracking_ = false;
         scenery_prev_ = {};
-        return;
+        return false;
     }
     // World position of a point given in view space, with the given axes and camera
     auto to_world = [](const float* ax, const float* cam, const float* p, float* w) {
@@ -380,4 +380,6 @@ void R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
                "polygons %u grounds %zu appearing %zu\n",
                (unsigned long long)out.frame, camera_[0], camera_[1], camera_[2], ground_, camera_[1] - ground_, far_,
                agree, common, scenery_prev_.by_key.size(), best_polygons, heights.size(), appearing);
+    // Reject cuts, including the chase looping back through the forest.
+    return !cut && agree >= 4 && agree * 3 >= common;
 }

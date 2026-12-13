@@ -12,6 +12,7 @@
 
 #include "r3d_state.h"
 #include "r3d_world.h"
+#include "rigid_motion.h"
 #include "texture_pack.h"
 
 #ifndef NICO_IN_ENGINE
@@ -72,10 +73,10 @@ private:
     void node(uint32_t addr, const Mat& m, Attribs a, int depth);
     void node_ptr(uint32_t ptr, const Mat& m, const Attribs& a, int depth);
     void pointer_list(uint32_t addr, const Mat& m, const Attribs& a, int depth);
-    void model(uint32_t addr, const Mat& m, const Attribs& a);
+    void model(uint32_t addr, const Mat& m, const Attribs& a, uint32_t lod = 0);
     uint32_t model_word(uint32_t addr);
     Mat matrix(uint32_t index);
-    void link_previous(R3DScene& out);
+    void link_previous(R3DScene& out, bool tracked);
     uint32_t instance_key(uint32_t model_addr);
     void apply_texture_pack(R3DScene& out);
 
@@ -135,4 +136,5 @@ private:
     std::vector<R3DInstance> instances_;                         // viewport being built
     std::vector<std::vector<R3DInstance>> viewport_instances_;   // per viewport, in build order
     R3DWorldTracker world_;
+    model3_motion::RigidMotion motion_;
 };

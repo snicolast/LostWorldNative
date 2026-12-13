@@ -169,7 +169,7 @@ void r3d_anchor_hud(R3DScene& out, const std::vector<std::vector<R3DInstance>>& 
 
 void r3d_strip_letterbox(R3DScene& out) {
     if (out.viewports.empty()) return;
-    int scene_priority = out.viewports.front().priority;
+    int scene_priority = lowest_priority(out);
     for (const R3DViewport& v : out.viewports) {
         if (v.priority == scene_priority) continue;
         // (... and the kept back faces of the bars, R3DScene::backs)

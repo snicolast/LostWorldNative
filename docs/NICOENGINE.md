@@ -21,6 +21,14 @@ or renamed although the game itself may not use it.
 
 **API version kept: 6** (`src/engine/nico_game.cmake`, `NICO_GAME_API`).
 
+## Motion Smooth
+
+LostWorld.exe and nico_lw.dll both use the pinned engine's
+`model3/motion/rigid_motion.h` to track rigid scenery across mesh changes
+and skipped ticks. TLW identifies the world and its camera cuts, including
+the forest loop. Pairing runs before the game's HUD rearranges vertices.
+Actors and rain keep the ordinary vertex checks.
+
 ## The game's side: `src/engine/`
 
 Compiled into the game's module for the engine (`nico_lw`, below) and by
@@ -53,7 +61,7 @@ EEPROM (kept apart from the game's own).
 | 9 | Runtime hooks | `live_host.cpp`: 12 stand-ins, and the gun outputs' two (piece 14) |
 | 10 | Controls | The engine's light gun module (`NICO_MODULE_GUN`, its `modules/light_guns.h`), run by the engine: the table's `controls` gives each gun's aim, trigger and reload and the cabinet's buttons to the game's `Inputs`, and asks the engine for a long rumble when a player loses a life (as strong and as long as the game's own window's); `gun_needs` tells the module who plays, how far the guns reach and the enemies' boxes for the aim assist. The engine draws the guns' sights (the game's own crosshair is its window's), and the module's White border the frame Sinden guns look for (the window's WHITE BORDER: the same presenter call) |
 | 11 | Settings | The table's `setting_count`, `setting`, `set`: sound, sky and weather sound. The gun module's pages and a pad's vibration are the engine's |
-| 12 | Recompiled program | `build/gen` with `files.cmake` and `fns.h`, made by the engine's Model 3 tools from this game's `tools/model3_game.py` (below); the board and sound board it runs on are the engine's Model 3 kit (`NICO_GAME_KIT board sound`: a Step 1.5 board, its `ppc_rt.h`), this game's part of them `src/runtime/runtime.cpp` and `src/runtime/game_hooks.h` |
+| 12 | Recompiled program | `build/gen` with `files.cmake` and `fns.h`, made by the engine's Model 3 tools from this game's `tools/model3_game.py` (below); the board and sound board it runs on are the engine's Model 3 kit (`NICO_GAME_KIT board sound motion`: a Step 1.5 board, its `ppc_rt.h`), this game's part of them `src/runtime/runtime.cpp` and `src/runtime/game_hooks.h` |
 | 13 | Weather | The table's `weather_heard`: the engine's rain and lightning play the PC edition's rain loop and thunder (`src/audio/weather_sound.*`, `res/sound/`), as loud as the setting Weather sound. No `weather` of its own: the cabinet's game has none |
 | 14 | Gun outputs | The table's `gun_outputs_game` (`lostwsga`, the ROM set's name the programs know) and `gun_outputs_have` (`NICO_OUTPUTS_SHOTS | NICO_OUTPUTS_AMMO`: the recoil follows the shots the game counts, and the bullets left are sent); at each of the game's frames `live_host.cpp` gives the engine's server the players, read from the RAM as the game's own program reads them (`src/runtime/gun_players.cpp`), and a state put back as `jumped` |
 | 15 | Pad style | Nothing to give: the game has no menu of its own inside the engine |
