@@ -47,7 +47,7 @@ jobs:
       - name: Build shaders, Musashi generator and unit tests
         run: >
           cmake --build build\cmake --target shaders m68kmake tilegen_test fnv_test options_test
-          audio_stream_test rom_zip_test encounter_script_test scsp_state_test weather_sound_test sky_procedural_test
+          audio_stream_test rom_zip_test encounter_script_test scsp_state_test weather_sound_test sky_procedural_test sky_transition_test
           r3d_state_test worker_test settings_bridge_test pack2d_test menu_music_test achievements_csv_test
           disk_writer_test settings_ini_test display_clock_test hud_band_test scene_motion_test module_motion_test debug_start_test
       - name: Test

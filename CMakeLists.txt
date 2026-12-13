@@ -368,6 +368,7 @@ if(LW_TESTS)
     add_executable(scsp_state_test tests/scsp_state_test.cpp ${NICO_ENGINE_DIR}/model3/sound/scsp.cpp)
     add_executable(weather_sound_test tests/weather_sound_test.cpp src/audio/weather_sound.cpp)
     add_executable(sky_procedural_test tests/sky_procedural_test.cpp src/video/sky_procedural.cpp)
+    add_executable(sky_transition_test tests/sky_transition_test.cpp src/video/sky_pack.cpp src/video/sky_procedural.cpp src/video/tilegen.cpp)
     add_executable(r3d_state_test tests/r3d_state_test.cpp)
     add_executable(debug_start_test tests/debug_start_test.cpp)
     # Exercise both viewport layouts with the same synthetic Real3D scenes.
@@ -389,7 +390,7 @@ if(LW_TESTS)
     add_executable(display_clock_test tests/display_clock_test.cpp src/runtime/display_clock.cpp)
     add_executable(hud_band_test tests/hud_band_test.cpp)
     foreach(t tilegen_test fnv_test options_test audio_stream_test rom_zip_test encounter_script_test
-              scsp_state_test weather_sound_test sky_procedural_test r3d_state_test worker_test settings_bridge_test
+              scsp_state_test weather_sound_test sky_procedural_test sky_transition_test r3d_state_test worker_test settings_bridge_test
               pack2d_test menu_music_test achievements_csv_test disk_writer_test settings_ini_test
               display_clock_test hud_band_test scene_motion_test module_motion_test debug_start_test)
         # (NicoEngine: the renderer's headers, <render/...>, which ask its frame/ for a few)
@@ -408,6 +409,7 @@ if(LW_TESTS)
     add_test(NAME scsp_state COMMAND scsp_state_test)
     add_test(NAME weather_sound COMMAND weather_sound_test)
     add_test(NAME sky_procedural COMMAND sky_procedural_test)
+    add_test(NAME sky_transition COMMAND sky_transition_test)
     add_test(NAME r3d_state COMMAND r3d_state_test)
     add_test(NAME debug_start COMMAND debug_start_test)
     add_test(NAME scene_motion COMMAND scene_motion_test)
