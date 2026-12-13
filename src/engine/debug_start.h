@@ -6,41 +6,55 @@
 
 namespace lw_debug {
 constexpr int STAGES = 5;
-constexpr uint32_t PLAYLIST_INIT = 0x000812DC, NEXT_STAGE = 0x00081364;  // as in survival.cpp
+constexpr uint32_t NEXT_STAGE = 0x00081364;  // as in survival.cpp
 constexpr uint64_t TIMEOUT = 20000;
 
 void begin(int stage);
 
 struct Start {
     int stage = 0;   // 0 = ordinary cabinet boot, 1..5 = requested stage
-    bool armed = false, selected = false, done = false;
+    bool prepared = false, done = false;
+    unsigned direct_frames = 0;
 
-    // Only intercept the first course. Some courses advance more than once
-    // before play. Rotate the remaining list at each advance so that the
-    // player can carry on normally after the chosen stage.
+    // The game reads list[++index]. Expert can skip several entries before
+    // play. Cover all of them as Survival does, even if the list is rebuilt
+    // and consumed between two vblanks.
     template<class Write>
-    void entered(uint32_t fn, uint32_t index, Write write) {
+    void prepare(uint32_t index, Write write) {
         if (!stage || done) return;
-        if (fn == PLAYLIST_INIT) {
-            armed = true;
-            return;
-        }
-        if (fn != NEXT_STAGE || !armed) return;
-        const uint32_t first = index + 1;   // initial index is -1
+        const uint32_t first = index + 1;  // -1 before the first stage
         if (first >= STAGES) return;
-        for (uint32_t i = first; i < STAGES; ++i)
-            write(i, (stage - 1 + i - first) % STAGES);
-        selected = true;
+        for (uint32_t i = first; i < STAGES; ++i) write(i, uint32_t(stage - 1));
+        prepared = true;
     }
 
-    void frame(PlayerInputs& p, uint64_t tick, uint32_t select, uint32_t mode, uint8_t current) {
+    template<class Write>
+    void frame(PlayerInputs& p, uint64_t tick, uint32_t select, uint32_t mode, uint32_t index, uint8_t current, Write write) {
         if (!stage || done) return;
-        // A fresh EEPROM can go straight into play without course selection.
-        bool playing = select == 0xC || (select == 0 && mode == 0xB);
-        done = tick >= TIMEOUT || (selected && playing && current == stage - 1);
-        bool press = !done && tick >= 900 && !playing;
-        auto_coin_start(p, tick, press && select == 0 && !p.playing);
-        p.trigger = press && (select == 1 || select == 2) && tick % 90 < 6;
+        const bool attract = mode == 0 || mode == 1;
+        const bool choosing = !attract && select > 0 && select < 0xC;
+        // As in boss_maker, keep the choice in RAM before confirming the
+        // course. Do not depend on having seen the playlist-init function.
+        if (tick >= 900 && tick < TIMEOUT && index == UINT32_MAX && (choosing || mode == 0xB))
+            prepare(index, write);
+
+        // The attract can retain 0xC. Conversely a new EEPROM can skip
+        // selection entirely. Give the latter a second to open the course
+        // screen, as arcade_entry_frame does.
+        const bool playing = mode == 0xB && p.playing && index < STAGES && current == stage - 1;
+        direct_frames = playing && select == 0 ? direct_frames + 1 : 0;
+        done = tick >= TIMEOUT || (playing && (select == 0xC || direct_frames >= 60));
+        if (done && prepared) {
+            // Hand back a regular route from the entry actually consumed.
+            // A timeout before the first read restores the default list.
+            const uint32_t first = index + 1;
+            for (uint32_t i = first; i < STAGES; ++i)
+                write(i, index == UINT32_MAX ? i : (current + i - index) % STAGES);
+        }
+
+        const bool press = !done && tick >= 900;
+        auto_coin_start(p, tick, press && (attract || (select == 0 && mode != 0xB && !p.playing)));
+        p.trigger = press && choosing && (select == 1 || select == 2) && tick % 90 < 6;
         p.offscreen = false;
         p.gun_x = p.gun_y = 128;
     }
