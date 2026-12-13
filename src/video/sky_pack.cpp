@@ -28,7 +28,6 @@ void save_plane(const std::string& dir, uint64_t hash, const std::vector<uint32_
 void SkyPack::init(const std::string& dir, const std::string& dump_dir) {
     dir_ = dir;
     dump_dir_ = dump_dir;
-    pictures_.reserve(LAST_SLOT - FIRST_SLOT + 1);   // find() hands out pointers into it
     capture_dir_ = dump_dir.empty() ? "out/sky" : dump_dir;
     list_hashes(dir, available_);
     for (const std::string& name : list_files(dir, "*.txt")) {
@@ -93,8 +92,14 @@ const SkyPack::Picture* SkyPack::find(const uint8_t* vram, int layer, bool four_
             p = panorama_.emplace(hash, opaque > SIZE * SIZE * 95 / 100 && lit * 10 > edge * 9).first;
         }
         if (p->second) {
-            if (!procedural_.count(hash) && !rendered) TileGen::layer_plane(vram, layer, four_bpp, plane_);
-            return procedural(hash, layer == 3);
+            const bool upper = layer == 3;
+            const Picture* sky = cached(hash, true, upper);
+            if (!sky) {
+                if (!rendered) TileGen::layer_plane(vram, layer, four_bpp, plane_);
+                sky = procedural(hash, upper);
+            }
+            if (!upper) last_lower_ = sky;
+            return sky;
         }
     }
     if (available_.count(hash)) return load(hash);
@@ -126,31 +131,39 @@ uint64_t SkyPack::with_keep(uint64_t hash, const uint8_t* vram, int layer, bool 
 
 void SkyPack::frame_done() {
     capture_ = false;
+    last_lower_ = nullptr;
     frame_++;
 }
 
+const SkyPack::Picture* SkyPack::cached(uint64_t hash, bool procedural, bool upper) {
+    const uint64_t lower = upper && last_lower_ ? last_lower_->hash : 0;
+    for (Picture& p : pictures_) {
+        if (p.used && p.hash == hash && p.procedural == procedural && p.upper == upper && p.lower == lower) {
+            p.used = frame_;
+            return &p;
+        }
+    }
+    return nullptr;
+}
+
+// TileGen holds every pointer returned by find() until it has all four layers.
+// Reuse only a free slot or the least recently used one from an older frame.
+SkyPack::Picture* SkyPack::available_slot() {
+    Picture* oldest = nullptr;
+    for (Picture& p : pictures_)
+        if (p.used < frame_ && (!oldest || p.used < oldest->used)) oldest = &p;
+    return oldest;
+}
+
 const SkyPack::Picture* SkyPack::load(uint64_t hash) {
-    auto it = loaded_.find(hash);
-    if (it != loaded_.end()) {
-        pictures_[it->second].used = frame_;
-        return &pictures_[it->second];
-    }
-    // A free slot, or else the one of the picture unused longest (a screen
-    // with many states, like the stage select, cycles through its pictures)
-    int index = int(pictures_.size());
-    uint32_t capacity = LAST_SLOT - uint32_t(procedural_.size()) - FIRST_SLOT + 1;
-    if (pictures_.size() >= capacity) {
-        index = -1;
-        for (int i = 0; i < int(pictures_.size()); i++)
-            if (pictures_[i].used < frame_ && (index < 0 || pictures_[i].used < pictures_[index].used)) index = i;
-    }
-    uint32_t slot = index < 0 ? LAST_SLOT + 1 : index < int(pictures_.size()) ? pictures_[index].slot
-                                                                                : FIRST_SLOT + uint32_t(index);
+    if (const Picture* hit = cached(hash, false, false)) return hit;
+    Picture* dest = available_slot();
+    if (!dest) return nullptr;
+    const uint32_t slot = FIRST_SLOT + uint32_t(dest - pictures_);
     RgbaImage img;
     char name[32];
     snprintf(name, sizeof(name), "/%016llx.png", (unsigned long long)hash);
-    if (index < 0) return nullptr;   // every slot is on screen this frame: the original stays
-    if (slot > LAST_SLOT - uint32_t(procedural_.size()) || !png_load(dir_ + name, img.w, img.h, img.rgba)) {
+    if (!png_load(dir_ + name, img.w, img.h, img.rgba)) {
         fprintf(stderr, "[sky] could not load %s%s\n", dir_.c_str(), name);
         available_.erase(hash);
         return nullptr;
@@ -187,29 +200,22 @@ const SkyPack::Picture* SkyPack::load(uint64_t hash) {
         const Keep& k = keeps_[keep->second];
         p.keep_x = k.x, p.keep_y = k.y, p.keep_w = k.w, p.keep_h = k.h;
     }
-    if (index < int(pictures_.size())) {   // takes over a slot
-        loaded_.erase(pictures_[index].hash);
-        pictures_[index] = std::move(p);
-    } else {
-        pictures_.push_back(std::move(p));
-    }
-    loaded_[hash] = index;
-    return &pictures_[index];
+    *dest = std::move(p);
+    return dest;
 }
 
 // ---- Procedural sky (sky_procedural.h) ----
 // Without the clouds' drift: it stands in for the layer's own pixels (haze,
 // bloom, horizon). plane_ holds the original picture
 const SkyPack::Picture* SkyPack::procedural(uint64_t hash, bool upper) {
-    auto it = procedural_.find(hash);
-    if (it != procedural_.end()) {
-        if (!upper) last_lower_ = &it->second;
-        return &it->second;
-    }
-    uint32_t slot = LAST_SLOT - uint32_t(procedural_.size());
-    if (slot < FIRST_SLOT + uint32_t(pictures_.size())) return nullptr;   // no slot left: the original stays
-    Picture& p = procedural_[hash];
+    Picture* dest = available_slot();
+    if (!dest) return nullptr;
+    const uint32_t slot = FIRST_SLOT + uint32_t(dest - pictures_);
+    Picture p;
     p.slot = slot;
+    p.hash = hash;
+    p.used = frame_;
+    p.lower = upper && last_lower_ ? last_lower_->hash : 0;
     p.upper = upper;
     p.procedural = true;
     p.low.resize(SIZE * SIZE);
@@ -289,12 +295,10 @@ const SkyPack::Picture* SkyPack::procedural(uint64_t hash, bool upper) {
             }
             p.low[y * SIZE + x] = 0xFF000000u | rgb;
         }
-    if (!upper) {
-        last_lower_ = &p;
-        pending_.push_back(std::move(img));
-    }   // the upper one has no trees to show
+    if (!upper) pending_.push_back(std::move(img));   // only the horizon needs the original texture
     printf("[sky] procedural sky for %016llx%s\n", (unsigned long long)hash, upper ? " (upper)" : "");
-    return &p;
+    *dest = std::move(p);
+    return dest;
 }
 
 std::vector<RgbaImage> SkyPack::take_new_images() {
