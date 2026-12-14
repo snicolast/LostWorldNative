@@ -71,6 +71,19 @@ detail changes in all three modes. For a live comparison, repeat the same
 forest loop, rain, HUD and Stage 2 sequence with Motion Smooth enabled in
 both hosts, keeping other settings fixed.
 
+### Reusing vertex uploads
+
+LostWorld.exe opts into NicoEngine's vertex upload reuse at startup. When
+several images use the same 3D scene, the renderer can keep its vertices
+and back faces in the buffer. Motion Smooth still interpolates each image.
+The engine handles rain colour changes and buffer reallocations.
+
+Set `NICO_R3D_REUSE_UPLOADS=0` before launch to force a copy on every image.
+Clear it to restore the game's default. The module leaves the choice to
+its host. With NicoEngine 6a291b6, set `NICO_R3D_REUSE_UPLOADS=1` on the host
+to match the standalone game. The renderer profile reports skipped bytes
+in `reused_bytes` and CPU copy time in `vertex_copy_ns`.
+
 ### Scene and renderer measurements
 
 Both TLW builders use NicoEngine's optional Real3D counters. In CMD, from
