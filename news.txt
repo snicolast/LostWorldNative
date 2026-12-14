@@ -11,6 +11,9 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[49] 2026-12-14
+- The 3D scenery is now copied to the graphics card once per game frame and reused for the pictures drawn from it, with MOTION on SMOOTH or ORIGINAL: about half of that copying work saved for the processor in the scenes measured (no change in how it looks)
+
 [48] 2026-12-14
 - NicoEngine now reuses 3D models between frames, reducing the CPU work needed to build each scene.
 
