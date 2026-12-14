@@ -115,6 +115,11 @@ blocked by drawing.
    exposure, and the composition into the swapchain image (2D back layer or
    procedural sky where the 3D leaves them visible, the 3D image, 2D front
    layer and HD text, replacement pictures, sharpening, crosshairs).
+   The scene's vertices and the faces turned away are written to the GPU
+   once per game frame, and the images drawn between game frames read them
+   again: the engine's vertex upload reuse, which `LostWorld.exe` turns on
+   at start (`NICO_R3D_REUSE_UPLOADS=0` copies them for every image; see
+   [NICOENGINE.md](NICOENGINE.md)).
 4. One frame is in flight at a time (a single fence), which keeps the light
    gun's latency low; with `VK_KHR_present_wait` at most two images wait for
    the screen.
