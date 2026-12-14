@@ -1687,6 +1687,9 @@ void console_prompt() {
 }
 
 int main(int argc, char** argv) {
+    // Opt in only for LostWorld.exe, before any worker starts. Keep explicit
+    // overrides such as NICO_R3D_REUSE_UPLOADS=0 for comparisons.
+    if (!getenv("NICO_R3D_REUSE_UPLOADS")) _putenv_s("NICO_R3D_REUSE_UPLOADS", "1");
     attach_parent_console();
     setvbuf(stdout, nullptr, _IONBF, 0);   // keep logs even if the process dies
     // The menus (and the settings they save) are left out of test runs, so
