@@ -11,9 +11,6 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
-[49] 2026-12-14
-- On high refresh rate displays, the game now reuses 3D geometry between images of the same frame, reducing CPU work with Motion Smooth on or off.
-
 [48] 2026-12-14
 - NicoEngine now reuses 3D models between frames, reducing the CPU work needed to build each scene.
 
