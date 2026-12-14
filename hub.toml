@@ -37,9 +37,9 @@ to = "third_party/downloads/miniz-3.0.2.zip"
 # writes both)
 [[fetch]]
 name = "NicoEngine"
-url = "https://github.com/snicolast/NicoEngine/archive/1276d765e861f4c2a1df1921226193be2e3136cc.zip"
-sha256 = "bbd1031a751c6b9e9993ae8f38687f666ddb0e4191868af4fac777ea8bed5a28"
-to = "third_party/downloads/NicoEngine-1276d765e861f4c2a1df1921226193be2e3136cc.zip"
+url = "https://github.com/snicolast/NicoEngine/archive/52d76a72e0e215702d72b3b4e08017a6ef2dd6fd.zip"
+sha256 = "d7cf500ef4f3f3554c198358c857c7eab88fe9b193f20c91e7a16904f4dda8f1"
+to = "third_party/downloads/NicoEngine-52d76a72e0e215702d72b3b4e08017a6ef2dd6fd.zip"
 
 # The game's art (HD textures, HUD, backdrops, the menus' pictures, music and
 # sounds): Nico TLW's folder of Nico HD Packs, copied into the game's
