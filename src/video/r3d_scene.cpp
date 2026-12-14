@@ -9,6 +9,8 @@
 #include <cstring>
 #include <cstdio>
 
+using model3_mesh::BuildStage;
+
 namespace {
 
 using std::uint32_t;
@@ -86,16 +88,27 @@ void R3DSceneBuilder::build(const R3DFrameState& state, R3DScene& out) {
     viewport(0x800000, 0);
     profile_.walked();
     const bool tracked = world_.track(viewport_instances_, out);
+    profile_.end_stage(BuildStage::World);
     // The standalone HUD pass splits viewports and reorders vertices. Pair
     // positions while the keys and instance lists still match both builds.
-    if (remove_letterbox_) r3d_strip_letterbox(out);
+    if (remove_letterbox_) {
+        r3d_strip_letterbox(out);
+        profile_.end_stage(BuildStage::Letterbox);
+    }
     link_previous(out, tracked);
     // (while the viewports are in the order their models were listed in)
-    if (hud_edges_) r3d_anchor_hud(out, viewport_instances_);
+    if (hud_edges_) {
+        r3d_anchor_hud(out, viewport_instances_);
+        profile_.end_stage(BuildStage::Hud);
+    }
     // Draw order: priority 0..3, list order within a priority
     std::stable_sort(out.viewports.begin(), out.viewports.end(),
                      [](const R3DViewport& a, const R3DViewport& b) { return a.priority < b.priority; });
-    if (pack_ && texture_ram_ && pack_->active()) apply_texture_pack(out);
+    profile_.end_stage(BuildStage::Sort);
+    if (pack_ && texture_ram_ && pack_->active()) {
+        apply_texture_pack(out);
+        profile_.end_stage(BuildStage::Textures);
+    }
     profile_.finish(mesh_options_.mode, draws_, meshes_, viewport_instances_, out);
     if (mesh_options_.diagnostics) draws_.report(meshes_);
 }
@@ -187,6 +200,7 @@ void R3DSceneBuilder::pair_copies() {
 // blending their vertices in a straight line folds the polygons.
 void R3DSceneBuilder::link_previous(R3DScene& out, bool tracked) {
     pair_copies();
+    profile_.end_stage(BuildStage::Copies);
     motion_.rigid.begin_frame(out.frame, tracked);
     for (size_t i = 0; i < out.viewports.size(); ++i) {
         const auto& v = out.viewports[i];
@@ -194,6 +208,7 @@ void R3DSceneBuilder::link_previous(R3DScene& out, bool tracked) {
         for (const auto& in : viewport_instances_[i])
             if (in.lod) motion_.rigid.observe(in.key, in.lod, in.origin, in.axes, v.world_axes, v.camera);
     }
+    profile_.end_stage(BuildStage::Rigid);
     out.moving = motion_.link_vertices(out, viewport_instances_, keys_, back_keys_, [](const R3DVertex& v) {
         // TLW's original rain moves independently of the background.
 #ifdef NICO_IN_ENGINE
@@ -204,6 +219,7 @@ void R3DSceneBuilder::link_previous(R3DScene& out, bool tracked) {
 #endif
         return !rain && (v.flags & (R3D_WORLD | R3D_ACTOR)) == R3D_WORLD;
     }).total;
+    profile_.end_stage(BuildStage::Link);
 }
 
 // Marks every textured triangle with its replacement slot (0 = none)
