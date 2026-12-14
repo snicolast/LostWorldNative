@@ -597,6 +597,8 @@ bool App::init(bool aa_auto) {
         frontend.other = other_ini;
         static_assert(sizeof(frontend.keys) == sizeof(Controls::Keys), "PLAYER 1 KEYS: the engine's controls");
         memcpy(frontend.keys, g_controls.keys(), sizeof(frontend.keys));   // (save/controls.ini)
+        static_assert(sizeof(frontend.menu_buttons) == sizeof(Controls::MenuButtons), "MENU: two for each player");
+        memcpy(frontend.menu_buttons, g_controls.menu_buttons(), sizeof(frontend.menu_buttons));
         frontend.arcade = g_arcade;
         frontend.aa_at_launch = s.aa;
         frontend.rt_available = renderer.ray_tracing_available();
@@ -613,12 +615,15 @@ bool App::init(bool aa_auto) {
         }
         presenter.input_hook = [this](UINT msg, WPARAM wp, LPARAM lp) -> bool {
             int x = GET_X_LPARAM(lp), y = GET_Y_LPARAM(lp);
+            // (a key that is MENU, PLAYER 1 / 2 KEYS: as Esc in the game and on the pause menu, not repeating)
+            const bool menu_key_down = msg == WM_KEYDOWN && g_controls.is_menu_key(int(wp)) && !(lp & (LPARAM(1) << 30));
             if (!frontend.active()) {   // in the game: Esc pauses
-                if (msg == WM_KEYDOWN && wp == VK_ESCAPE && survival_view().mode == SurvivalMode::Results) {
+                const bool esc = msg == WM_KEYDOWN && (wp == VK_ESCAPE || menu_key_down);
+                if (esc && survival_view().mode == SurvivalMode::Results) {
                     survival_to_menu();
                     return true;
                 }
-                if (msg == WM_KEYDOWN && wp == VK_ESCAPE) {
+                if (esc) {
                     game_escape();
                     return true;
                 }
@@ -628,6 +633,7 @@ bool App::init(bool aa_auto) {
             case WM_KEYDOWN:
                 // (a key's row listening: not the key held since it started, repeating)
                 if (frontend.listening_keys() && (lp & (LPARAM(1) << 30))) return true;
+                if (menu_key_down && frontend.screen() == Frontend::Screen::Pause && !frontend.listening_keys()) return menu_key(VK_ESCAPE);
                 return menu_key(int(wp));
             case WM_MOUSEMOVE: {
                 // Windows also sends it when nothing moved (a window or the
@@ -1051,6 +1057,7 @@ void App::handle_menu_actions() {
         case Frontend::Action::CrosshairChanged: load_crosshairs(renderer); break;
         case Frontend::Action::KeysChanged:   // PLAYER 1 KEYS, PLAYER 2 KEYS
             g_controls.set_keys(frontend.keys);
+            g_controls.set_menu_buttons(frontend.menu_buttons);
             g_controls.save_keys(CONTROLS_INI);
             break;
         case Frontend::Action::SettingsChanged: {
@@ -1244,6 +1251,17 @@ void App::read_inputs() {
     if (pad_pause && g_opt.menu && !frontend.active()) {
         game_escape();
         pad_in_menu = true;
+    }
+    // MENU (PLAYER 1 / 2 KEYS, issue 309: a light gun's side button) does what
+    // Esc does in the game and on the pause menu: opens it and closes it. Not
+    // on the other pages, where Esc goes back a page (the gun's own pointer
+    // clicks BACK), nor while a key's row listens (it is that row's then).
+    // A mouse's or a joystick's button here; a key comes as WM_KEYDOWN (input_hook)
+    if (g_controls.take_menu_press() && g_opt.menu && !frontend.listening_keys()) {
+        if (!frontend.active()) {
+            if (survival_view().mode == SurvivalMode::Results) survival_to_menu();
+            else game_escape();
+        } else if (frontend.screen() == Frontend::Screen::Pause) menu_key(VK_ESCAPE);
     }
     join_update();
     bool f12 = GetForegroundWindow() == presenter.hwnd() && (GetAsyncKeyState(VK_F12) & 0x8000);

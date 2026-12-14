@@ -86,19 +86,66 @@ void Controls::set_keys(const Keys& keys) {
     std::copy(&keys[0][0][0], &keys[0][0][0] + sizeof(Keys) / sizeof(int), &guns_.controls.key[0][0][0]);
 }
 
+// MENU's rows (issue 309), in controls.ini as the engine's are: "p1_menu", "p1_menu_also"...
+static std::string menu_id(int p, int k) { return std::string(p ? "p2_menu" : "p1_menu") + (k ? "_also" : ""); }
+
+bool Controls::menu_takes(int code) {
+    // (not a mouse's right or middle button, of any mouse or of one: it reloads too)
+    const int button = nico::is_mouse_input(code) ? nico::input_button(code) : code;
+    return code > 0 && button != nico::KEY_MOUSE_RIGHT && button != nico::KEY_MOUSE_MIDDLE;
+}
+
+void Controls::set_menu_buttons(const MenuButtons& inputs) {
+    for (int p = 0; p < 2; p++)
+        for (int k = 0; k < nico::gun::Controls::KEYS; k++) menu_buttons_[p][k] = menu_takes(inputs[p][k]) ? inputs[p][k] : 0;
+}
+
 bool Controls::load_keys(const char* path) {
     nico::SettingValues values;
     if (!nico::load_controls(path, values)) return false;
-    for (const auto& [id, value] : values) guns_.set(id, value);
+    for (const auto& [id, value] : values) {
+        bool menu = false;
+        for (int p = 0; p < 2; p++)
+            for (int k = 0; k < nico::gun::Controls::KEYS; k++)
+                if (id == menu_id(p, k)) menu = true, menu_buttons_[p][k] = menu_takes(value) ? value : 0;
+        if (!menu) guns_.set(id, value);
+    }
     return true;
 }
 
 void Controls::save_keys(const char* path) const {
-    const std::vector<nico::Setting> all = guns_.settings();
+    std::vector<nico::Setting> all = guns_.settings();
+    // MENU's rows after each player's START (the file's lines go by the list's order)
+    for (int p = 0; p < 2; p++) {
+        const std::string after = p ? "p2_start_also" : "p1_start_also";
+        auto at = std::find_if(all.begin(), all.end(), [&](const nico::Setting& s) { return s.id == after; });
+        const std::string group = at != all.end() ? at->group : std::string(p ? "Player 2 keys" : "Player 1 keys");
+        if (at != all.end()) ++at;
+        for (int k = 0; k < nico::gun::Controls::KEYS; k++) {
+            nico::Setting s;
+            s.id = menu_id(p, k), s.group = group, s.label = k ? "Menu, also" : "Menu";
+            s.kind = nico::Setting::Kind::Key, s.value = menu_buttons_[p][k], s.initial = 0;
+            at = all.insert(at, std::move(s)) + 1;
+        }
+    }
     nico::SettingValues values;
     for (const nico::Setting& s : all)
         if (nico::in_controls(s)) values[s.id] = s.value;
     if (!nico::save_controls(path, values, all)) printf("[controls] %s could not be written\n", path);
+}
+
+bool Controls::is_menu_key(int vk) const {
+    if (vk <= 0 || vk > 0xFF || nico::is_mouse_button_key(vk)) return false;   // (a mouse's button: poll's)
+    for (const auto& player : menu_buttons_)
+        for (const int in : player)
+            if (in == vk) return true;
+    return false;
+}
+
+bool Controls::take_menu_press() {
+    const bool pressed = menu_pressed_;
+    menu_pressed_ = false;
+    return pressed;
 }
 
 int Controls::heard(std::string& refused) {
@@ -241,6 +288,20 @@ bool Controls::poll(HWND hwnd, Options& opt) {
     nico::set_pad_style(nico::pad_style_of(prompts_, last_pad_ >= 0 && pads_.pad(last_pad_).playstation));
     menu_keys(focused);
     const std::vector<nico::Mouse> mice = mice_now(opt);
+    {   // MENU (PLAYER 1 / 2 KEYS): pressed now, not held at the last poll. In
+        // the game, behind a menu and on the survival mode's screens alike (app.cpp
+        // decides what it does there, as for Esc)
+        const std::function<bool(int)> key_down = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
+        // (a key of the keyboard comes as the window's WM_KEYDOWN instead, as Esc
+        // does, so that a key the menus also use is not taken twice: is_menu_key)
+        bool down = false;
+        if (focused)
+            for (const auto& player : menu_buttons_)
+                for (const int in : player)
+                    if (in > 0 && !is_menu_key(in)) down = down || nico::input_held(in, key_down, &pads_, &mice);
+        if (down && !menu_down_) menu_pressed_ = true;
+        menu_down_ = down;
+    }
     const bool scripted = !g_auto.events.empty() || survival_owns_inputs() || g_arcade_entry;
     // (the pointer stays in the window while two mice play, or as the players chose)
     mice_.confine(focused && !menu_open && !scripted && guns_.confines());

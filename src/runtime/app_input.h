@@ -61,6 +61,21 @@ struct Controls {
     // or light gun's right, middle, 4 or 5 button, pressed since the last poll
     // (0: none); `refused`: a left button was, and why it is not taken
     int heard(std::string& refused);
+    // MENU on PLAYER 1 KEYS and PLAYER 2 KEYS (issue 309): each player's two
+    // inputs that open the pause menu, and close it again, as Esc does: a
+    // light gun's side button, so the menu is reached from the gun. The same
+    // inputs as the other rows, kept in save/controls.ini as p1_menu,
+    // p1_menu_also, p2_menu, p2_menu_also, but the game's, not the engine's
+    // module's: a mouse's right or middle button is never one (it would reload
+    // too). take_menu_press: one was pressed since the last call (a mouse's or
+    // a joystick's button); is_menu_key: a key of the keyboard that is one, for
+    // the window's WM_KEYDOWN
+    using MenuButtons = int[2][nico::gun::Controls::KEYS];
+    void set_menu_buttons(const MenuButtons& inputs);
+    const MenuButtons& menu_buttons() const { return menu_buttons_; }
+    bool take_menu_press();
+    bool is_menu_key(int vk) const;
+    static bool menu_takes(int code);   // whether MENU may have this input
 
     // A second mouse as player 2's gun (--one-mouse: not), and the guns picked
     // in GUN TEST (device paths, "" none): such a gun is its player's from the
@@ -117,6 +132,8 @@ private:
     nico::gun::Shooters guns_;
     nico::InputListener listener_;   // (heard)
     int heard_ = 0;
+    MenuButtons menu_buttons_ = {};
+    bool menu_down_ = false, menu_pressed_ = false;   // (take_menu_press)
     std::string refused_;
     HWND hwnd_ = nullptr;
     int vibration_ = 2, trigger_rumble_ = 100;

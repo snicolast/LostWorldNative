@@ -124,6 +124,11 @@ public:
     // none). Order: up, down, left, right, shoot, reload, coin, start
     static constexpr int KEY_ACTIONS = 8;
     int keys[2][KEY_ACTIONS][2] = {};
+    // ...and a last row, MENU (issue 309): what opens the pause menu, and
+    // closes it, as Esc does (Controls::menu_buttons: the game's, not the
+    // engine's; never a mouse's right or middle button, which reload)
+    int menu_buttons[2][2] = {};
+    static constexpr int KEY_ROWS = KEY_ACTIONS + 1;
     // A row waiting for its key: the window hands it a joystick's button or a
     // mouse's or light gun's right, middle, 4 or 5 button (keys come through key()),
     // or why a press was not taken (a gun's trigger)
@@ -237,13 +242,16 @@ private:
     void glide(Glide& g, long key, int y, int h, int& gy, int& gh);
     void draw_gun_test(bool over_game);
     int gun_step_ = 0;   // GUN TEST: 0 watching, 1 waiting for player 1's gun to fire, 2 for player 2's
-    // PLAYER 1 KEYS (frontend_keys.cpp): whose, the chosen row (KEY_ACTIONS: BACK)
+    // PLAYER 1 KEYS (frontend_keys.cpp): whose, the chosen row (KEY_ACTIONS: MENU)
     // and column, whether it waits for its key (since when), the line under the table
     void draw_keys(bool over_game);
     bool keys_key(int vk);
     void keys_click(POINT p);
     void keys_hover(POINT p);
     void keys_take(int code);
+    int& key_at(int player, int row, int column) {   // a row's input (KEY_ACTIONS: MENU's)
+        return row < KEY_ACTIONS ? keys[player][row][column] : menu_buttons[player][column];
+    }
     int keys_player_ = 0, keys_row_ = 0, keys_col_ = 0;
     bool keys_listen_ = false;
     double keys_listen_at_ = 0;
