@@ -7,7 +7,7 @@
 # the same name and run build.bat again.
 SDL3  SDL3-3.4.18.tar.gz  https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz  9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3
 miniz miniz-3.0.2.zip     https://github.com/richgel999/miniz/releases/download/3.0.2/miniz-3.0.2.zip            ada38db0b703a56d3dd6d57bf84a9c5d664921d870d8fea4db153979fb5332c5
-NicoEngine NicoEngine-52d76a72e0e215702d72b3b4e08017a6ef2dd6fd.zip https://github.com/snicolast/NicoEngine/archive/52d76a72e0e215702d72b3b4e08017a6ef2dd6fd.zip d7cf500ef4f3f3554c198358c857c7eab88fe9b193f20c91e7a16904f4dda8f1
+NicoEngine NicoEngine-6a291b635b6fd1a61ef45961e9ebdf7ebd84eb09.zip https://github.com/snicolast/NicoEngine/archive/6a291b635b6fd1a61ef45961e9ebdf7ebd84eb09.zip a0452876284db6833d1a45879b259c73d0eddbe053d5d82f6c531d8e55fe5c8e
 # The game's art, a release of Nico TLW's folder of Nico HD Packs (cmake/hd_pack.cmake),
 # the one its line names: tools/pin_pack.py moves it (and hub.toml's)
 HDPack nicotlw-b679085.zip https://github.com/snicolast/nicohdpacks/releases/download/nicotlw-b679085/nicotlw.zip b2026d54b818e867314dd277d8786dbe2812d80a4c1183dcf8ddc6f1f6593fc8
