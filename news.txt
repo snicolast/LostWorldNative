@@ -11,6 +11,9 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[50] 2026-12-15
+- Motion Smooth now uses less CPU time to track movement between frames. In the two scenes we tested, the CPU spent 17% less time building the Stage 1 forest and 7% less in the Stage 4 boss fight.
+
 [49] 2026-12-14
 - The 3D scenery is now copied to the graphics card once per game frame and reused for the pictures drawn from it, with MOTION on SMOOTH or ORIGINAL: about half of that copying work saved for the processor in the scenes measured (no change in how it looks)
 

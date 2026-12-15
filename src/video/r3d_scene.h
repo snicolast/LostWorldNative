@@ -34,6 +34,8 @@
 
 class R3DSceneBuilder {
 public:
+    R3DSceneBuilder() { motion_.prefer_triangle_index(); }
+    bool indexed_triangles() const { return motion_.indexed_triangles(); }
     void set_vrom(const uint8_t* data, size_t size) {
         meshes_.bind(data, size);
         draws_.begin(0);
