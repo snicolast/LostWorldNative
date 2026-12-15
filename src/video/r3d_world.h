@@ -3,9 +3,13 @@
 // camera, which gives the camera position in a fixed world frame.
 #pragma once
 #include <cstdint>
+#include <type_traits>
+#include <variant>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+
+#include <model3/scene/world_history.h>
 
 struct R3DScene;
 
@@ -35,6 +39,9 @@ struct R3DInstance {
 
 class R3DWorldTracker {
 public:
+    R3DWorldTracker();
+    bool compact_history() const { return history_.index() == 1; }
+
     // Finds the viewport showing the game world among the instances drawn
     // this frame (one list per viewport, in build order), fills its world
     // fields and tags its vertices (R3D_WORLD, fade-in of appearing scenery)
@@ -45,11 +52,6 @@ private:
     struct Placement {   // a model in view space: origin, then its x, y, z axes
         float origin[3], axes[9];
     };
-    struct Scenery {
-        std::unordered_map<uint32_t, Placement> by_key, by_model;
-    };
-    Scenery scenery_prev_, scenery_now_;   // last frame; this frame (swapped: the buckets are kept)
-    std::unordered_set<uint32_t> scenery_models_;   // model addresses of the last scenery tracked
     // Scenery seen recently, by model address: where it stood in the world,
     // the last frame it was drawn and how dissolved it was (fading in after
     // appearing far away). Instance keys are not stable enough for this: the
@@ -59,7 +61,23 @@ private:
         uint64_t frame;
         float fade;
     };
-    std::unordered_map<uint32_t, std::vector<Seen>> seen_, seen_now_;   // this frame's is built in seen_now_, then swapped in
+    template<bool Compact>
+    struct History {
+        template<class T>
+        using Table = std::conditional_t<Compact, model3_world::FrameTable<T>, std::unordered_map<uint32_t, T>>;
+        struct Scenery {
+            Table<Placement> by_key, by_model;
+        };
+        Scenery previous, current;
+        // The compact occurrence counter doubles as the membership test on
+        // the next frame. The reference path keeps its separate set.
+        std::conditional_t<Compact, Table<uint32_t>, std::unordered_set<uint32_t>> models;
+        Table<std::vector<Seen>> seen, next;
+    };
+    std::variant<History<false>, History<true>> history_;
+    template<bool Compact>
+    bool track_frame(const std::vector<std::vector<R3DInstance>>& instances, R3DScene& out, History<Compact>& history);
+
     float camera_[3] = {}, velocity_[3] = {};
     float loop_offset_[3] = {};   // added to the camera for the atmosphere when the game loops its scenery
     int lost_ = 0;   // frames in a row the scenery could not be matched

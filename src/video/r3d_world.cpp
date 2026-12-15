@@ -19,11 +19,25 @@ static constexpr float NEAR_GROUND = 60.0f;
 static constexpr size_t MIN_GROUNDS = 6;
 static constexpr float GROUND_FOLLOW = 1.0f / 30.0f, GROUND_CARRY = 1.0f / 1.5f;
 
+// Phase 3B is opt-in per tracker. Never change the history representation
+// between frames, even if the environment changes during a run.
+R3DWorldTracker::R3DWorldTracker() {
+    const char* mode = std::getenv("NICO_R3D_WORLD_COMPACT");
+    if (mode && std::strcmp(mode, "1") == 0) history_.emplace<1>();
+}
+
 // Finds the viewport showing the game world and the camera position in a
 // fixed world frame, for the atmosphere. The orientation shared by most
 // of the drawn polygons is the world's; the camera position follows from
 // how the scenery models moved relative to it since the previous frame.
-bool R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewport_instances, R3DScene& out) {
+bool R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& instances, R3DScene& out) {
+    return std::visit([&](auto& history) { return track_frame(instances, out, history); }, history_);
+}
+
+template<bool Compact>
+bool R3DWorldTracker::track_frame(const std::vector<std::vector<R3DInstance>>& viewport_instances, R3DScene& out,
+                                  History<Compact>& history) {
+    auto& [scenery_prev_, scenery_now_, scenery_models_, seen_, seen_now_] = history;
     auto same_axes = [](const float* a, const float* b) {
         for (int i = 0; i < 9; i++)
             if (std::fabs(a[i] - b[i]) > 0.01f) return false;
@@ -87,20 +101,27 @@ bool R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
     // Scenery models of this frame, by instance and by model (the n-th time
     // a model is drawn): the game sometimes rebuilds its display list in
     // another place, which changes every instance key at once
-    Scenery& scenery = scenery_now_;
+    auto& scenery = scenery_now_;
     scenery.by_key.clear();
     scenery.by_model.clear();
     scenery_models_.clear();
     if (best >= 0) {
         std::unordered_map<uint32_t, uint32_t> seen;
+        auto next_copy = [&](uint32_t model) {
+            if constexpr (Compact) {
+                return history.models[model]++;
+            } else {
+                history.models.insert(model);
+                return seen[model]++;
+            }
+        };
         for (const R3DInstance& in : viewport_instances[best])
             if (same_axes(in.axes, axes)) {
-                scenery_models_.insert(in.model_end);
                 Placement p;
                 memcpy(p.origin, in.origin, sizeof(p.origin));
                 memcpy(p.axes, in.axes, sizeof(p.axes));
                 scenery.by_key[in.key] = p;
-                scenery.by_model[r3d_mix_key(in.model_end, seen[in.model_end]++)] = p;
+                scenery.by_model[r3d_mix_key(in.model_end, next_copy(in.model_end))] = p;
             }
     }
     // A world is many models placed around the camera; the title screens and
@@ -121,9 +142,9 @@ bool R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
     // Most of them are fixed scenery and agree; the median ignores the ones
     // that move (animals, effects) or follow the camera (sky, the player's
     // vehicle), which would otherwise drag the fog along with the view.
+    size_t kept = 0;
     int agree = 0, common = 0;
-    auto estimate = [&](const std::unordered_map<uint32_t, Placement>& now_map,
-                        const std::unordered_map<uint32_t, Placement>& prev_map, float* cam) {
+    auto estimate = [&](const auto& now_map, const auto& prev_map, float* cam) {
         std::vector<float> est[3];
         for (auto& [k, o] : now_map) {
             auto prev = prev_map.find(k);
@@ -151,6 +172,7 @@ bool R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
     if (tracking_) {
         float cam[3], cam2[3];
         std::tie(agree, common) = estimate(scenery.by_key, scenery_prev_.by_key, cam);
+        if constexpr (Compact) kept = size_t(common);   // matching instance keys, before the alternative estimate
         auto [agree2, common2] = estimate(scenery.by_model, scenery_prev_.by_model, cam2);
         if (agree2 > agree) {
             agree = agree2;
@@ -191,8 +213,8 @@ bool R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
     // and redraws (the camera swaying in a fight, display list blocks that
     // change order) must not dissolve again and again.
     R3DViewport& view = out.viewports[best];
-    size_t kept = 0;
-    for (auto& [k, p] : scenery.by_key) kept += scenery_prev_.by_key.count(k);
+    if constexpr (!Compact)
+        for (auto& [k, p] : scenery.by_key) kept += scenery_prev_.by_key.count(k);
     // Most models still where they were, by instance or by model: the game
     // also reorders its display list while the camera goes on (the plain
     // of stage 2 does it a couple of frames after adding a stretch), and
@@ -263,11 +285,13 @@ bool R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
             bool covered = false;
             for (const Seen& n : now)
                 if (std::fabs(s.world[0] - n.world[0]) + std::fabs(s.world[1] - n.world[1]) + std::fabs(s.world[2] - n.world[2]) <
-                    4.0f)
+                    4.0f) {
                     covered = true;
+                    if constexpr (Compact) break;
+                }
             if (!covered) now.push_back(s);
         }
-    seen_.swap(seen);
+    std::swap(seen_, seen);
 
     tracking_ = true;
     std::swap(scenery_prev_, scenery_now_);
@@ -292,11 +316,19 @@ bool R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
     // place takes the new ground at once.
     R3DViewport& v = out.viewports[best];
     const float* up = axes + 3;
-    std::vector<float> heights;
+    std::vector<float> heights, dists;
+    if constexpr (Compact) dists.reserve(v.opaque_count / 3);
     for (const R3DInstance& in : viewport_instances[best]) {
         if (!same_axes(in.axes, axes)) continue;   // not the scenery (dinosaurs, vehicles)
         for (uint32_t i = in.opaque[0]; i + 2 < in.opaque[1]; i += 3) {
             const R3DVertex* t = &out.vertices[v.opaque_first + i];
+            if constexpr (Compact) {
+                // The ground and draw-distance passes visit the same triangles.
+                // Squaring preserves distance order. Only take the square root
+                // of the selected distance, before clamping and smoothing.
+                const float* p = t[0].pos;
+                dists.push_back(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+            }
             const float* n = t[0].nrm;
             float nl = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
             if (nl <= 0 || (n[0] * up[0] + n[1] * up[1] + n[2] * up[2]) < 0.85f * nl) continue;
@@ -330,17 +362,19 @@ bool R3DWorldTracker::track(const std::vector<std::vector<R3DInstance>>& viewpor
     // (the wind turbines on the horizon of stage 2's plain, 34000 units
     // away, are a tenth of its polygons), which would push the haze and the
     // fade-in of appearing scenery out to where nothing is
-    std::vector<float> dists;
-    for (const R3DInstance& in : viewport_instances[best]) {
-        if (!same_axes(in.axes, axes)) continue;
-        for (uint32_t i = in.opaque[0]; i + 2 < in.opaque[1]; i += 3) {
-            const float* p = out.vertices[v.opaque_first + i].pos;
-            dists.push_back(std::sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]));
+    if constexpr (!Compact) {
+        for (const R3DInstance& in : viewport_instances[best]) {
+            if (!same_axes(in.axes, axes)) continue;
+            for (uint32_t i = in.opaque[0]; i + 2 < in.opaque[1]; i += 3) {
+                const float* p = out.vertices[v.opaque_first + i].pos;
+                dists.push_back(std::sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]));
+            }
         }
     }
     if (!dists.empty()) {
         size_t k = dists.size() * 95 / 100;
         std::nth_element(dists.begin(), dists.begin() + k, dists.end());
+        if constexpr (Compact) dists[k] = std::sqrt(dists[k]);
         float f = std::max(dists[k], 50.0f);
         far_ = fresh || far_ <= 0 ? f : far_ + 0.05f * (f - far_);
     }

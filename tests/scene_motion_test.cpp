@@ -219,11 +219,86 @@ static int check_default(const char* triangles, bool expected) {
     return 0;
 }
 
+// TLW carries fog through a forest loop but rejects that jump for motion.
+// Exercise both encodings of a newly visible model, including its back faces.
+static int check_world_history() {
+    auto mode = [](const char* value) {
+#ifdef _WIN32
+        return _putenv_s("NICO_R3D_WORLD_COMPACT", value);
+#else
+        return *value ? setenv("NICO_R3D_WORLD_COMPACT", value, 1) : unsetenv("NICO_R3D_WORLD_COMPACT");
+#endif
+    };
+    CHECK(mode("0") == 0);
+    R3DWorldTracker reference;
+    CHECK(mode("1") == 0);
+    R3DWorldTracker compact;
+    CHECK(mode("other") == 0 && !R3DWorldTracker{}.compact_history());
+    CHECK(mode("") == 0 && !R3DWorldTracker{}.compact_history());
+    CHECK(!reference.compact_history() && compact.compact_history());
+
+    for (unsigned f = 0; f < 5; ++f) {
+        const unsigned count = f == 0 ? 8 : 9;
+        std::vector<std::vector<R3DInstance>> lists(1);
+        R3DScene a;
+        a.frame = 12000 + f;
+        a.viewports.resize(1);
+        auto& view = a.viewports[0];
+        view.opaque_count = view.trans_count = view.back_count = 3 * count;
+        view.trans_first = view.opaque_count;
+        a.vertices.resize(6 * count);
+        a.backs.resize(3 * count);
+        for (unsigned i = 0; i < count; ++i) {
+            R3DInstance in{};
+            in.key = i;
+            in.model_end = i % 4;
+            in.axes[0] = in.axes[4] = in.axes[8] = 1;
+            in.origin[0] = (i == 8 ? 180.f : float(5 * i)) - float(f) - (f >= 3 ? 375.f : 0.f);
+            in.origin[2] = -20;
+            in.polygons = 40;
+            in.opaque[0] = in.trans[0] = in.back[0] = 3 * i;
+            in.opaque[1] = in.trans[1] = in.back[1] = 3 * i + 3;
+            lists[0].push_back(in);
+            for (unsigned j = 3 * i; j < 3 * i + 3; ++j) {
+                auto& v = a.vertices[j];
+                v.pos[0] = in.origin[0];
+                v.pos[1] = -17;
+                v.pos[2] = -20;
+                v.nrm[1] = 1;
+                auto& drop = a.vertices[view.trans_first + j];
+                drop.flags = 2u << R3D_SHININESS_SHIFT;
+                drop.color = 0x80ffffffu;
+            }
+        }
+        R3DScene b = a;
+        const bool tracked = reference.track(lists, a);
+        CHECK(compact.track(lists, b) == tracked);
+        CHECK(tracked == (f != 0 && f != 3));
+        const auto& other = b.viewports[0];
+        CHECK(view.world && other.world && view.camera[0] == float(f));
+        CHECK(view.ground == -17 && view.ground == other.ground && view.scenery_far == other.scenery_far);
+        CHECK(!std::memcmp(view.camera, other.camera, sizeof(view.camera)));
+        CHECK(!std::memcmp(view.world_axes, other.world_axes, sizeof(view.world_axes)));
+        for (size_t i = 0; i < a.vertices.size(); ++i) CHECK(a.vertices[i].flags == b.vertices[i].flags);
+        for (size_t i = 0; i < a.backs.size(); ++i) CHECK(a.backs[i].flags == b.backs[i].flags);
+#ifndef NICO_IN_ENGINE
+        CHECK(a.vertices.back().flags & R3D_GAME_RAIN);
+        if (f == 1) {
+            CHECK(a.vertices.back().flags & R3D_APPEARS);
+            CHECK((a.backs.back().flags >> R3D_APPEARS_SHIFT) == 63);
+        }
+#else
+        if (f == 1) CHECK((a.backs.back().flags >> R3D_FADE_IN_SHIFT) == 255);
+#endif
+    }
+    return 0;
+}
+
 int main() {
     if (check_default("0", false) || check_default("1", true) ||
         check_default("unknown", false) || check_default("", true)) return 1;
     if (check_wall() || check_hud_mesh()) return 1;
     for (auto mode : {model3_mesh::Mode::Off, model3_mesh::Mode::Check, model3_mesh::Mode::Replay})
         if (check_floor(false, mode) || check_floor(true, mode)) return 1;
-    return 0;
+    return check_world_history();
 }
