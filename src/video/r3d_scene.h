@@ -13,6 +13,7 @@
 #include "r3d_state.h"
 #include <model3/scene/r3d_scene_profile.h>
 #include "r3d_world.h"
+#include "copy_pairing.h"
 #include "vertex_motion.h"
 #include <model3/scene/r3d_draw_list.h>
 #include "texture_pack.h"
@@ -35,6 +36,7 @@
 class R3DSceneBuilder {
 public:
     R3DSceneBuilder() { motion_.prefer_triangle_index(); }
+    bool fast_copy_pairing() const { return copies_.fast(); }
     bool indexed_triangles() const { return motion_.indexed_triangles(); }
     void set_vrom(const uint8_t* data, size_t size) {
         meshes_.bind(data, size);
@@ -106,16 +108,7 @@ private:
     std::vector<uint64_t> back_keys_, backs_keys_;
     bool keep_backs_ = false;
     bool skip_lod_cull_ = false;
-    struct PrevInstance {
-        uint32_t key, path;
-        float origin[3];
-    };
-    std::vector<PrevInstance> prev_instances_;   // for pairing identical copies by place
-    void pair_copies();
-    // pair_copies' tables, kept from frame to frame (cleared, their buckets stay)
-    std::unordered_map<uint32_t, std::vector<R3DInstance*>> copies_now_;
-    std::unordered_map<uint32_t, std::vector<const PrevInstance*>> copies_before_;
-    std::unordered_map<uint32_t, uint32_t> rekey_;
+    model3_motion::CopyPairing<R3DInstance> copies_;
     std::unordered_map<uint32_t, uint32_t> instance_count_;
     uint32_t node_key_ = 0, viewport_key_ = 0;
     bool hud_edges_ = true;

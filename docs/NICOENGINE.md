@@ -52,6 +52,14 @@ before starting LostWorld.exe or the host. Clear it or set it to `1` to
 use triangles again. This choice belongs to the builder and is independent
 of vertex upload reuse.
 
+## Pairing repeated models
+
+Both builds use NicoEngine's `model3/motion/copy_pairing.h` before rigid
+tracking, vertex linking and HUD reordering. Set `NICO_R3D_PAIR_COPIES=1`
+before launch to try the reusable buffers and grouped key lookups. Clear
+it or use `0` for the default reference path. Both keep pairing enabled.
+The switch is independent of triangle indexing and world tracking.
+
 ## Compact world tracking
 
 LostWorld.exe and the module use compact history tables and the combined

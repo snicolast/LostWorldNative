@@ -151,11 +151,25 @@ static int check_hud_mesh() {
     memory.cull(background + 0x16, MATRICES);
     memory.cull(background + 0x17, LODS);
 
+    // Run the fast matcher against the reference on the same frames.
+    auto pairing = [](const char* value) {
+#ifdef _WIN32
+        return _putenv_s("NICO_R3D_PAIR_COPIES", value);
+#else
+        return *value ? setenv("NICO_R3D_PAIR_COPIES", value, 1) : unsetenv("NICO_R3D_PAIR_COPIES");
+#endif
+    };
+    CHECK(pairing("0") == 0);
     R3DSceneBuilder direct, check, replay;
+    CHECK(pairing("1") == 0);
+    R3DSceneBuilder fast_replay;
+    CHECK(pairing("") == 0);
+    CHECK(!replay.fast_copy_pairing() && fast_replay.fast_copy_pairing());
     direct.set_mesh_mode(model3_mesh::Mode::Off);
     check.set_mesh_mode(model3_mesh::Mode::Check);
     replay.set_mesh_mode(model3_mesh::Mode::Replay);
-    for (auto* builder : {&direct, &check, &replay}) {
+    fast_replay.set_mesh_mode(model3_mesh::Mode::Replay);
+    for (auto* builder : {&direct, &check, &replay, &fast_replay}) {
         builder->set_vrom(rom.data(), rom.size());
         builder->set_keep_backs(true);
     }
@@ -167,7 +181,7 @@ static int check_hud_mesh() {
         R3DScene ref;
         direct.build(*state, ref);
         CHECK(ref.vertices.size() == 12 && ref.backs.size() == 6 && direct.meshes().size() == 0);
-        for (auto* builder : {&check, &replay}) {
+        for (auto* builder : {&check, &replay, &fast_replay}) {
             R3DScene scene;
             builder->build(*state, scene);
             const auto& list = builder->draw_list();
