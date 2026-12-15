@@ -26,6 +26,7 @@
 #include <windowsx.h>   // GET_X_LPARAM
 
 #include "app_input.h"
+#include "menu_press.h"
 #include "boss_mode.h"
 #include "bosses.h"
 #include "frame_prep.h"
@@ -301,6 +302,10 @@ struct App {
     void cancel_play();
     bool menu_key(int vk);
     void game_escape();
+    // MENU (PLAYER 1 / 2 KEYS, issue 309): where a press of it finds the
+    // player, and what it does there (menu_press.h: one action a press)
+    menu_press::Where menu_where();
+    bool menu_do(menu_press::Does does, int vk);
     // The video options the menu changes, to the renderer and the presenter:
     // at the start (was = nullptr; the 3D resolution, MSAA, anisotropic
     // filtering and vsync were given to init) and after a change in the menu
@@ -613,26 +618,18 @@ bool App::init(bool aa_auto) {
         }
         presenter.input_hook = [this](UINT msg, WPARAM wp, LPARAM lp) -> bool {
             int x = GET_X_LPARAM(lp), y = GET_Y_LPARAM(lp);
-            // (a key that is MENU, PLAYER 1 / 2 KEYS: as Esc in the game and on the pause menu, not repeating)
-            const bool menu_key_down = msg == WM_KEYDOWN && g_controls.is_menu_key(int(wp)) && !(lp & (LPARAM(1) << 30));
+            // (a key that is MENU, PLAYER 1 / 2 KEYS: as Esc in the game and on the pause menu; held, nothing more)
+            const bool repeat = (lp & (LPARAM(1) << 30)) != 0;
+            const bool is_menu = msg == WM_KEYDOWN && g_controls.is_menu_key(int(wp));
             if (!frontend.active()) {   // in the game: Esc pauses
-                const bool esc = msg == WM_KEYDOWN && (wp == VK_ESCAPE || menu_key_down);
-                if (esc && survival_view().mode == SurvivalMode::Results) {
-                    survival_to_menu();
-                    return true;
-                }
-                if (esc) {
-                    game_escape();
-                    return true;
-                }
+                if (msg == WM_KEYDOWN && (wp == VK_ESCAPE || (is_menu && !repeat)))
+                    return menu_do(menu_press::press(menu_where()), int(wp));
                 return false;
             }
             switch (msg) {
             case WM_KEYDOWN:
                 // (a key's row listening: not the key held since it started, repeating)
-                if (frontend.listening_keys() && (lp & (LPARAM(1) << 30))) return true;
-                if (menu_key_down && frontend.screen() == Frontend::Screen::Pause && !frontend.listening_keys()) return menu_key(VK_ESCAPE);
-                return menu_key(int(wp));
+                return menu_do(menu_press::key_in_menus(menu_where(), is_menu, repeat), int(wp));
             case WM_MOUSEMOVE: {
                 // Windows also sends it when nothing moved (a window or the
                 // pointer changing): those neither bring the pointer back nor
@@ -648,8 +645,8 @@ bool App::init(bool aa_auto) {
             case WM_LBUTTONDOWN:
                 if (!play_waits) frontend.click(x, y);   // (PLAY on its way: only Esc, menu_key)
                 return true;
-            case WM_RBUTTONDOWN:   // right button: back (not in GUN TEST, where it is a gun reloading, nor while a key's row listens)
-                if (!frontend.gun_test_open() && !frontend.listening_keys()) menu_key(VK_ESCAPE);
+            case WM_RBUTTONDOWN:   // right button: back (not in GUN TEST, where it is a gun reloading, nor while a key's row listens, nor when it is MENU)
+                menu_do(menu_press::right_click(menu_where(), g_controls.right_is_menu()), 0);
                 return true;
             case WM_MOUSEWHEEL: {
                 if (play_waits) return true;
@@ -914,6 +911,29 @@ void App::cancel_play() {
     printf("[play] LOADING given up: back to the main menu\n");
     quit_to_menu();
     g_controls.menu_open = g_hold = true;
+}
+
+// MENU's place: the frontend's page, or the game (menu_press.h)
+menu_press::Where App::menu_where() {
+    using menu_press::Where;
+    if (!frontend.active()) return survival_view().mode == SurvivalMode::Results ? Where::Results : Where::Game;
+    if (frontend.listening_keys()) return Where::Listening;
+    if (frontend.gun_test_open()) return Where::GunTest;
+    return frontend.screen() == Frontend::Screen::Pause ? Where::Pause : Where::Page;
+}
+
+// What menu_press decided, done: `vk` the key pressed (Does::Key)
+bool App::menu_do(menu_press::Does does, int vk) {
+    using menu_press::Does;
+    switch (does) {
+    case Does::OpenPause: game_escape(); return true;
+    case Does::ResultsToMenu: survival_to_menu(); return true;
+    case Does::ClosePause:
+    case Does::Back: return menu_key(VK_ESCAPE);
+    case Does::Key: return menu_key(vk);
+    case Does::Nothing: return true;
+    }
+    return true;
 }
 
 // A key for the menu (the keyboard, a pad's buttons as keys, LW_MENU_KEYS).
@@ -1238,29 +1258,29 @@ void App::read_inputs() {
             g_controls.take_keys();
         }
     }
+    bool pads_acted = false;   // (a pad's button pressed a menu's, or paused: MENU's press of this poll is theirs)
     for (PadKey k : g_controls.take_keys()) {   // the menus, as keys (START resumes from the pause menu)
         static const int VK[] = {VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_RETURN, VK_ESCAPE, 'Q', 'E', 'R'};
         bool resume = frontend.screen() == Frontend::Screen::Pause;
         if (frontend.active()) {
             menu_key(k == PadKey::Start ? (resume ? VK_ESCAPE : VK_RETURN) : VK[int(k)]);
             pad_in_menu = true;
+            if (k != PadKey::Up && k != PadKey::Down && k != PadKey::Left && k != PadKey::Right) pads_acted = true;
         }
     }
     if (pad_pause && g_opt.menu && !frontend.active()) {
         game_escape();
         pad_in_menu = true;
+        pads_acted = true;
     }
     // MENU (PLAYER 1 / 2 KEYS, issue 309: a light gun's side button) does what
     // Esc does in the game and on the pause menu: opens it and closes it. Not
     // on the other pages, where Esc goes back a page (the gun's own pointer
     // clicks BACK), nor while a key's row listens (it is that row's then).
-    // A mouse's or a joystick's button here; a key comes as WM_KEYDOWN (input_hook)
-    if (g_controls.take_menu_press() && g_opt.menu && !frontend.listening_keys()) {
-        if (!frontend.active()) {
-            if (survival_view().mode == SurvivalMode::Results) survival_to_menu();
-            else game_escape();
-        } else if (frontend.screen() == Frontend::Screen::Pause) menu_key(VK_ESCAPE);
-    }
+    // A mouse's or a joystick's button here; a key comes as WM_KEYDOWN (input_hook).
+    // A pad's BACK or START that is also a joystick's MENU button: one of them
+    if (g_controls.take_menu_press() && g_opt.menu && menu_press::keep_poll_press(pads_acted))
+        menu_do(menu_press::press(menu_where()), 0);
     join_update();
     bool f12 = GetForegroundWindow() == presenter.hwnd() && (GetAsyncKeyState(VK_F12) & 0x8000);
     if (f12 && !f12_was_down) prep.capture_2d = true;

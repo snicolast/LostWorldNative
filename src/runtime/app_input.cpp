@@ -12,6 +12,7 @@
 
 #include "game_ram.h"
 #include "inputs.h"
+#include "menu_press.h"
 #include "options.h"
 #include "ppc_rt.h"
 #include "runtime.h"
@@ -112,6 +113,12 @@ bool Controls::is_menu_key(int vk) const {
     for (const auto& player : guns_.controls.key)
         for (const int in : player[nico::gun::Controls::Menu])
             if (in == vk) return true;
+    return false;
+}
+
+bool Controls::right_is_menu() const {
+    for (const auto& player : guns_.controls.key)
+        if (menu_press::right_is_menu(player[nico::gun::Controls::Menu], nico::gun::Controls::KEYS)) return true;
     return false;
 }
 

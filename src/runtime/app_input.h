@@ -72,6 +72,9 @@ struct Controls {
     bool listening = false;
     bool take_menu_press();
     bool is_menu_key(int vk) const;
+    // A mouse's right button (any mouse's, or one mouse's) is MENU: the
+    // window's right click is then not the menus' BACK too (menu_press.h)
+    bool right_is_menu() const;
 
     // A second mouse as player 2's gun (--one-mouse: not), and the guns picked
     // in GUN TEST (device paths, "" none): such a gun is its player's from the

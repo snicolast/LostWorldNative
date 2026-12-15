@@ -163,7 +163,7 @@ void Frontend::draw_keys(bool over_game) {
     const std::wstring about = std::wstring(L"Two for each control, besides ") + (keys_player_ ? L"6 and 2" : L"5 and 1") +
                                L" (coin and START), the mouse and the gamepads.  A key, a joystick's button (a light gun "
                                L"in gamepad mode) or a light gun's right, middle, 4 or 5 button (a right or middle one then reloads that gun no more). "
-                               L"MENU opens the pause menu and closes it, as ESC does: a gun's side button, for instance.";
+                               L"MENU opens the pause menu and closes it, as ESC does: a gun's side button, for instance (a right button as MENU is BACK no more).";
     for (const std::wstring& line : wrap(BODY, U(23), about, list1 - list0 - U(20))) {
         text(BODY, U(23), line, margin + U(10), y, 0, {0xD8D1BD, 0xD8D1BD});
         y += U(32);

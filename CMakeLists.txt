@@ -213,6 +213,7 @@ add_executable(LostWorld WIN32
     src/runtime/boss_maker.cpp
     src/runtime/app.cpp
     src/runtime/app_input.cpp
+    src/runtime/menu_press.cpp
     src/runtime/boss_mode.cpp
     src/runtime/display_clock.cpp
     src/runtime/pacing_log.cpp
@@ -396,10 +397,13 @@ if(LW_TESTS)
     add_executable(settings_ini_test tests/settings_ini_test.cpp src/ui/frontend_settings.cpp src/ui/frontend_table.cpp)
     add_executable(display_clock_test tests/display_clock_test.cpp src/runtime/display_clock.cpp)
     add_executable(hud_band_test tests/hud_band_test.cpp)
+    add_executable(menu_press_test tests/menu_press_test.cpp src/runtime/menu_press.cpp ${NICO_ENGINE_DIR}/frame/settings.cpp)
+    # (built with hud_band_test, so the build that lists hud_band_test has it for ctest too)
+    add_dependencies(hud_band_test menu_press_test)
     foreach(t tilegen_test fnv_test options_test audio_stream_test rom_zip_test encounter_script_test
               scsp_state_test weather_sound_test sky_procedural_test sky_transition_test r3d_state_test worker_test settings_bridge_test
               pack2d_test menu_music_test achievements_csv_test disk_writer_test settings_ini_test
-              display_clock_test hud_band_test scene_motion_test module_motion_test debug_start_test)
+              display_clock_test hud_band_test scene_motion_test module_motion_test debug_start_test menu_press_test)
         # (NicoEngine: the renderer's headers, <render/...>, which ask its frame/ for a few)
         target_include_directories(${t} PRIVATE src/video src/common src/runtime src/audio src/ui ${NICO_KIT_INCLUDE} ${MINIZ_DIR} ${NICO_ENGINE_DIR} ${NICO_ENGINE_DIR}/frame)
         if(MSVC)
@@ -430,6 +434,7 @@ if(LW_TESTS)
     add_test(NAME settings_ini COMMAND settings_ini_test)
     add_test(NAME display_clock COMMAND display_clock_test)
     add_test(NAME hud_band COMMAND hud_band_test)
+    add_test(NAME menu_press COMMAND menu_press_test)
     # 3.10: the version the tools need, so an older Python in PATH is skipped (Star Wars Trilogy issue #51)
     find_package(Python3 3.10 COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
