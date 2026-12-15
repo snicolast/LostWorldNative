@@ -52,6 +52,19 @@ before starting LostWorld.exe or the host. Clear it or set it to `1` to
 use triangles again. This choice belongs to the builder and is independent
 of vertex upload reuse.
 
+## World tracking experiment
+
+Set `NICO_R3D_WORLD_COMPACT=1` before launching LostWorld.exe or the host
+to try NicoEngine's compact history tables and the combined ground and
+draw-distance pass. Each tracker reads the setting once. Only the exact
+value `1` opts in. Rebuild the game or module with the pinned engine first.
+
+TLW still rejects the forest loop for motion and carries the camera through
+it for the atmosphere. The executable keeps its rain flag and six-bit fade.
+The module keeps its eight-bit fade and the adapter identifies the rain.
+Compare `world_track_ns` and `build_ns` with identical input, triangle
+index and upload settings. Use a separate profile prefix for each run.
+
 ## Real3D mesh cache
 
 Both builds take the local polygon decoder, VROM cache and draw records from
