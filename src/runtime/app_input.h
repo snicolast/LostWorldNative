@@ -61,6 +61,20 @@ struct Controls {
     // or light gun's right, middle, 4 or 5 button, pressed since the last poll
     // (0: none); `refused`: a left button was, and why it is not taken
     int heard(std::string& refused);
+    // MENU, the players' last row there (NicoEngine's nico::gun::Controls::Menu,
+    // issue 309): what opens the pause menu and closes it, as Esc does (app.cpp
+    // decides). take_menu_press: a mouse's or a joystick's button that is MENU
+    // was pressed since the last call (the engine's Shooters::menu); a key of
+    // the keyboard comes as the window's WM_KEYDOWN instead, is_menu_key, so a
+    // key the menus also use is not taken twice. `listening`: a key's row is
+    // listening (set before each poll): MENU is not read then, and what it
+    // is given is no press until let go
+    bool listening = false;
+    bool take_menu_press();
+    bool is_menu_key(int vk) const;
+    // A mouse's right button (any mouse's, or one mouse's) is MENU: the
+    // window's right click is then not the menus' BACK too (menu_press.h)
+    bool right_is_menu() const;
 
     // A second mouse as player 2's gun (--one-mouse: not), and the guns picked
     // in GUN TEST (device paths, "" none): such a gun is its player's from the
@@ -117,6 +131,7 @@ private:
     nico::gun::Shooters guns_;
     nico::InputListener listener_;   // (heard)
     int heard_ = 0;
+    bool menu_pressed_ = false;   // (take_menu_press)
     std::string refused_;
     HWND hwnd_ = nullptr;
     int vibration_ = 2, trigger_rumble_ = 100;

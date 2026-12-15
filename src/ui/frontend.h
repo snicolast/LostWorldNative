@@ -121,8 +121,9 @@ public:
     // shooting, reloading, the coin and START, two each, as the window's
     // controls have them (runtime/app_input.h, Controls::keys: NicoEngine's
     // inputs, a key's Windows code, or a joystick's or a mouse's button; 0
-    // none). Order: up, down, left, right, shoot, reload, coin, start
-    static constexpr int KEY_ACTIONS = 8;
+    // none). Order: up, down, left, right, shoot, reload, coin, start, menu
+    // (MENU, issue 309: the pause menu, opened and closed as with Esc, app.cpp)
+    static constexpr int KEY_ACTIONS = 9;
     int keys[2][KEY_ACTIONS][2] = {};
     // A row waiting for its key: the window hands it a joystick's button or a
     // mouse's or light gun's right, middle, 4 or 5 button (keys come through key()),
@@ -237,7 +238,7 @@ private:
     void glide(Glide& g, long key, int y, int h, int& gy, int& gh);
     void draw_gun_test(bool over_game);
     int gun_step_ = 0;   // GUN TEST: 0 watching, 1 waiting for player 1's gun to fire, 2 for player 2's
-    // PLAYER 1 KEYS (frontend_keys.cpp): whose, the chosen row (KEY_ACTIONS: BACK)
+    // PLAYER 1 KEYS (frontend_keys.cpp): whose, the chosen row
     // and column, whether it waits for its key (since when), the line under the table
     void draw_keys(bool over_game);
     bool keys_key(int vk);

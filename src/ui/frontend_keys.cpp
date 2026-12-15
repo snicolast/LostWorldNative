@@ -1,6 +1,6 @@
 // PLAYER 1 KEYS and PLAYER 2 KEYS (Controls): each player's own keys, two for
-// each of aiming up, down, left and right, shooting, reloading, the coin and
-// START. Each is a key of the keyboard, a joystick's button (a light gun's in
+// each of aiming up, down, left and right, shooting, reloading, the coin,
+// START and MENU (issue 309: the pause menu from a light gun's button). Each is a key of the keyboard, a joystick's button (a light gun's in
 // gamepad mode: a GUN4IR's START and SELECT) or a mouse's or light gun's
 // right, middle, 4 or 5 button: NicoEngine's inputs (its frame/settings.h), which the
 // window keeps in save/controls.ini (app.cpp) as Virtua Cop 2 does.
@@ -16,8 +16,8 @@
 namespace {
 
 constexpr uint32_t P1_COLOUR = 0xFFF233, P2_COLOUR = 0x33E6FF;   // the game's rings, as GUN TEST's
-const wchar_t* const ACTION_LABEL[Frontend::KEY_ACTIONS] = {L"AIM UP", L"AIM DOWN", L"AIM LEFT", L"AIM RIGHT",
-                                                            L"SHOOT",  L"RELOAD",   L"COIN",     L"START"};
+const wchar_t* const ACTION_LABEL[Frontend::KEY_ACTIONS] = {L"AIM UP", L"AIM DOWN", L"AIM LEFT", L"AIM RIGHT", L"SHOOT",
+                                                            L"RELOAD", L"COIN",     L"START",    L"MENU"};
 
 // The keys that are always something else
 struct Kept {
@@ -162,7 +162,8 @@ void Frontend::draw_keys(bool over_game) {
     int y = U(150);
     const std::wstring about = std::wstring(L"Two for each control, besides ") + (keys_player_ ? L"6 and 2" : L"5 and 1") +
                                L" (coin and START), the mouse and the gamepads.  A key, a joystick's button (a light gun "
-                               L"in gamepad mode) or a light gun's right, middle, 4 or 5 button (a right or middle one then reloads that gun no more).";
+                               L"in gamepad mode) or a light gun's right, middle, 4 or 5 button (a right or middle one then reloads that gun no more). "
+                               L"MENU opens the pause menu and closes it, as ESC does: a gun's side button, for instance (a right button as MENU is BACK no more).";
     for (const std::wstring& line : wrap(BODY, U(23), about, list1 - list0 - U(20))) {
         text(BODY, U(23), line, margin + U(10), y, 0, {0xD8D1BD, 0xD8D1BD});
         y += U(32);

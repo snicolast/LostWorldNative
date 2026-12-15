@@ -11,6 +11,11 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[51] 2026-12-15
+- New MENU row in GUNS > PLAYER 1 KEYS and PLAYER 2 KEYS: assign a light gun's side button (or a mouse button, a joystick button or a key) to open the pause menu during the game and close it again
+- One press does one thing: a button or key used as MENU no longer also works as BACK, RESUME or the gamepad's pause on the same press
+- With MENU left empty, every control works as before
+
 [50] 2026-12-15
 - Motion Smooth now uses less CPU time to track movement between frames. In the two scenes we tested, the CPU spent 17% less time building the Stage 1 forest and 7% less in the Stage 4 boss fight.
 

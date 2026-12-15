@@ -12,6 +12,7 @@
 
 #include "game_ram.h"
 #include "inputs.h"
+#include "menu_press.h"
 #include "options.h"
 #include "ppc_rt.h"
 #include "runtime.h"
@@ -99,6 +100,26 @@ void Controls::save_keys(const char* path) const {
     for (const nico::Setting& s : all)
         if (nico::in_controls(s)) values[s.id] = s.value;
     if (!nico::save_controls(path, values, all)) printf("[controls] %s could not be written\n", path);
+}
+
+bool Controls::take_menu_press() {
+    const bool pressed = menu_pressed_;
+    menu_pressed_ = false;
+    return pressed;
+}
+
+bool Controls::is_menu_key(int vk) const {
+    if (vk <= 0 || vk > 0xFF || nico::is_mouse_button_key(vk)) return false;   // (a mouse's button: poll's)
+    for (const auto& player : guns_.controls.key)
+        for (const int in : player[nico::gun::Controls::Menu])
+            if (in == vk) return true;
+    return false;
+}
+
+bool Controls::right_is_menu() const {
+    for (const auto& player : guns_.controls.key)
+        if (menu_press::right_is_menu(player[nico::gun::Controls::Menu], nico::gun::Controls::KEYS)) return true;
+    return false;
 }
 
 int Controls::heard(std::string& refused) {
@@ -241,6 +262,12 @@ bool Controls::poll(HWND hwnd, Options& opt) {
     nico::set_pad_style(nico::pad_style_of(prompts_, last_pad_ >= 0 && pads_.pad(last_pad_).playstation));
     menu_keys(focused);
     const std::vector<nico::Mouse> mice = mice_now(opt);
+    {   // MENU: in the game, behind a menu and on the survival mode's screens
+        // alike (app.cpp decides what it does there, as for Esc). Its mice's
+        // and joysticks' buttons here; its keys are WM_KEYDOWN's (is_menu_key)
+        const std::function<bool(int)> buttons = [](int vk) { return nico::is_mouse_button_key(vk) && (GetAsyncKeyState(vk) & 0x8000) != 0; };
+        if (guns_.menu(focused && !listening ? &buttons : nullptr, &pads_, &mice)) menu_pressed_ = true;
+    }
     const bool scripted = !g_auto.events.empty() || survival_owns_inputs() || g_arcade_entry;
     // (the pointer stays in the window while two mice play, or as the players chose)
     mice_.confine(focused && !menu_open && !scripted && guns_.confines());
