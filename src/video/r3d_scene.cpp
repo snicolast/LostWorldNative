@@ -79,7 +79,7 @@ void R3DSceneBuilder::build(const R3DFrameState& state, R3DScene& out) {
     out.vertices.clear();
     out.backs.clear();
     // Fresh output scenes can reuse the previous frame's counts as a hint.
-    if (direct_emit_) {
+    if (direct_emit()) {
         out.vertices.reserve(keys_.size() + keys_.size() / 8);
         out.backs.reserve(back_keys_.size() + back_keys_.size() / 8);
     }
@@ -252,8 +252,8 @@ void R3DSceneBuilder::viewport(uint32_t addr, int depth) {
         coord_sys_ = base;
         coord_sys_.m[12] = coord_sys_.m[13] = coord_sys_.m[14] = 0;
 
-        model3_mesh::ViewportPass<R3DVertex> solid{opaque_, opaque_keys_, out_->vertices, keys_, direct_emit_};
-        model3_mesh::ViewportPass<R3DVertex> hidden{backs_, backs_keys_, out_->backs, back_keys_, direct_emit_};
+        model3_mesh::ViewportPass<R3DVertex> solid{opaque_, opaque_keys_, out_->vertices, keys_, direct_emit()};
+        model3_mesh::ViewportPass<R3DVertex> hidden{backs_, backs_keys_, out_->backs, back_keys_, direct_emit()};
         v.opaque_first = solid.begin();
         v.back_first = hidden.begin();
         trans_.clear();
@@ -263,7 +263,7 @@ void R3DSceneBuilder::viewport(uint32_t addr, int depth) {
         node_ptr(vp(0x02), base, Attribs{}, 0);
         v.opaque_count = solid.finish(v.opaque_first);
         v.back_count = hidden.finish(v.back_first);
-        if (direct_emit_) model3_mesh::localize_ranges(instances_, v.opaque_first, v.back_first);
+        if (direct_emit()) model3_mesh::localize_ranges(instances_, v.opaque_first, v.back_first);
 #ifdef NICO_IN_ENGINE
         v.build_index = uint32_t(viewport_instances_.size());
 #endif
