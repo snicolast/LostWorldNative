@@ -52,12 +52,12 @@ before starting LostWorld.exe or the host. Clear it or set it to `1` to
 use triangles again. This choice belongs to the builder and is independent
 of vertex upload reuse.
 
-Two optional Real3D optimizations are available for testing. Set
-`NICO_R3D_DIRECT_EMIT=1` to write opaque and kept back faces directly
-to the scene, or `NICO_R3D_LINK_TRIPLES=1` to link complete triangles
-together with the triangle index enabled. Both switches can be used
-together. Set them before starting the game or host. Clear either one
-or set it to `0` to restore that stage's default.
+Both builds write opaque and kept back faces directly to the scene
+and link complete triangles together by default. Before starting
+the game or host, set `NICO_R3D_DIRECT_EMIT=0` to use the staging buffers
+or `NICO_R3D_LINK_TRIPLES=0` to link corners individually.
+Each switch works independently. Clear it or set it to `1` to restore
+the default. Triangle linking still requires the triangle index.
 
 ## Pairing repeated models
 

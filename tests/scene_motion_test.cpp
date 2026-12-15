@@ -312,7 +312,35 @@ static int check_world_history() {
     return 0;
 }
 
+// The standalone and module builders share the same launch defaults.
+static int check_scene_switches() {
+    const auto set = [](const char* key, const char* value) {
+#ifdef _WIN32
+        return _putenv_s(key, value);
+#else
+        return *value ? setenv(key, value, 1) : unsetenv(key);
+#endif
+    };
+    const char* emit = "NICO_R3D_DIRECT_EMIT";
+    const char* triples = "NICO_R3D_LINK_TRIPLES";
+    CHECK(!set(emit, "") && !set(triples, ""));
+    R3DSceneBuilder game;
+    CHECK(!set(emit, "0") && !set(triples, "1"));
+    R3DSceneBuilder staged;
+    CHECK(!set(emit, "1") && !set(triples, "0"));
+    R3DSceneBuilder corners;
+    CHECK(!set(emit, "unknown") && !set(triples, "unknown"));
+    R3DSceneBuilder invalid;
+    CHECK(!set(emit, "") && !set(triples, ""));
+    CHECK(game.direct_emit() && game.batch_triangles());
+    CHECK(!staged.direct_emit() && staged.batch_triangles());
+    CHECK(corners.direct_emit() && !corners.batch_triangles());
+    CHECK(!invalid.direct_emit() && !invalid.batch_triangles());
+    return 0;
+}
+
 int main() {
+    if (check_scene_switches()) return 1;
     if (check_default("0", false) || check_default("1", true) ||
         check_default("unknown", false) || check_default("", true)) return 1;
     if (check_wall() || check_hud_mesh()) return 1;
