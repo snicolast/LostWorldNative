@@ -59,6 +59,14 @@ or `NICO_R3D_LINK_TRIPLES=0` to link corners individually.
 Each switch works independently. Clear it or set it to `1` to restore
 the default. Triangle linking still requires the triangle index.
 
+These are the engine's phase 3D paths (NicoEngine #220 and #221, pinned
+at 62780da since TLW #317 and update 52). TLW keeps its own builder: its
+constructor turns on the triangle index, fast copy pairing, direct output
+and triangle linking, and `r3d_scene.cpp` hands each viewport's opaque and
+back ranges to the engine's `model3_mesh::ViewportPass`. The model walker,
+rain exclusions, HUD timing and draw order are unchanged. Translucent
+faces are still staged until the opaque range of the viewport is done.
+
 ## Pairing repeated models
 
 Both builds use NicoEngine's `model3/motion/copy_pairing.h` before rigid
@@ -149,6 +157,38 @@ HUD can split viewports and reorder vertices. Keep the module and standalone
 results separate. Use the normal profiler with `NICO_R3D_PROFILE_VERTICES`
 unset. The report verifies that the stages plus the scene walk and remaining
 time add up to the full build time for each frame.
+
+### Scene build time, phase by phase
+
+The two TLW scenes measured in every phase are the Stage 1 forest (3D
+frames 26441 to 27441, the T-Rex chase with rain) and the Stage 4 boss
+fight with polygon RAM (11408 to 12408). Each phase compared its own
+before and after runs, so the cumulative figure is an estimate: it
+multiplies those ratios and never adds the percentages, because the
+measurement conditions changed between phases (headless, windowed at 60
+or 120 Hz, other binaries). Mean CPU scene build time, LostWorld.exe:
+
+| Phase | Measured as | Forest, ms | Stage 4, ms |
+| --- | --- | ---: | ---: |
+| 1, mesh replay (TLW #303, #304, news 48) | headless, 3 runs | 6.085 to 5.414 (-11.03 %) | 2.332 to 2.043 (-12.39 %) |
+| 3A, triangle index (TLW #311, news 50) | windowed 120 Hz, 3 pairs | 5.544 to 4.600 (-17.03 %) | 2.135 to 1.992 (-6.70 %) |
+| 3B, compact world (TLW #312, #313) | windowed, 3 pairs (mostly 60 Hz) | 4.711 to 4.567 (-3.06 %) | 2.028 to 2.003 (-1.23 %) |
+| 3C, fast copy pairing (TLW #314, #315) | windowed 120 Hz, 3 pairs | 4.444 to 4.229 (-4.85 %) | 1.915 to 1.845 (-3.70 %) |
+| 3D, direct output and triangle linking (TLW #316, #317, news 52) | windowed 120 Hz, 1 pair | 4.089 to 3.081 (-24.67 %) | 1.837 to 1.420 (-22.68 %) |
+| **Estimate since phase 1, chained** | | **×0.5129, -48.71 %** | **×0.6012, -39.88 %** |
+
+![Phase 3D, CPU scene build time against 3C](img/real3d_phase3d.svg)
+
+![Estimated cumulative Real3D CPU scene build time index](img/real3d_cumulative.svg)
+
+The p95 fell in every windowed phase; in 3D from 4.383 to 3.340 ms in
+the forest and from 2.931 to 2.236 ms in Stage 4. Mean GPU time per
+image moved by less than 0.2 % (1.501 to 1.499 ms and 1.427 ms). These are CPU times for building a scene, not frame rates. Phase
+2A (TLW #307, news 49) halved the renderer's vertex copies instead
+(`vertex_copy_ns`, 52.1 % of the bytes skipped in both scenes) and does not change
+build time. Every phase kept the same current positions, previous
+positions and back faces. Where each phase acts in a build, and LAM's
+figures, are in the engine's `docs/MODEL3_SCENE.md`.
 
 ## The game's side: `src/engine/`
 

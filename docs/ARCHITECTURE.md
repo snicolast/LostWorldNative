@@ -106,6 +106,13 @@ blocked by drawing.
 2. Preparation builds `R3DScene` (viewports, vertices with their previous
    position for interpolation, LOD, the world tracker's camera estimate) and
    the 2D layers of the same vblank (`Layers2D`), and queues the result.
+   The builder walks the scene graph, writing opaque and kept back faces
+   straight into the scene, then tracks the world and camera, takes out the
+   cinematics' bars, pairs repeated models and links each vertex to its
+   previous position by whole triangles, and only then places the HUD,
+   sorts the viewports and marks texture replacements (NicoEngine's Real3D phases
+   1 to 3D, on by default; `docs/NICOENGINE.md`, "Scene build time, phase
+   by phase").
 3. At each monitor vblank (`DisplayClock` in `display_clock.cpp`, DWM timing or `VK_KHR_present_wait`)
    the window thread takes the frame due, sets the interpolation fraction and
    records the GPU passes (`R3DRenderer::record`): a strip of the procedural
