@@ -162,8 +162,11 @@ static int check_hud_mesh() {
     CHECK(pairing("0") == 0);
     R3DSceneBuilder direct, check, replay;
     CHECK(pairing("1") == 0);
-    R3DSceneBuilder fast_replay;
+    CHECK(R3DSceneBuilder{}.fast_copy_pairing());
+    CHECK(pairing("unknown") == 0);
+    CHECK(!R3DSceneBuilder{}.fast_copy_pairing());
     CHECK(pairing("") == 0);
+    R3DSceneBuilder fast_replay;
     CHECK(!replay.fast_copy_pairing() && fast_replay.fast_copy_pairing());
     direct.set_mesh_mode(model3_mesh::Mode::Off);
     check.set_mesh_mode(model3_mesh::Mode::Check);

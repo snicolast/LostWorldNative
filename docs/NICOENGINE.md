@@ -55,9 +55,11 @@ of vertex upload reuse.
 ## Pairing repeated models
 
 Both builds use NicoEngine's `model3/motion/copy_pairing.h` before rigid
-tracking, vertex linking and HUD reordering. Set `NICO_R3D_PAIR_COPIES=1`
-before launch to try the reusable buffers and grouped key lookups. Clear
-it or use `0` for the default reference path. Both keep pairing enabled.
+tracking, vertex linking and HUD reordering. Both use reusable buffers
+and grouped key lookups by default. Set `NICO_R3D_PAIR_COPIES=0` before
+launching the game or host to restore the reference path. Clear the
+variable or set it to `1` to use fast pairing again. Other nonempty
+values select the reference. Both paths keep pairing enabled.
 The switch is independent of triangle indexing and world tracking.
 
 ## Compact world tracking
