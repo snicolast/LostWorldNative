@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="266" viewBox="0 0 760 266" role="img" aria-label="Phase 3D CPU scene build time against 3C">
+<title>Phase 3D CPU scene build time against 3C</title>
+<rect width="760" height="266" rx="14" fill="#ffffff" stroke="#d6dbe3"/>
+<text x="24.0" y="34.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="18" fill="#191919" text-anchor="start" font-weight="700">Phase 3D: CPU scene build time, 3C → 3D</text>
+<text x="24.0" y="56.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="13" fill="#666666" text-anchor="start" font-weight="400">Mean ms per scene build · Motion Smooth on · windowed at 120 Hz · lower is better</text>
+<line x1="190.0" y1="72" x2="190.0" y2="216" stroke="#e3e6eb"/>
+<text x="190.0" y="232.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">0</text>
+<line x1="330.0" y1="72" x2="330.0" y2="216" stroke="#e3e6eb"/>
+<text x="330.0" y="232.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2</text>
+<line x1="470.0" y1="72" x2="470.0" y2="216" stroke="#e3e6eb"/>
+<text x="470.0" y="232.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">4</text>
+<line x1="610.0" y1="72" x2="610.0" y2="216" stroke="#e3e6eb"/>
+<text x="610.0" y="232.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">6</text>
+<text x="610.0" y="250.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="11" fill="#666666" text-anchor="end" font-weight="400">ms</text>
+<text x="178.0" y="104.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="13" fill="#191919" text-anchor="end" font-weight="600">TLW Stage 1 forest</text>
+<path d="M190.0,78.0 h282.2 a4,4 0 0 1 4,4 v12.0 a4,4 0 0 1 -4,4 h-282.2 z" fill="#b9bfc9"/>
+<text x="484.2" y="93.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12" fill="#666666" text-anchor="start" font-weight="400">3C  4.089 ms</text>
+<path d="M190.0,102.0 h211.7 a4,4 0 0 1 4,4 v12.0 a4,4 0 0 1 -4,4 h-211.7 z" fill="#00b894"/>
+<text x="413.7" y="117.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12" fill="#191919" text-anchor="start" font-weight="600">3D  3.081 ms   −24.67 %</text>
+<text x="178.0" y="178.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="13" fill="#191919" text-anchor="end" font-weight="600">TLW Stage 4 boss</text>
+<path d="M190.0,152.0 h124.6 a4,4 0 0 1 4,4 v12.0 a4,4 0 0 1 -4,4 h-124.6 z" fill="#b9bfc9"/>
+<text x="326.6" y="167.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12" fill="#666666" text-anchor="start" font-weight="400">3C  1.837 ms</text>
+<path d="M190.0,176.0 h95.4 a4,4 0 0 1 4,4 v12.0 a4,4 0 0 1 -4,4 h-95.4 z" fill="#257de0"/>
+<text x="297.4" y="191.0" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12" fill="#191919" text-anchor="start" font-weight="600">3D  1.420 ms   −22.68 %</text>
+</svg>
