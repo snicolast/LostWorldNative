@@ -231,11 +231,12 @@ static int check_world_history() {
     };
     CHECK(mode("0") == 0);
     R3DWorldTracker reference;
-    CHECK(mode("1") == 0);
+    CHECK(mode("") == 0);
     R3DWorldTracker compact;
+    CHECK(mode("1") == 0 && R3DWorldTracker{}.compact_history());
     CHECK(mode("other") == 0 && !R3DWorldTracker{}.compact_history());
-    CHECK(mode("") == 0 && !R3DWorldTracker{}.compact_history());
     CHECK(!reference.compact_history() && compact.compact_history());
+    CHECK(mode("") == 0);
 
     for (unsigned f = 0; f < 5; ++f) {
         const unsigned count = f == 0 ? 8 : 9;

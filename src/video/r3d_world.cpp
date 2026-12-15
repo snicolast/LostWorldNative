@@ -19,11 +19,11 @@ static constexpr float NEAR_GROUND = 60.0f;
 static constexpr size_t MIN_GROUNDS = 6;
 static constexpr float GROUND_FOLLOW = 1.0f / 30.0f, GROUND_CARRY = 1.0f / 1.5f;
 
-// Phase 3B is opt-in per tracker. Never change the history representation
-// between frames, even if the environment changes during a run.
+// Both TLW builds default to compact history. An explicit 0 or an
+// unrecognised value selects the original tracker for its entire lifetime.
 R3DWorldTracker::R3DWorldTracker() {
     const char* mode = std::getenv("NICO_R3D_WORLD_COMPACT");
-    if (mode && std::strcmp(mode, "1") == 0) history_.emplace<1>();
+    if (!mode || !*mode || std::strcmp(mode, "1") == 0) history_.emplace<1>();
 }
 
 // Finds the viewport showing the game world and the camera position in a
