@@ -46,6 +46,12 @@ forest loop, and pairs repeated models before the HUD rearranges vertices.
 The game keeps its rain and actors out of rigid scenery. Visible and back
 faces share the same history and both contribute to the movement count.
 
+Both builds index the previous scene by triangle by default. To compare
+with the original per-vertex index, set `NICO_R3D_MOTION_TRIANGLES=0`
+before starting LostWorld.exe or the host. Clear it or set it to `1` to
+use triangles again. This choice belongs to the builder and is independent
+of vertex upload reuse.
+
 ## Real3D mesh cache
 
 Both builds take the local polygon decoder, VROM cache and draw records from
@@ -80,7 +86,7 @@ The engine handles rain colour changes and buffer reallocations.
 
 Set `NICO_R3D_REUSE_UPLOADS=0` before launch to force a copy on every image.
 Clear it to restore the game's default. The module leaves the choice to
-its host. With NicoEngine 6a291b6, set `NICO_R3D_REUSE_UPLOADS=1` on the host
+its host. Set `NICO_R3D_REUSE_UPLOADS=1` on the host
 to match the standalone game. The renderer profile reports skipped bytes
 in `reused_bytes` and CPU copy time in `vertex_copy_ns`.
 
