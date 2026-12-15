@@ -597,8 +597,6 @@ bool App::init(bool aa_auto) {
         frontend.other = other_ini;
         static_assert(sizeof(frontend.keys) == sizeof(Controls::Keys), "PLAYER 1 KEYS: the engine's controls");
         memcpy(frontend.keys, g_controls.keys(), sizeof(frontend.keys));   // (save/controls.ini)
-        static_assert(sizeof(frontend.menu_buttons) == sizeof(Controls::MenuButtons), "MENU: two for each player");
-        memcpy(frontend.menu_buttons, g_controls.menu_buttons(), sizeof(frontend.menu_buttons));
         frontend.arcade = g_arcade;
         frontend.aa_at_launch = s.aa;
         frontend.rt_available = renderer.ray_tracing_available();
@@ -1057,7 +1055,6 @@ void App::handle_menu_actions() {
         case Frontend::Action::CrosshairChanged: load_crosshairs(renderer); break;
         case Frontend::Action::KeysChanged:   // PLAYER 1 KEYS, PLAYER 2 KEYS
             g_controls.set_keys(frontend.keys);
-            g_controls.set_menu_buttons(frontend.menu_buttons);
             g_controls.save_keys(CONTROLS_INI);
             break;
         case Frontend::Action::SettingsChanged: {
@@ -1218,6 +1215,7 @@ void App::update_intro() {
 // The guns, the keyboard, the gamepads, F12 / F9 and the crosshairs
 void App::read_inputs() {
     g_controls.update_aim_reach(presenter.hwnd(), g_opt);
+    g_controls.listening = frontend.listening_keys();   // (MENU is not read then)
     bool pad_pause = g_controls.poll(presenter.hwnd(), g_opt);
     std::wstring names;
     bool gyro = false;

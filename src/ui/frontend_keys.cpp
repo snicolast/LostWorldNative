@@ -1,7 +1,6 @@
 // PLAYER 1 KEYS and PLAYER 2 KEYS (Controls): each player's own keys, two for
-// each of aiming up, down, left and right, shooting, reloading, the coin and
-// START, and for MENU, the pause menu (issue 309: from a light gun's side
-// button; the game's own row, not the engine's). Each is a key of the keyboard, a joystick's button (a light gun's in
+// each of aiming up, down, left and right, shooting, reloading, the coin,
+// START and MENU (issue 309: the pause menu from a light gun's button). Each is a key of the keyboard, a joystick's button (a light gun's in
 // gamepad mode: a GUN4IR's START and SELECT) or a mouse's or light gun's
 // right, middle, 4 or 5 button: NicoEngine's inputs (its frame/settings.h), which the
 // window keeps in save/controls.ini (app.cpp) as Virtua Cop 2 does.
@@ -17,8 +16,8 @@
 namespace {
 
 constexpr uint32_t P1_COLOUR = 0xFFF233, P2_COLOUR = 0x33E6FF;   // the game's rings, as GUN TEST's
-const wchar_t* const ACTION_LABEL[Frontend::KEY_ROWS] = {L"AIM UP", L"AIM DOWN", L"AIM LEFT", L"AIM RIGHT", L"SHOOT",
-                                                         L"RELOAD", L"COIN",     L"START",    L"MENU"};
+const wchar_t* const ACTION_LABEL[Frontend::KEY_ACTIONS] = {L"AIM UP", L"AIM DOWN", L"AIM LEFT", L"AIM RIGHT", L"SHOOT",
+                                                            L"RELOAD", L"COIN",     L"START",    L"MENU"};
 
 // The keys that are always something else
 struct Kept {
@@ -46,24 +45,16 @@ std::wstring upper(std::wstring s) {
 }   // namespace
 
 void Frontend::keys_take(int code) {
-    if (keys_row_ == KEY_ACTIONS) {   // MENU: not a mouse's right or middle button, which reloads too (Controls::menu_takes)
-        const int button = nico::is_mouse_input(code) ? nico::input_button(code) : code;
-        if (button == nico::KEY_MOUSE_RIGHT || button == nico::KEY_MOUSE_MIDDLE) {
-            keys_note_ = upper(wide(nico::input_label(code))) + L" reloads: for MENU press another (button 4 or 5, a joystick's, a key)";
-            dirty_ = true;
-            return;   // (still listening)
-        }
-    }
     // An input is one control's: taken from wherever else it was, and said so
     std::wstring from;
     for (int p = 0; p < 2; p++)
-        for (int a = 0; a < KEY_ROWS; a++)
+        for (int a = 0; a < KEY_ACTIONS; a++)
             for (int k = 0; k < 2; k++)
-                if (key_at(p, a, k) == code && !(p == keys_player_ && a == keys_row_ && k == keys_col_)) {
-                    key_at(p, a, k) = 0;
+                if (keys[p][a][k] == code && !(p == keys_player_ && a == keys_row_ && k == keys_col_)) {
+                    keys[p][a][k] = 0;
                     from = std::wstring(p ? L"player 2's " : L"player 1's ") + upper(ACTION_LABEL[a]);
                 }
-    key_at(keys_player_, keys_row_, keys_col_) = code;
+    keys[keys_player_][keys_row_][keys_col_] = code;
     keys_listen_ = false;
     keys_note_ = from.empty() ? std::wstring() : upper(wide(nico::input_label(code))) + L" was " + from + L": not any more";
     push(Action::KeysChanged);
@@ -97,10 +88,10 @@ bool Frontend::keys_key(int vk) {
         keys_take(vk);
         return true;
     }
-    int& chosen = key_at(keys_player_, keys_row_, keys_col_);
+    int& chosen = keys[keys_player_][keys_row_][keys_col_];
     switch (vk) {
-    case VK_UP: case 'W': keys_row_ = (keys_row_ + KEY_ROWS - 1) % KEY_ROWS; break;
-    case VK_DOWN: case 'S': keys_row_ = (keys_row_ + 1) % KEY_ROWS; break;
+    case VK_UP: case 'W': keys_row_ = (keys_row_ + KEY_ACTIONS - 1) % KEY_ACTIONS; break;
+    case VK_DOWN: case 'S': keys_row_ = (keys_row_ + 1) % KEY_ACTIONS; break;
     case VK_LEFT: case 'A': case VK_RIGHT: case 'D': keys_col_ ^= 1; break;
     case VK_RETURN: case VK_SPACE:   // the next key or button pressed is it
         keys_listen_ = true;
@@ -115,11 +106,8 @@ bool Frontend::keys_key(int vk) {
         break;
     case 'R': {   // none of this player's
         bool any = false;
-        for (int a = 0; a < KEY_ROWS; a++)
-            for (int c = 0; c < 2; c++) {
-                int& k = key_at(keys_player_, a, c);
-                any |= k != 0, k = 0;
-            }
+        for (auto& action : keys[keys_player_])
+            for (int& k : action) any |= k != 0, k = 0;
         keys_note_.clear();
         if (any) push(Action::KeysChanged);
         break;
@@ -185,9 +173,9 @@ void Frontend::draw_keys(bool over_game) {
     int label_w = U(300), gap = U(16);
     int cell_w = std::max(U(120), (list1 - list0 - label_w - gap * 2) / 2);
     int top = std::max(y + U(24), U(250));
-    int row_h = std::clamp((h - U(220) - top) / KEY_ROWS, U(40), U(64));
+    int row_h = std::clamp((h - U(220) - top) / KEY_ACTIONS, U(40), U(64));
     keys_cells_.clear();
-    for (int a = 0; a < KEY_ROWS; a++) {
+    for (int a = 0; a < KEY_ACTIONS; a++) {
         int ry = top + a * row_h, rb = ry + row_h - U(6);
         bool row_on = a == keys_row_;
         fill(list0, ry, list1, rb, PANEL, 0.6f);
@@ -202,7 +190,7 @@ void Frontend::draw_keys(bool over_game) {
             bool on = row_on && c == keys_col_, listen = on && keys_listen_;
             fill(x0, y0, x1, y1, 0x000000, 0.45f);
             frame(x0, y0, x1, y1, std::max(1, on ? U(2.5f) : U(1.5f)), on ? (listen ? AMBER : col) : 0x5A574E, on ? 1.0f : 0.8f);
-            const int code = key_at(keys_player_, a, c);
+            const int code = keys[keys_player_][a][c];
             std::wstring v = listen ? std::wstring(L"PRESS A KEY OR BUTTON") : code ? upper(wide(nico::input_label(code))) : L"NONE";
             int vpx = std::min(U(22), (y1 - y0) * 3 / 5);
             if (measure(ITEM, vpx, v) > cell_w - U(24)) {   // a long device name: as much as fits
@@ -216,7 +204,7 @@ void Frontend::draw_keys(bool over_game) {
     }
 
     // What just happened: a key that is always something else, a gun's trigger, an input moved
-    int ny = top + KEY_ROWS * row_h + U(14);
+    int ny = top + KEY_ACTIONS * row_h + U(14);
     if (!keys_note_.empty())
         for (const std::wstring& line : wrap(BODY, U(22), keys_note_, list1 - list0 - U(20))) {
             text(BODY, U(22), line, list0 + U(10), ny, 0, {0xE8C890, 0xE8C890});
