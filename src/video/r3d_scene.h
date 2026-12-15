@@ -35,7 +35,10 @@
 
 class R3DSceneBuilder {
 public:
-    R3DSceneBuilder() { motion_.prefer_triangle_index(); }
+    R3DSceneBuilder() {
+        motion_.prefer_triangle_index();
+        copies_.prefer_fast();
+    }
     bool fast_copy_pairing() const { return copies_.fast(); }
     bool indexed_triangles() const { return motion_.indexed_triangles(); }
     void set_vrom(const uint8_t* data, size_t size) {
