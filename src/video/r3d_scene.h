@@ -13,6 +13,7 @@
 #include "r3d_state.h"
 #include <model3/scene/r3d_scene_profile.h>
 #include "r3d_world.h"
+#include <model3/scene/viewport_pass.h>
 #include "copy_pairing.h"
 #include "vertex_motion.h"
 #include <model3/scene/r3d_draw_list.h>
@@ -40,6 +41,7 @@ public:
         copies_.prefer_fast();
     }
     bool fast_copy_pairing() const { return copies_.fast(); }
+    bool direct_emit() const { return direct_emit_; }
     bool indexed_triangles() const { return motion_.indexed_triangles(); }
     void set_vrom(const uint8_t* data, size_t size) {
         meshes_.bind(data, size);
@@ -125,4 +127,5 @@ private:
     std::vector<std::vector<R3DInstance>> viewport_instances_;   // per viewport, in build order
     R3DWorldTracker world_;
     model3_motion::VertexMotion motion_;
+    bool direct_emit_ = model3_mesh::direct_emit_enabled();
 };

@@ -52,6 +52,13 @@ before starting LostWorld.exe or the host. Clear it or set it to `1` to
 use triangles again. This choice belongs to the builder and is independent
 of vertex upload reuse.
 
+Two optional Real3D optimizations are available for testing. Set
+`NICO_R3D_DIRECT_EMIT=1` to write opaque and kept back faces directly
+to the scene, or `NICO_R3D_LINK_TRIPLES=1` to link complete triangles
+together with the triangle index enabled. Both switches can be used
+together. Set them before starting the game or host. Clear either one
+or set it to `0` to restore that stage's default.
+
 ## Pairing repeated models
 
 Both builds use NicoEngine's `model3/motion/copy_pairing.h` before rigid
