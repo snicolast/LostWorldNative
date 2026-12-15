@@ -118,88 +118,12 @@ uint32_t R3DSceneBuilder::instance_key(uint32_t model_addr) {
     return r3d_mix_key(k, instance_count_[k]++);   // the same model drawn again through the same path
 }
 
-// Copies of one model (the ammo counter's cartridges) are told apart by the
-// path and order they are drawn in, and the game reorders its list from frame
-// to frame: a cartridge would then be interpolated towards its neighbour and
-// bob up and down. Each copy takes the key of the nearest copy of the
-// previous frame instead.
-void R3DSceneBuilder::pair_copies() {
-    auto& now = copies_now_;
-    auto& before = copies_before_;
-    auto& rekey = rekey_;
-    // The lists keep their room; the paths come and go slowly (with the
-    // stages), so the tables start over before they fill up with old ones
-    if (now.size() > 4096) now.clear();
-    if (before.size() > 4096) before.clear();
-    for (auto& [path, list] : now) list.clear();
-    for (auto& [path, list] : before) list.clear();
-    rekey.clear();
-    for (auto& list : viewport_instances_)
-        for (R3DInstance& in : list) now[in.path].push_back(&in);
-    for (const PrevInstance& p : prev_instances_) before[p.path].push_back(&p);
-    for (auto& [path, copies] : now) {
-        if (copies.empty()) continue;
-        auto it = before.find(path);   // (an empty list: the path was not drawn last frame)
-        if (it == before.end() || it->second.empty() || (copies.size() < 2 && it->second.size() < 2)) continue;
-        if (copies.size() > 64 || it->second.size() > 64) continue;   // scenery repeated everywhere: as drawn
-        const auto& old = it->second;
-        // Closest pairs first. Moving copies (fence posts as the camera pans)
-        // keep their order partner; a swapped list puts a copy right where
-        // another one was.
-        struct Pair { float d; uint32_t a, b; };
-        std::vector<Pair> pairs;
-        for (uint32_t a = 0; a < copies.size(); a++)
-            for (uint32_t b = 0; b < old.size(); b++) {
-                float d = 0;
-                for (int c = 0; c < 3; c++) d += std::fabs(copies[a]->origin[c] - old[b]->origin[c]);
-                // The partner found by list order wins unless another is clearly closer
-                if (copies[a]->key == old[b]->key) d *= 0.5f;
-                pairs.push_back({d, a, b});
-            }
-        std::sort(pairs.begin(), pairs.end(), [](const Pair& x, const Pair& y) { return x.d < y.d; });
-        std::vector<uint32_t> key(copies.size(), 0);
-        std::vector<bool> paired(copies.size()), taken(old.size());
-        std::unordered_set<uint32_t> used;
-        for (const Pair& p : pairs)
-            if (!paired[p.a] && !taken[p.b]) {
-                paired[p.a] = taken[p.b] = true;
-                key[p.a] = old[p.b]->key;
-                used.insert(old[p.b]->key);
-            }
-        // Copies without a partner keep a key of the group nobody else has
-        uint32_t n = 0;
-        for (uint32_t a = 0; a < copies.size(); a++) {
-            if (paired[a]) continue;
-            uint32_t k;
-            do k = r3d_mix_key(path, n++);
-            while (used.count(k));
-            used.insert(k);
-            key[a] = k;
-        }
-        for (uint32_t a = 0; a < copies.size(); a++)
-            if (key[a] != copies[a]->key) {
-                rekey[copies[a]->key] = key[a];
-                copies[a]->key = key[a];
-            }
-    }
-    if (!rekey.empty())
-        for (auto* list : {&keys_, &back_keys_})
-            for (uint64_t& k : *list) {
-                auto it = rekey.find(uint32_t(k >> 32));
-                if (it != rekey.end()) k = uint64_t(it->second) << 32 | (k & 0xFFFFFFFFull);
-            }
-    prev_instances_.clear();
-    for (const auto& list : viewport_instances_)
-        for (const R3DInstance& in : list)
-            prev_instances_.push_back({in.key, in.path, {in.origin[0], in.origin[1], in.origin[2]}});
-}
-
 // Fills R3DVertex::prev from the previous frame. Vertices that are new, or
 // jumped too far (a camera cut, a reused model), are not interpolated.
 // Neither are models that turned a lot since the previous frame (wheels):
 // blending their vertices in a straight line folds the polygons.
 void R3DSceneBuilder::link_previous(R3DScene& out, bool tracked) {
-    pair_copies();
+    copies_.pair(viewport_instances_, keys_, back_keys_, r3d_mix_key);
     profile_.end_stage(BuildStage::Copies);
     motion_.rigid.begin_frame(out.frame, tracked);
     for (size_t i = 0; i < out.viewports.size(); ++i) {
