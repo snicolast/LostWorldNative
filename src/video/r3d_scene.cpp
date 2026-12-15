@@ -74,12 +74,17 @@ void R3DSceneBuilder::build(const R3DFrameState& state, R3DScene& out) {
     draws_.begin(state.frame);
     s_.reset(state);
     out_ = &out;
-    keys_.clear();
-    back_keys_.clear();
     instance_count_.clear();
     node_key_ = 0;
     out.vertices.clear();
     out.backs.clear();
+    // Fresh output scenes can reuse the previous frame's counts as a hint.
+    if (direct_emit_) {
+        out.vertices.reserve(keys_.size() + keys_.size() / 8);
+        out.backs.reserve(back_keys_.size() + back_keys_.size() / 8);
+    }
+    keys_.clear();
+    back_keys_.clear();
     out.viewports.clear();
     out.frame = state.frame;
     out.polygons = 0;
@@ -247,15 +252,18 @@ void R3DSceneBuilder::viewport(uint32_t addr, int depth) {
         coord_sys_ = base;
         coord_sys_.m[12] = coord_sys_.m[13] = coord_sys_.m[14] = 0;
 
-        opaque_.clear();
+        model3_mesh::ViewportPass<R3DVertex> solid{opaque_, opaque_keys_, out_->vertices, keys_, direct_emit_};
+        model3_mesh::ViewportPass<R3DVertex> hidden{backs_, backs_keys_, out_->backs, back_keys_, direct_emit_};
+        v.opaque_first = solid.begin();
+        v.back_first = hidden.begin();
         trans_.clear();
-        opaque_keys_.clear();
         trans_keys_.clear();
-        backs_.clear();
-        backs_keys_.clear();
         viewport_key_ = addr;
         instances_.clear();
         node_ptr(vp(0x02), base, Attribs{}, 0);
+        v.opaque_count = solid.finish(v.opaque_first);
+        v.back_count = hidden.finish(v.back_first);
+        if (direct_emit_) model3_mesh::localize_ranges(instances_, v.opaque_first, v.back_first);
 #ifdef NICO_IN_ENGINE
         v.build_index = uint32_t(viewport_instances_.size());
 #endif
@@ -263,18 +271,10 @@ void R3DSceneBuilder::viewport(uint32_t addr, int depth) {
         instances_.clear();
 
         auto& verts = out_->vertices;
-        v.opaque_first = uint32_t(verts.size());
-        v.opaque_count = uint32_t(opaque_.size());
-        verts.insert(verts.end(), opaque_.begin(), opaque_.end());
-        keys_.insert(keys_.end(), opaque_keys_.begin(), opaque_keys_.end());
         v.trans_first = uint32_t(verts.size());
         v.trans_count = uint32_t(trans_.size());
         verts.insert(verts.end(), trans_.begin(), trans_.end());
         keys_.insert(keys_.end(), trans_keys_.begin(), trans_keys_.end());
-        v.back_first = uint32_t(out_->backs.size());
-        v.back_count = uint32_t(backs_.size());
-        out_->backs.insert(out_->backs.end(), backs_.begin(), backs_.end());
-        back_keys_.insert(back_keys_.end(), backs_keys_.begin(), backs_keys_.end());
         out_->viewports.push_back(v);
     }
 
