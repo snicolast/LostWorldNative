@@ -1680,6 +1680,23 @@ static void restart_game() {
 
 static std::atomic<bool> g_terminal_prompt{false};   // started from a terminal, nothing redirected: its prompt to bring back
 
+// Saves, settings, achievements\ and out\ go to the current folder. A shortcut
+// or a frontend can start the game from another one (its "Start in"): the game
+// would make save\, out\ and achievements\ there and not see the player's own.
+// So, unless the current folder is a game folder (a developer's run from the
+// source tree, the tests), it goes to the folder of the program, as on Linux
+// and Mac.
+static void enter_game_folder() {
+    if (GetFileAttributesW(L"res\\menu") != INVALID_FILE_ATTRIBUTES) return;
+    wchar_t exe[MAX_PATH];
+    DWORD n = GetModuleFileNameW(nullptr, exe, MAX_PATH);
+    if (n == 0 || n >= MAX_PATH) return;
+    std::wstring dir(exe, n);
+    dir.resize(dir.find_last_of(L"\\/") + 1);
+    if (GetFileAttributesW((dir + L"res\\menu").c_str()) == INVALID_FILE_ATTRIBUTES) return;
+    if (SetCurrentDirectoryW(dir.c_str())) printf("[files] started from another folder: using the game's own\n");
+}
+
 // The game is a windowed program (no console window of its own). Started from
 // a terminal, its log goes to that terminal; redirected to a file or a pipe
 // (the tests), it goes there as it always did
@@ -1728,6 +1745,7 @@ int main(int argc, char** argv) {
     if (!getenv("NICO_R3D_REUSE_UPLOADS")) _putenv_s("NICO_R3D_REUSE_UPLOADS", "1");
     attach_parent_console();
     setvbuf(stdout, nullptr, _IONBF, 0);   // keep logs even if the process dies
+    enter_game_folder();
     // The menus (and the settings they save) are left out of test runs, so
     // those always start from the same defaults
     g_opt.menu = !options_disable_menu(argc, argv);
