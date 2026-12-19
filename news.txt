@@ -11,6 +11,12 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[53] 2026-12-19
+- Further reduced CPU usage with Motion Smooth enabled
+- Reduced memory usage after demanding scenes
+- Fixed shadows popping on the guardhouse at the beginning of Stage 1
+- On Windows, launching from a shortcut or frontend now keeps your saves and settings in the game folder
+
 [52] 2026-12-16
 - Motion Smooth now uses less CPU time to build busy scenes, including the Stage 1 forest and the Stage 4 boss fight. The improvements are on by default.
 
