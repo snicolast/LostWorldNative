@@ -55,7 +55,11 @@ inline void kept_backs(const R3DScene& s, const std::vector<std::vector<R3DInsta
 // to the renderer in the scene. The board's decals (the
 // polygons' "layered" bit: the shadows and marks on the ground) are the
 // engine's Material::Layered
-inline uint32_t traits(uint32_t flags) { return (flags & R3D_LAYERED) ? uint32_t(nico::Material::Layered) : 0u; }
+inline uint32_t traits(uint32_t flags) {
+    uint32_t result = (flags & R3D_LAYERED) ? uint32_t(nico::Material::Layered) : 0u;
+    if (flags & R3D_UNCLIPPED_CASTER) result |= nico::Material::with(nico::Material::Surface::UnclippedCaster);
+    return result;
+}
 
 // The builder as the adapter wants it: the frame as the game's own program
 // has it. The black bars of the game's cinematics are taken out, as there:

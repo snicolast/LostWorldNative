@@ -288,9 +288,32 @@ static int check_world_history() {
                 drop.color = 0x80ffffffu;
             }
         }
+        // The booth spans two scenery lists. The same lists also hold trees,
+        // and the same texture can appear in unrelated lists.
+        lists[0][0].start = 0x96F537;
+        lists[0][1].start = 0x96BB4D;
+        for (unsigned j = 0; j < 9; ++j) {
+            auto& panel = a.vertices[j];
+            panel.flags = R3D_TEXTURED;
+            panel.tex = j >= 3 && j < 6 ? 0x06F80000 : 0x04A40480;
+            a.backs[j] = panel;
+            a.backs[j].tex = 0x04A40480;
+        }
         R3DScene b = a;
         const bool tracked = reference.track(lists, a);
         CHECK(compact.track(lists, b) == tracked);
+        auto marked = [](const R3DVertex& x) {
+#ifdef NICO_IN_ENGINE
+            return (x.flags & R3D_UNCLIPPED_CASTER) != 0;
+#else
+            return x.surface == R3D_SURFACE_UNCLIPPED_CASTER;
+#endif
+        };
+        for (const auto* scene : {&a, &b})
+            for (unsigned j = 0; j < 9; ++j) {
+                CHECK(marked(scene->vertices[j]) == (j < 3));
+                CHECK(marked(scene->backs[j]) == (j < 6));
+            }
         CHECK(tracked == (f != 0 && f != 3));
         const auto& other = b.viewports[0];
         CHECK(view.world && other.world && view.camera[0] == float(f));
