@@ -14,6 +14,7 @@
 #include <string>
 
 #include "frame_prep.h"
+#include "prepared_pool.h"
 #include "hud_band.h"
 #include "options.h"
 #include "runtime.h"
@@ -137,15 +138,9 @@ void FramePrep::prepare_frames() {
         if (prep_stop || !prep_on || !state || state == done) continue;
         double before = done ? done->time : 0;
         done = state;
-        std::shared_ptr<Prepared> p;
-        for (auto& q : pool)
-            if (q.use_count() == 1) {
-                p = q;
-                break;
-            }
-        if (!p) pool.push_back(p = std::make_shared<Prepared>());
+        auto p = take_prepared(pool, ++serial);
         p->state = state;
-        p->serial = ++serial;
+        p->serial = serial;
         p->period = before > 0 ? std::clamp(state->time - before, 1.0 / 240, 0.1) : 1.0 / GAME_HZ;
         NewPictures pictures;
         pictures.serial = p->serial;
