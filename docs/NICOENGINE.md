@@ -59,13 +59,21 @@ or `NICO_R3D_LINK_TRIPLES=0` to link corners individually.
 Each switch works independently. Clear it or set it to `1` to restore
 the default. Triangle linking still requires the triangle index.
 
-These are the engine's phase 3D paths (NicoEngine #220 and #221, pinned
-at 62780da since TLW #317 and update 52). TLW keeps its own builder: its
+TLW adopted the engine's phase 3D paths (NicoEngine #220 and #221)
+in TLW #317 and update 52. TLW keeps its own builder. Its
 constructor turns on the triangle index, fast copy pairing, direct output
 and triangle linking, and `r3d_scene.cpp` hands each viewport's opaque and
 back ranges to the engine's `model3_mesh::ViewportPass`. The model walker,
 rain exclusions, HUD timing and draw order are unchanged. Translucent
 faces are still staged until the opaque range of the viewport is done.
+
+Both builds also enable phase 4D fast triangle linking (NicoEngine
+#225 and #226). The scenery check reads only current vertex flags
+and colour, so the linker can classify a whole face before writing
+its previous positions. Start the game or host with
+`NICO_R3D_FAST_LINKS=0` to use the original triangle linker with
+Motion Smooth still on. Clear the variable or set it to `1` to
+restore fast linking. This option has no effect on the per-corner path.
 
 ## Pairing repeated models
 
@@ -175,7 +183,7 @@ or 120 Hz, other binaries). Mean CPU scene build time, LostWorld.exe:
 | 3B, compact world (TLW #312, #313) | windowed, 3 pairs (mostly 60 Hz) | 4.711 to 4.567 (-3.06 %) | 2.028 to 2.003 (-1.23 %) |
 | 3C, fast copy pairing (TLW #314, #315) | windowed 120 Hz, 3 pairs | 4.444 to 4.229 (-4.85 %) | 1.915 to 1.845 (-3.70 %) |
 | 3D, direct output and triangle linking (TLW #316, #317, news 52) | windowed 120 Hz, 1 pair | 4.089 to 3.081 (-24.67 %) | 1.837 to 1.420 (-22.68 %) |
-| **Estimate since phase 1, chained** | | **×0.5129, -48.71 %** | **×0.6012, -39.88 %** |
+| **Estimate since phase 1, chained** | | **Ã—0.5129, -48.71 %** | **Ã—0.6012, -39.88 %** |
 
 ![Phase 3D, CPU scene build time against 3C](img/real3d_phase3d.svg)
 

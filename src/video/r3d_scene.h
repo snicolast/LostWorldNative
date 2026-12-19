@@ -41,10 +41,12 @@ public:
         copies_.prefer_fast();
         direct_emit_.prefer_enabled();
         motion_.prefer_batch_triangles();
+        motion_.prefer_fast_links();
     }
     bool fast_copy_pairing() const { return copies_.fast(); }
     bool direct_emit() const { return direct_emit_.enabled(); }
     bool batch_triangles() const { return motion_.batch_triangles(); }
+    bool fast_links() const { return batch_triangles() && motion_.fast_links(); }
     bool indexed_triangles() const { return motion_.indexed_triangles(); }
     void set_vrom(const uint8_t* data, size_t size) {
         meshes_.bind(data, size);
