@@ -392,6 +392,23 @@ bool R3DWorldTracker::track_frame(const std::vector<std::vector<R3DInstance>>& v
     // Models not aligned with the scenery move on their own (dinosaurs, people,
     // vehicles): the rim light outlines them, never the scenery
     for (const R3DInstance& in : viewport_instances[best]) {
+        // The two scenery lists at the stage 1 gate include the booth as
+        // well as tall trees. The jeep climbs past the booth, moving the
+        // canopy through the renderer's height limit. Keep just its metal
+        // panels casting, including faces turned away from the camera.
+        if (in.start == 0x96F537 || in.start == 0x96BB4D) {
+            auto panel = [](R3DVertex& x) {
+                if (x.tex != 0x04A40480 || !(x.flags & R3D_TEXTURED)) return;
+#ifdef NICO_IN_ENGINE
+                x.flags |= R3D_UNCLIPPED_CASTER;
+#else
+                x.surface = R3D_SURFACE_UNCLIPPED_CASTER;
+#endif
+            };
+            for (uint32_t i = in.opaque[0]; i < in.opaque[1]; i++) panel(out.vertices[v.opaque_first + i]);
+            for (uint32_t i = in.back[0]; i < in.back[1] && v.back_first + i < out.backs.size(); i++)
+                panel(out.backs[v.back_first + i]);
+        }
         if (same_axes(in.axes, axes)) continue;
         for (uint32_t i = in.opaque[0]; i < in.opaque[1]; i++) out.vertices[v.opaque_first + i].flags |= R3D_ACTOR;
         for (uint32_t i = in.trans[0]; i < in.trans[1]; i++) out.vertices[v.trans_first + i].flags |= R3D_ACTOR;
