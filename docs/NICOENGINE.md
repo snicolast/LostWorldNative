@@ -74,6 +74,8 @@ its previous positions. Start the game or host with
 `NICO_R3D_FAST_LINKS=0` to use the original triangle linker with
 Motion Smooth still on. Clear the variable or set it to `1` to
 restore fast linking. This option has no effect on the per-corner path.
+Since TLW #324 both builds pin NicoEngine `81b7d37` (#229), which lowers
+the per-vertex cost of the travel limit in the same linker.
 
 ## Pairing repeated models
 
@@ -183,7 +185,7 @@ or 120 Hz, other binaries). Mean CPU scene build time, LostWorld.exe:
 | 3B, compact world (TLW #312, #313) | windowed, 3 pairs (mostly 60 Hz) | 4.711 to 4.567 (-3.06 %) | 2.028 to 2.003 (-1.23 %) |
 | 3C, fast copy pairing (TLW #314, #315) | windowed 120 Hz, 3 pairs | 4.444 to 4.229 (-4.85 %) | 1.915 to 1.845 (-3.70 %) |
 | 3D, direct output and triangle linking (TLW #316, #317, news 52) | windowed 120 Hz, 1 pair | 4.089 to 3.081 (-24.67 %) | 1.837 to 1.420 (-22.68 %) |
-| **Estimate since phase 1, chained** | | **Ã—0.5129, -48.71 %** | **Ã—0.6012, -39.88 %** |
+| **Estimate since phase 1, chained** | | **×0.5129, -48.71 %** | **×0.6012, -39.88 %** |
 
 ![Phase 3D, CPU scene build time against 3C](img/real3d_phase3d.svg)
 
@@ -197,6 +199,33 @@ image moved by less than 0.2 % (1.501 to 1.499 ms and 1.427 ms). These are CPU t
 build time. Every phase kept the same current positions, previous
 positions and back faces. Where each phase acts in a build, and LAM's
 figures, are in the engine's `docs/MODEL3_SCENE.md`.
+
+### Phase 4 and the end of the Motion Smooth block (19 December 2026)
+
+The Motion Smooth optimization block closed with TLW #323, #324 and
+update 53. These are CPU replays of recorded states (four paired runs,
+48 warm-up states each, mean of the four medians), a different method from
+the table above, so they are **not** chained into its estimate:
+
+| Change | Forest, ms | Boss, ms |
+| --- | ---: | ---: |
+| TLW #323, fast links by default: linking only | 0.861 to 0.821 (-4.67 %) | 0.337 to 0.322 (-4.48 %) |
+| TLW #323, full builder | 2.350 to 2.314 (-1.53 %) | 0.990 to 0.974 (-1.64 %) |
+| TLW #324, NicoEngine #229, full builder | 2.832 to 2.611 (-7.83 %) | 1.150 to 1.077 (-6.35 %) |
+
+These cover the scene builder only, not GPU work, presentation or frame
+rate. Overall performance is a separate matter: TLW #321 releases surplus
+prepared frames after a queue spike (median resident memory after a
+fast-forward to the boss 767.1 to 636.4 MiB, presents per second about
+118 in both, preparation p95 6.7 to 7.9 ms, one run each), and no frame
+rate gain is claimed for the block.
+
+Checks for #324: 26/26 tests; geometry, previous positions, movement counts
+and view parameters matched on 2,002 recorded states; 234 RGB frame pairs
+matched (forest and boss at interpolation 0.5 and 1.0, plus 74 frames of
+the Stage 1 gatehouse with shadows); every scene state reached the renderer
+in automated 120 Hz runs. The next engine block (future work) is the
+renderer: general optimization, CPU/GPU transfers and modern hardware.
 
 ## The game's side: `src/engine/`
 
@@ -454,7 +483,10 @@ straight to the renderer.
 - **How the builder speaks to it** (`r3d_scene.h`): a HUD's 3D at the sides
   of the screen in viewports of their own (`r3d_anchor_hud`), scenery fading
   into the haze as `R3D_APPEARS`, the game's own rain marked
-  (`r3d_world.cpp`).
+  (`r3d_world.cpp`), and the metal panels of the Stage 1 gatehouse marked
+  `R3D_UNCLIPPED_CASTER`, the engine's `Material::Surface::UnclippedCaster`
+  (NicoEngine #228, TLW #322), so their sun shadow no longer pops in as the
+  jeep climbs past the booth.
 - **At start-up** the window opens dark with the engine's mark, and says
   "Compiling shaders" with a bar while the pipelines are compiled (the first
   run after the shaders change): the renderer's doing, nothing is called for
