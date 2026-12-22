@@ -222,7 +222,8 @@ compared by hash) and `--shot N` captures.
 ## NicoEngine
 
 [NicoEngine](https://github.com/snicolast/nicoengine) runs this game inside
-its own program: it compiles the scene builder, the emulator and the sound
-from this repository, with the game's side for it in `src/engine/` (never
-built by the game). What it uses, and must not be deleted or renamed, is in
+its own program, from a module this game's build makes: `build/nico_lw.dll`,
+with the game's scene builder, the engine's board and sound kit and the
+game's side for the engine in `src/engine/` (never part of `LostWorld.exe`).
+What the engine uses, and must not be deleted or renamed, is in
 [NICOENGINE.md](NICOENGINE.md).
