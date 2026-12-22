@@ -224,8 +224,24 @@ Checks for #324: 26/26 tests; geometry, previous positions, movement counts
 and view parameters matched on 2,002 recorded states; 234 RGB frame pairs
 matched (forest and boss at interpolation 0.5 and 1.0, plus 74 frames of
 the Stage 1 gatehouse with shadows); every scene state reached the renderer
-in automated 120 Hz runs. The next engine block (future work) is the
-renderer: general optimization, CPU/GPU transfers and modern hardware.
+in automated 120 Hz runs.
+
+### After that block (22 December 2026)
+
+The engine moved on to its renderer (phase 5, NicoEngine #231 to #238; its
+`docs/SHARED_RENDERER.md`). TLW still pins `81b7d37` (#229) in both builds.
+`LostWorld.exe` compiles the engine's renderer, so it gets these when the
+pin moves:
+
+- #235: the vertex buffer grows without losing the old one if memory runs out.
+- #236: render targets left incomplete by a failure are made again.
+- #238: writes to the texture memory are joined into one copy.
+
+The other pull requests move code to shared headers for Star Wars Trilogy's
+renderer. The scene builder is the same in both commits. `nico_lw.dll` is
+drawn by the engine that opens it, so there it already uploads only the
+texture rows that change (1,384 to 83 MiB over 75 recorded seconds)
+whatever this pin says. None of this is a frame rate figure.
 
 ## The game's side: `src/engine/`
 
