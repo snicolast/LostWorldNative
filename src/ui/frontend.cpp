@@ -242,6 +242,13 @@ std::vector<Frontend::Item> Frontend::option_items(const FrontendSettings& s) co
                 it.hint = L"Only with ANTI-ALIASING: MSAA";
             }
             break;
+        case OPT_AO:   // the traced one takes its place: never both (App::apply_video_options)
+            if (rt_available && s.ray_tracing >= 2) {
+                it.value = L"RAY TRACED";
+                it.enabled = false;
+                it.hint = L"RAY TRACING is on SHADOWS + AO: the traced occlusion takes this one's place";
+            }
+            break;
         case OPT_RT:
             if (!rt_available) {
                 it.value = L"N/A";
@@ -480,6 +487,7 @@ void Frontend::select(int index) {
 }
 
 void Frontend::activate(const Item& it, int dir) {
+    if (!it.enabled) return;   // (greyed: nor with the arrows or the wheel)
     dirty_ = true;
     switch (it.id) {
     case PLAY: open(Screen::Play); break;

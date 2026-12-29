@@ -853,7 +853,10 @@ void App::apply_video_options(const Options* was) {
     renderer.set_distance_haze(o.haze > 0 ? haze_strength : 0);   // at the strength of the start (--haze)
     renderer.set_bloom(o.bloom);
     renderer.set_picture(o.saturation, o.gamma);
-    renderer.set_ambient_occlusion(o.ao > 0 ? ao_strength : 0);   // and --ao
+    // (RAY TRACING: SHADOWS + AO traces the occlusion whatever AMBIENT OCCLUSION says, which is then the
+    // depth's alone. The renderer never draws both)
+    const bool traced_ao = o.ray_tracing >= 2 && renderer.ray_tracing_available();
+    renderer.set_ambient_occlusion(o.ao > 0 || traced_ao ? ao_strength : 0);   // and --ao
     renderer.set_sun(o.sun ? sun_strength : 0);
     renderer.set_shadows(o.shadows ? 1.0f : 0.0f);
     renderer.set_ray_tracing(o.ray_tracing);
