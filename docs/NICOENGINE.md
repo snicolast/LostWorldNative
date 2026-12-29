@@ -392,8 +392,8 @@ and how far a bright scene is closed down) and `look::SKY_GLOW = 1.00f`
 `look::SHADOW_INDOORS = 0.0f` (sun shadows: how much of the sun's light they
 cut, how far ahead of the camera they are drawn, and that no scene is too
 small for them: the engine leaves them out of a small world, as indoors,
-where it is not told otherwise); and `look::AO_RADIUS = 12.0f`, `look::AO_LOW = 25.0f`,
-`look::AO_HIGH = 35.0f`, `look::AO_TRACED = 2.00f` and
+where it is not told otherwise); and `look::AO_RADIUS = 8.0f`, `look::AO_LOW = 25.0f`,
+`look::AO_HIGH = 35.0f`, `look::AO_TRACED = 1.20f` and
 `look::AO_ACTORS = true` (ambient occlusion: its reach, the heights above
 the ground between which it fades out, how much it darkens with ray tracing,
 and that its rays meet the dinosaurs too: the engine
