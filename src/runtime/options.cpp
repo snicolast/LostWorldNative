@@ -108,7 +108,7 @@ const std::vector<Entry>& table() {
         strength("--bloom", &Options::bloom, "glow around bright things, strength F (1)"),
         zero("--no-bloom", &Options::bloom, "no glow"),
         strength("--ao", &Options::ao, "ambient occlusion, strength F (1, the maximum)"),
-        zero("--no-ao", &Options::ao, "no ambient occlusion"),
+        zero("--no-ao", &Options::ao, "no ambient occlusion from the depth (nor traced: with --rt shadows)"),
         strength("--haze", &Options::haze, "distance haze that hides the draw distance (1)"),
         zero("--no-haze", &Options::haze, "no distance haze"),
         real("--saturation", &Options::saturation, "colour saturation (0.8; 1 = original)"),

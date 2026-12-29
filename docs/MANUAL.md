@@ -376,8 +376,10 @@ saved games and are not versioned.
   reads the texture where a ray crosses it). The ambient occlusion sends six
   short rays over the hemisphere above each pixel instead of reading the
   depth buffer, so it also sees what is off screen or hidden behind
-  something. With shadows only, the occlusion comes from the depth; without
-  ray tracing the option shows N/A and both work as before.
+  something. It takes the place of the depth's, never on top of it: AMBIENT
+  OCCLUSION is then greyed (RAY TRACED) and its ON or OFF changes nothing.
+  With shadows only, the occlusion comes from the depth, if AMBIENT OCCLUSION
+  is on; without ray tracing the option shows N/A and both work as before.
 - --gi (GLOBAL ILLUMINATION in the settings, GRAPHICS tab, after RAY
   TRACING; off by default): with ray tracing on, the game's sunlight is
   bounced once off the world. Two short rays from each pixel of a half-size

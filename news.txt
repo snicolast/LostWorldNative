@@ -11,6 +11,10 @@
 #   # ...          a comment, never shown
 # Newest entry at the top. Keep each one short: about ten lines fit.
 
+[54] 2026-12-30
+- RAY TRACING on SHADOWS + AO: the ray traced ambient occlusion now works with AMBIENT OCCLUSION set to OFF too. It takes the place of the normal one, never on top of it, and the menu shows that row greyed as RAY TRACED
+- Gentler ambient occlusion with ray tracing: dark places under trees and beside buildings are no longer nearly black
+
 [53] 2026-12-19
 - Further reduced CPU usage with Motion Smooth enabled
 - Reduced memory usage after demanding scenes
