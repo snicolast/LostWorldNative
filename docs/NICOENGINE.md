@@ -243,6 +243,15 @@ drawn by the engine that opens it, so there it already uploads only the
 texture rows that change (1,384 to 83 MiB over 75 recorded seconds)
 whatever this pin says. None of this is a frame rate figure.
 
+### SYNC TO MONITOR (1 January 2027)
+
+Both builds pin `b4a2398`: `81b7d37` with one addition, the board kit's
+frames by the monitor's refreshes (`board_by_refresh`, `board_refreshed` in
+`model3/board/board.h`, and `frame/monitor_sync.h`; NicoEngine #304, which
+has it on top of the engine's main too). Nothing of the versions since
+`81b7d37` comes with it. `App::sync_to_refresh` in `src/runtime/app.cpp`
+calls it once per refresh.
+
 ## The game's side: `src/engine/`
 
 Compiled into the game's module for the engine (`nico_lw`, below) and by

@@ -207,12 +207,27 @@ std::vector<Frontend::Item> Frontend::option_items(const FrontendSettings& s) co
     auto size_text = [](int w, int h) { return std::to_wstring(w) + L" x " + std::to_wstring(h); };
     const int mode = std::clamp(s.display_mode, 0, 2);
     for (Item& it : all) switch (it.id) {
+        case OPT_MOTION:
+            if (s.sync_monitor) {
+                it.value = L"ORIGINAL", it.pos = 0;
+                it.enabled = false;
+                it.hint = L"SYNC TO MONITOR shows the game's own frames, one for each refresh: nothing is drawn between them";
+            }
+            break;
+        case OPT_SYNC:
+            if (!s.sync_monitor) break;
+            it.hint = !s.vsync ? L"Waiting for VSYNC: turn it on.  Until then the game keeps its own clock"
+                      : sync_state == 1 ? L"One frame of the game for each refresh of the monitor"
+                      : L"The monitor is at " + std::to_wstring(refresh_hz) + L" Hz: set it to 57 or 58 Hz (57.5) in Windows or with a "
+                        L"custom resolution.  Until then the game keeps its own clock";
+            break;
         case OPT_MAX_FPS:
             it.value = s.max_fps < 0    ? std::wstring(L"UNLIMITED")
                        : s.max_fps == 0 ? L"MONITOR" + (refresh_hz > 0 ? L" (" + std::to_wstring(refresh_hz) + L")" : std::wstring())
                                         : std::to_wstring(s.max_fps);
-            it.enabled = s.smooth;
-            it.hint = !s.smooth ? L"With MOTION ORIGINAL the game's own 57.5 frames are shown: nothing to set"
+            it.enabled = s.smooth && !s.sync_monitor;
+            it.hint = s.sync_monitor ? L"SYNC TO MONITOR draws one image for each refresh: nothing to set"
+                      : !s.smooth ? L"With MOTION ORIGINAL the game's own 57.5 frames are shown: nothing to set"
                       : s.vsync ? L"Images a second at most; with VSYNC in whole refreshes (60 on a 120 Hz monitor: every other one, "
                                   L"the crosshair still at each).  Lower: less work for the GPU"
                                 : L"Images a second at most (UNLIMITED: as many as the GPU can).  Any number can go in settings.ini, "
@@ -557,7 +572,7 @@ void Frontend::activate(const Item& it, int dir) {
         push(Action::DisplayChanged);
         break;
     case OPT_MAX_FPS: {   // MONITOR first, UNLIMITED last
-        if (!settings.smooth) break;
+        if (!settings.smooth || settings.sync_monitor) break;
         static const int STEPS[] = {0, 30, 60, 90, 120, 144, 165, 240, -1};
         int n = int(std::size(STEPS)), i = -1;
         for (int k = 0; k < n; k++)

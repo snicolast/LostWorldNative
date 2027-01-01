@@ -37,6 +37,10 @@ const std::vector<Frontend::Setting>& Frontend::setting_table() {
          .hints = {L"Each image goes out as soon as it is drawn, without waiting for the monitor: less latency, it may tear without G-SYNC or FreeSync",
                    L"Images in step with the monitor's refreshes: no tearing",
                    L"In step with the refreshes while the game keeps up; a late image goes out at once (less stutter, it may tear then)"}},
+        // (its hint, by the monitor: option_items)
+        {.id = OPT_SYNC, .tab = DISPLAY_TAB, .label = L"SYNC TO MONITOR", .key = "sync_to_monitor", .flag = &FS::sync_monitor,
+         .kind = TOGGLE, .hint = L"For a monitor set to about 57.5 Hz: one frame of the game for each refresh, without the small "
+                                 L"stutter of MOTION ORIGINAL.  Nothing is drawn between the game's frames"},
         // (settings.ini: "max_fps = monitor / unlimited / N", read and written apart, below; the row: option_items)
         {.id = OPT_MAX_FPS, .tab = DISPLAY_TAB, .label = L"MAX FPS"},
         {.id = OPT_BGFPS, .tab = DISPLAY_TAB, .label = L"BACKGROUND FPS", .key = "background_fps", .flag = &FS::background_fps,

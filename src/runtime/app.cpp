@@ -59,6 +59,8 @@
 #include "../ui/frontend.h"
 #include "../ui/menu_music.h"
 #include "../ui/survival_ui.h"
+#include <model3/board/board.h>
+#include <monitor_sync.h>
 #include <render/image_io.h>
 #include "../video/pack2d.h"
 #include <render/r3d_renderer.h>
@@ -267,6 +269,7 @@ struct App {
     double went_out = 0, last_miss = -100;
     bool repeat_image = false;   // MAX FPS below the refresh rate (vsync): this refresh shows the last image again
     bool in_background = false;  // BACKGROUND FPS: another window has the focus (wait_for_refresh)
+    nico::MonitorSync monitor_sync;   // SYNC TO MONITOR: whether the game goes by this monitor's refreshes (sync_to_refresh)
     int repeat_count = 0;        // refreshes since the last image drawn
     // VSYNC: OFF still draws no more images than the monitor's refreshes:
     // without a limit the GPU draws thousands a second for nothing and the
@@ -291,6 +294,7 @@ struct App {
     void give_pictures(uint64_t serial);
     // run(), one refresh after another
     void wait_for_refresh();
+    void sync_to_refresh();
     void update_survival();
     void update_toast();
     void handle_menu_actions();
@@ -685,6 +689,7 @@ void App::run() {
     for (;;) {
         wait_for_refresh();   // before the inputs are read
         if (!presenter.pump()) break;
+        sync_to_refresh();
         double loop_from = now_seconds();
         update_survival();
         update_toast();
@@ -746,6 +751,20 @@ void App::wait_for_refresh() {
         while (now_seconds() < next_image) YieldProcessor();
         next_image += period;
     }
+}
+
+// SYNC TO MONITOR: this refresh begins the game's next frame, while the
+// monitor runs at about the game's rate and the pictures go out one a refresh
+// (NicoEngine's monitor_sync.h). Otherwise the game keeps its own clock
+void App::sync_to_refresh() {
+    const bool can = g_opt.sync_monitor && g_opt.vsync && !g_hold && !in_background && g_opt.replay.empty() &&
+                     !g_opt.shot_frame && !IsIconic(presenter.hwnd());
+    const bool was = monitor_sync.on;
+    const double hz = monitor_sync.step(now_seconds(), can, display_clock.monitor_hz, GAME_HZ);
+    if (hz > 0 || was) model3::board_by_refresh(hz);
+    if (hz > 0) model3::board_refreshed();
+    if (can && was != monitor_sync.on)
+        printf("[video] sync to monitor: %s (%.3f Hz)\n", monitor_sync.on ? "on" : "off", monitor_sync.rate());
 }
 
 // Survival: the start from the command line, the home state, its screens
@@ -1129,6 +1148,7 @@ void App::update_menus() {
         if (c.right != frontend.client_w || c.bottom != frontend.client_h || m.right - m.left != frontend.desktop_w ||
             m.bottom - m.top != frontend.desktop_h || hz != frontend.refresh_hz) {
             frontend.refresh_hz = hz;
+            frontend.sync_state = std::abs(hz / GAME_HZ - 1.0) < 0.015 ? 1 : 2;
             frontend.client_w = c.right, frontend.client_h = c.bottom;
             frontend.desktop_w = m.right - m.left, frontend.desktop_h = m.bottom - m.top;
             frontend.invalidate();
@@ -1317,8 +1337,10 @@ bool App::present_frame(double loop_from) {
     // While interpolating the frames come from the preparation thread
     // (their lateness includes its work), otherwise straight from the game
     bool interpolating = g_opt.interp && g_opt.replay.empty() && !g_opt.shot_frame;
-    if (interpolating != prep.prep_on) {   // a frame it made earlier is not one to go back to
-        prep.prep_on = interpolating;
+    // (SYNC TO MONITOR's too: this thread then keeps up with every refresh)
+    bool prepared = interpolating || (g_opt.sync_monitor && g_opt.replay.empty() && !g_opt.shot_frame);
+    if (prepared != prep.prep_on) {   // a frame it made earlier is not one to go back to
+        prep.prep_on = prepared;
         std::lock_guard<std::mutex> lock(prep.ready_mutex);
         prep.ready_frames.clear();
     }
@@ -1347,7 +1369,7 @@ bool App::present_frame(double loop_from) {
     std::shared_ptr<const R3DFrameState> latest;
     std::shared_ptr<Prepared> newest;   // the newest frame made ready
     std::deque<std::shared_ptr<Prepared>> waiting;   // those after the one built (made after the switch)
-    if (interpolating) {
+    if (prepared) {
         std::lock_guard<std::mutex> lock(prep.ready_mutex);
         while (!prep.ready_frames.empty() && built && prep.ready_frames.front()->state->frame <= built->frame)
             prep.ready_frames.pop_front();
@@ -1369,14 +1391,12 @@ bool App::present_frame(double loop_from) {
     double shown_time = pacer.shown_time(display);
     bool take = latest && latest != built && (!interpolating || !built || shown_time >= built->time);
     // The frame to take: the first one waiting that reaches the picture's
-    // moment (the newest if none does)
+    // moment (the newest if none does). By the refreshes, each in its turn
     std::shared_ptr<Prepared> ready;
     if (take && newest) {
-        for (auto& w : waiting)
-            if (w->state->time >= shown_time) {
-                ready = w;
-                break;
-            }
+        if (monitor_sync.on) ready = waiting[nico::MonitorSync::turn(waiting.size())];
+        for (size_t i = 0; interpolating && !ready && i < waiting.size(); i++)
+            if (waiting[i]->state->time >= shown_time) ready = waiting[i];
         if (!ready) ready = newest;
         latest = ready->state;
     }
@@ -1393,7 +1413,7 @@ bool App::present_frame(double loop_from) {
     // (on a refresh with no new frame, the one built: the 2D layers must
     // not run ahead of it in the meantime)
     const R3DFrameState* game_newest = newest ? newest->state.get() : latest ? latest.get() : built.get();
-    bool follow = interpolating && game_newest && newest_2d != ~0ull && newest_2d <= game_newest->vblank + 4;
+    bool follow = prepared && game_newest && newest_2d != ~0ull && newest_2d <= game_newest->vblank + 4;
     double scene_from = now_seconds(), scene_seconds = 0;   // 2D composition and 3D scene build here (CPU)
     const uint64_t shown_before = shown;
     // (shown = ~0: composed again here, as after a change of settings in the pause menu)

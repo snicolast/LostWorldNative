@@ -28,6 +28,9 @@ struct FrontendSettings {
     // second at most (with vsync in whole refreshes). settings.ini: max_fps = monitor / unlimited / N
     int max_fps = 0;
     bool max_fps_saved = false;   // load() found it (else an older file's half_rate = 1: 60)
+    // SYNC TO MONITOR: on a monitor at about 57.5 Hz, one frame of the game for each refresh and none drawn
+    // between them (MOTION and MAX FPS then wait, as they were)
+    bool sync_monitor = false;
     bool background_fps = true;   // BACKGROUND FPS: 30 images a second at most while another window has the focus
     bool half_rate = false;       // older versions' key (above 100 Hz every other refresh), read only
     int vsync = 1;            // 0 off (images go out without waiting for the refresh), 1 on, 2 adaptive (on unless late)
