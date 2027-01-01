@@ -267,6 +267,17 @@ saved games and are not versioned.
   can. Any number can go in settings.ini (`max_fps = 117` for G-Sync below a
   144 Hz monitor's rate). --half-rate (and an older settings.ini's
   `half_rate = 1`) is `--max-fps 60`.
+- --sync-to-monitor (or SYNC TO MONITOR in the settings, DISPLAY tab;
+  `sync_to_monitor = 1` in settings.ini, off by default): for a monitor set to
+  about 57.5 Hz, one frame of the game for each refresh, as emulators synced to
+  the monitor do. On its own clock the game never agrees with the monitor for
+  long, and MOTION: ORIGINAL then shows a frame twice, or never, every so
+  often. Nothing is drawn between the frames (MOTION and MAX FPS are greyed
+  and keep their values) and the sound follows the monitor's rate. It needs
+  vsync and a monitor within 1% of 57.524 Hz (Windows may call it 57 or 58 Hz;
+  the real rate is measured). On any other, while the graphics card does not
+  keep up, in the menus and in the background, the game keeps its own clock.
+  The console prints `[video] sync to monitor: on/off` with the rate measured.
 - BACKGROUND FPS (settings, DISPLAY tab; `background_fps = 1` in settings.ini,
   on by default): while another window has the focus, 30 images a second at
   most, with or without vsync, so the game left running in a corner costs the

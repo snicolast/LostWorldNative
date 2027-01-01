@@ -58,7 +58,8 @@ void options_from_settings(const FrontendSettings& s, Options& o) {
     o.free_play = s.free_play;
     o.gun_outputs = s.gun_outputs;
     o.gun_border = std::clamp(s.gun_border, 0, 5);
-    o.interp = s.smooth;
+    o.sync_monitor = s.sync_monitor;
+    o.interp = s.smooth && !s.sync_monitor;   // (nothing between the game's frames)
     o.several_mice = s.second_mouse;
     o.saturation = s.saturation / 100.0f;
     o.gamma = s.gamma / 100.0f;
@@ -105,7 +106,8 @@ void settings_from_options(const Options& o, FrontendSettings& s) {
     s.crosshair_hide = o.crosshair_hide;
     s.free_play = o.free_play;
     s.gun_border = std::clamp(o.gun_border, 0, 5);
-    s.smooth = o.interp;
+    s.sync_monitor = o.sync_monitor;
+    if (!o.sync_monitor) s.smooth = o.interp;   // (else MOTION stays as it was chosen)
     s.second_mouse = o.several_mice;
     s.saturation = std::clamp(int(o.saturation * 100 + 0.5f), 0, 200);
     s.gamma = std::clamp(int(o.gamma * 100 + 0.5f), 50, 150);

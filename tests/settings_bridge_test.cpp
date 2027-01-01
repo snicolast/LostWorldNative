@@ -22,7 +22,7 @@ static int g_failed = 0;
     X(scale) X(max_fps) X(vsync) X(aspect) X(haze) X(bloom) X(ao) X(sky) X(sun) X(shadows) X(ray_tracing) X(gi)  \
     X(shafts) X(soft) X(hdr) X(rim) X(sharpen) X(torch) X(lightning) X(rain) X(hd_text)           \
     X(crosshair) X(crosshair_style) X(crosshair_hide) X(free_play) X(smooth) X(second_mouse) X(subtitles)    \
-    X(saturation) X(gamma)
+    X(saturation) X(gamma) X(sync_monitor)
 
 static bool same(const FrontendSettings& a, const FrontendSettings& b, const char* what) {
     bool ok = true;
@@ -97,6 +97,7 @@ static void test_round_trip() {
         {"lightning", &FrontendSettings::lightning},         {"hd_text", &FrontendSettings::hd_text},
         {"crosshair", &FrontendSettings::crosshair},         {"free_play", &FrontendSettings::free_play},
         {"smooth", &FrontendSettings::smooth},               {"second_mouse", &FrontendSettings::second_mouse},
+        {"sync_monitor", &FrontendSettings::sync_monitor},
     };
     for (const Flag& f : flags)
         for (bool v : {false, true}) {
@@ -106,6 +107,24 @@ static void test_round_trip() {
             snprintf(what, sizeof(what), "%s = %d", f.name, int(v));
             CHECK(same(s, round_trip(s), what));
         }
+}
+
+// SYNC TO MONITOR: nothing drawn between the game's frames, and MOTION stays
+// as it was chosen for when it is off again
+static void test_sync_to_monitor() {
+    for (bool smooth : {false, true}) {
+        FrontendSettings s;
+        s.smooth = smooth, s.sync_monitor = true;
+        Options o;
+        options_from_settings(s, o);
+        CHECK(o.sync_monitor && !o.interp);
+        settings_from_options(o, s);
+        CHECK(s.sync_monitor && s.smooth == smooth);
+        s.sync_monitor = false;
+        options_from_settings(s, o);
+        CHECK(!o.sync_monitor && o.interp == smooth);
+    }
+    CHECK(!FrontendSettings().sync_monitor);
 }
 
 // A command-line aspect wider than 21:9 shows as 21:9 and is kept until the
@@ -167,6 +186,7 @@ static void test_arcade_base() {
 
 int main() {
     test_round_trip();
+    test_sync_to_monitor();
     test_aspect_kept();
     test_arcade_base();
     if (g_failed) {

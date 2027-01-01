@@ -136,6 +136,9 @@ const std::vector<Entry>& table() {
         custom("--torch", "modern|original", "torch in the night stages: modern (default) or original", false,
                [](Options& o, const char* v) { o.modern_torch = strcmp(v, "original") != 0; }),
         off("--no-interp", &Options::interp, "game frames as they are, not interpolated"),
+        custom("--sync-to-monitor", nullptr, "one frame of the game for each refresh of a monitor at about 57.5 Hz, nothing "
+               "drawn between them (with vsync)", false,
+               [](Options& o, const char*) { o.sync_monitor = true, o.interp = false; }),
         custom("--max-fps", "N|monitor|unlimited", "images a second at most (monitor: its refresh rate, the default; "
                "unlimited: as many as the GPU can, without vsync)", false,
                [](Options& o, const char* v) {

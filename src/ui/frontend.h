@@ -80,6 +80,7 @@ public:
     std::vector<std::pair<int, int>> resolutions;
     int client_w = 0, client_h = 0, desktop_w = 0, desktop_h = 0;
     int refresh_hz = 0;   // the window's monitor (MAX FPS: MONITOR)
+    int sync_state = 0;   // SYNC TO MONITOR: 1 the monitor can follow the game and VSYNC is on, 2 it is too far from its rate
 
     // Boss mode (runtime/bosses.h): the runtime says which fights are ready
     // and reads the one picked (StartBoss; also "retry" from the pause menu)
@@ -154,7 +155,7 @@ private:
         // the settings' rows: OPT_DISPLAY first (key() and wheel(): an option row is one from it on)
         OPT_DISPLAY, OPT_VOLUME, OPT_SPEAKERS, OPT_REAR, OPT_SAMPLES, OPT_AA, OPT_HAZE, OPT_BLOOM, OPT_AO, OPT_SKY, OPT_SUN, OPT_SHADOWS, OPT_SHAFTS, OPT_SOFT, OPT_HDR, OPT_RIM, OPT_SHARPEN, OPT_LIGHTNING, OPT_RAIN, OPT_TEXT, OPT_CROSS, OPT_MICE, OPT_SUBS,
         OPT_SAT, OPT_GAMMA, OPT_MOTION, OPT_PAD_SPEED, OPT_GYRO, OPT_GYRO_SPEED, OPT_VIBRATION, OPT_ASSIST, OPT_TORCH, OPT_RT, OPT_CROSS_HIDE, OPT_FREE_PLAY,
-        OPT_SCALE, OPT_MAX_FPS, OPT_BGFPS, OPT_VSYNC,
+        OPT_SCALE, OPT_MAX_FPS, OPT_BGFPS, OPT_VSYNC, OPT_SYNC,
         OPT_CROSS_STYLE, OPT_CROSS_P1, OPT_CROSS_P2, OPT_MUSIC, OPT_ASPECT, OPT_GUN_TEST, OPT_WEATHER_SOUND,
         OPT_MSAA, OPT_ANISO, OPT_FILTER_2D, OPT_RESOLUTION, OPT_TRIGGERS, OPT_EXPERIENCE, OPT_GUN_OUTPUTS, OPT_GI, OPT_PROMPTS, OPT_GUN_BORDER,
         OPT_KEYS_P1, OPT_KEYS_P2, OPT_PAD_DEAD, OPT_PAD_RESPONSE,

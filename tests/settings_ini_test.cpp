@@ -49,7 +49,7 @@ int main() {
     pc.display_mode = 2, pc.res_w = 2560, pc.res_h = 1440;
     pc.volume = 7, pc.speakers = 1, pc.rear_boost = 6, pc.weather_sound = 1, pc.cubic_samples = false;
     pc.aa = 3, pc.dlss_model = 2, pc.msaa = 8, pc.aniso = 16, pc.smooth_2d = false, pc.scale = 150;
-    pc.max_fps = 144, pc.background_fps = false, pc.vsync = 2, pc.aspect = 4;
+    pc.max_fps = 144, pc.background_fps = false, pc.sync_monitor = true, pc.vsync = 2, pc.aspect = 4;
     pc.haze = pc.ao = pc.sky = pc.sun = pc.shadows = pc.shafts = pc.soft = false;
     pc.hdr = pc.rim = pc.sharpen = pc.torch = pc.lightning = false;
     pc.bloom = 3, pc.ray_tracing = 1, pc.rain = 1, pc.hd_text = false;
@@ -70,6 +70,7 @@ int main() {
     CHECK(back.gun_p1 == pc.gun_p1 && back.gun_p2.empty() && back.gun_outputs);
     CHECK(back.gamma == 125 && back.rear_boost == 6 && back.dlss_model == 2 && back.run_weather == 4);
     CHECK(back.button_prompts == 2 && written.find("button_prompts = playstation") != std::string::npos);
+    CHECK(back.sync_monitor && written.find("sync_to_monitor = 1") != std::string::npos);
     CHECK(back.gun_border == 3 && written.find("gun_border = 3") != std::string::npos);
     CHECK(back.pad_dead_zone == 8 && written.find("pad_dead_zone = 8") != std::string::npos);
     CHECK(back.pad_response == 1 && written.find("pad_response = linear") != std::string::npos);

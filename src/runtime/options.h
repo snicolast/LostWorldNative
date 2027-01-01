@@ -33,6 +33,7 @@ struct Options {
     bool letterbox = false;          // --letterbox: keep the black cutscene bars
     bool classic_text = false;       // --classic-text: original pixel-art letters instead of vector fonts
     bool interp = true;              // --no-interp: show game frames as they are
+    bool sync_monitor = false;       // --sync-to-monitor: one game frame for each refresh of a ~57.5 Hz monitor (then no interp)
     // --max-fps N|monitor|unlimited: images a second at most with MOTION SMOOTH. 0 the
     // monitor's refresh rate, -1 unlimited (only without vsync), else N (with vsync
     // in whole refreshes: 60 on a 120 Hz monitor draws every other one)
